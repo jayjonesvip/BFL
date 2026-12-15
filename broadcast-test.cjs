@@ -47,6 +47,26 @@ const { chromium } = require("playwright-core"),
       assert(samples.every(([arrow, feet]) => arrow > 0 && feet === 0));
       assert.deepEqual(samples[0], samples[2]);
       assert.equal(samples[1][0] > samples[0][0], !reduced);
+      const target = await p.evaluate(() => {
+        const saved = ticks;
+        ctx.save();
+        ctx.resetTransform();
+        const snapshots = [0, 36, 72].map((t) => {
+          ticks = t;
+          ctx.clearRect(0, 0, 100, 120);
+          passPointer({ x: 50, y: 45, p: person(0, 6) }, 0);
+          return ctx.getImageData(0, 0, 100, 120).data.join("");
+        });
+        ctx.restore();
+        ticks = saved;
+        render();
+        return [
+          receiverInk !== yellow && receiverInk !== sky,
+          snapshots[0] === snapshots[1],
+          snapshots[0] === snapshots[2],
+        ];
+      });
+      assert.deepEqual(target, [true, reduced, true]);
     }
     const photo = async (name, code) => {
       await p.evaluate(code + ";render()");

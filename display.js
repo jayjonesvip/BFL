@@ -2,9 +2,50 @@ const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   ctx = canvas.getContext("2d"),
   main = $("main");
-let density = 1;
-const viewWidth = () => canvas.width / density,
-  viewHeight = () => canvas.height / density;
+let density = 1,
+  logicalWidth = 352,
+  logicalHeight = 256;
+const viewWidth = () => logicalWidth,
+  viewHeight = () => logicalHeight;
+// Match the displayed device pixels without changing game or hit-test coordinates.
+let sizeDirty = true,
+  lastDpr = 0;
+new ResizeObserver(() => {
+  sizeDirty = true;
+}).observe(canvas);
+function fitDisplay(width, height) {
+  const dpr = window.devicePixelRatio || 1;
+  if (
+    sizeDirty ||
+    logicalWidth !== width ||
+    logicalHeight !== height ||
+    lastDpr !== dpr
+  ) {
+    const box = canvas.getBoundingClientRect();
+    // Round both edges just as the compositor does, including fractional zoom.
+    const physicalWidth =
+      Math.round(box.right * dpr) - Math.round(box.left * dpr);
+    const physicalHeight =
+      Math.round(box.bottom * dpr) - Math.round(box.top * dpr);
+    const pixels = clamp(physicalWidth, 2 * width, 6 * width);
+    const rows =
+      physicalWidth === pixels
+        ? physicalHeight
+        : Math.round((pixels * height) / width);
+    if (pixels && rows && (canvas.width !== pixels || canvas.height !== rows)) {
+      canvas.width = pixels;
+      canvas.height = rows;
+      mouse = [-1, -1];
+    }
+    logicalWidth = width;
+    logicalHeight = height;
+    density = canvas.width / width;
+    lastDpr = dpr;
+    sizeDirty = false;
+  }
+  ctx.setTransform(density, 0, 0, canvas.height / height, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+}
 const white = "#fffdf5",
   yellow = "#ffcb54",
   sky = "#5fe9d3",
@@ -411,7 +452,7 @@ function onField() {
       const target = g.flight?.a || g.send || g.targets[g.target];
       passPointer(target, cam);
       rect(-pad, 209, viewWidth(), 15, black);
-      const targetColor = g.flight || g.pending || g.release ? sky : yellow;
+      const targetColor = receiverInk;
       rect(-pad, 209, 44, 15, "#163244");
       rect(-pad, 209, 1, 15, targetColor);
       txt("TO " + last(target.p), 4 - pad, 213, targetColor);
@@ -676,17 +717,12 @@ function render() {
   playInput.hidden = !BFL_DATA.modern || mode !== "call" || !!overlay;
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
-  density = mode === "call" && overlay !== "replay" ? 3 : 2;
-  if (canvas.width !== w * density) {
-    canvas.width = w * density;
-    canvas.height = (game ? 224 : 256) * density;
-    mouse = [-1, -1];
-  }
-  ctx.setTransform(density, 0, 0, density, 0, 0);
   main.classList.toggle("live", game);
+  main.classList.toggle("wide", wideField);
+  main.classList.toggle("classic", !wideField);
+  fitDisplay(w, game ? 224 : 256);
   $("#pause").hidden = !game || mode === "final";
   $("#pause").textContent = overlay ? "Resume" : "Pause";
-  ctx.imageSmoothingEnabled = false;
   hits = [];
   replay.update();
   if (overlay === "replay") {

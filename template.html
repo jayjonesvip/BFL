@@ -9,8 +9,8 @@ __TYPE__
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#060e19;color:#dae6ff;font-family:Consolas,monospace}
 body{background:radial-gradient(ellipse at center,#173948 0%,#0a1929 65%,#040718);min-height:100dvh;display:grid;place-items:center}
 main{width:min(96vw,calc((100dvh - 94px)*1.375),1056px);min-width:min(96vw,440px);margin:10px auto;user-select:none}
-#console{display:grid;place-items:center}
-canvas{display:block;image-rendering:pixelated;background:#030719;touch-action:none;width:100%;outline:2px solid #29465b;box-shadow:0 0 0 6px #040612,0 18px 70px #010310ac}
+#console{display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+canvas{display:block;aspect-ratio:352/256;min-width:0;background:#030719;touch-action:none;width:100%;outline:2px solid #29465b;box-shadow:0 0 0 6px #040612,0 18px 70px #010310ac}
 main{--ratio:1.143;--cap:896px}
 main.wide{--ratio:1.777778;--cap:1592px}
 main.classic{--ratio:1.333333;--cap:1192px}

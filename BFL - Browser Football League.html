@@ -11,8 +11,8 @@
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#060e19;color:#dae6ff;font-family:Consolas,monospace}
 body{background:radial-gradient(ellipse at center,#173948 0%,#0a1929 65%,#040718);min-height:100dvh;display:grid;place-items:center}
 main{width:min(96vw,calc((100dvh - 94px)*1.375),1056px);min-width:min(96vw,440px);margin:10px auto;user-select:none}
-#console{display:grid;place-items:center}
-canvas{display:block;image-rendering:pixelated;background:#030719;touch-action:none;width:100%;outline:2px solid #29465b;box-shadow:0 0 0 6px #040612,0 18px 70px #010310ac}
+#console{display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+canvas{display:block;aspect-ratio:352/256;min-width:0;background:#030719;touch-action:none;width:100%;outline:2px solid #29465b;box-shadow:0 0 0 6px #040612,0 18px 70px #010310ac}
 main{--ratio:1.143;--cap:896px}
 main.wide{--ratio:1.777778;--cap:1592px}
 main.classic{--ratio:1.333333;--cap:1192px}
@@ -4993,11 +4993,13 @@ function badge(c, x, y, w) {
     [0, "#fffbe6"],
   ]) {
     c.fillStyle = col;
+    c.beginPath();
     glyph.forEach((row, j) =>
       [...row].forEach((v, i) => {
-        if (v === "1") c.fillRect(-42 + i * 5, -12 + j * 5 + h, 5.1, 5.1);
+        if (v === "1") c.rect(-42 + i * 5, -12 + j * 5 + h, 5, 5);
       }),
     );
+    c.fill();
   }
   c.restore();
 }
@@ -5267,7 +5269,8 @@ function lobby() {
   for (let j = -1; j <= 1; j++) star(173 + j * 12, 79, j === 0 ? yellow : sky);
 }
 function pitch() {
-  return surface("pitch", 2240, 340, (c, r) => {
+  return surface("pitch", 4480, 680, (c, r) => {
+    c.scale(2, 2);
     const rand = seedStream(904);
     c.translate(320, 6);
     r(-320, -6, 2240, 340, "#092f30");
@@ -6778,6 +6781,7 @@ function marker(x, y, col) {
   for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, white);
   ctx.restore();
 }
+const receiverInk = "#ff91d4";
 function passPointer(a, cam) {
   const pad = fieldPad(),
     x = Math.round(a.x) - cam,
@@ -6786,8 +6790,11 @@ function passPointer(a, cam) {
     out = left || x > 244 + pad,
     px = clamp(x, 14 - pad, 242 + pad);
   const locked = g.flight || g.pending || g.release,
-    ink = locked ? sky : yellow;
-  const gap = locked ? 8 : 9 + Math.round(Math.cos(g.live * 0.19));
+    pulse = quietMotion.matches
+      ? 0
+      : (1 - Math.cos((ticks * Math.PI) / 36)) / 2,
+    ink = shade(receiverInk, pulse * 0.36);
+  const gap = (locked ? 8 : 9) + Math.round(pulse * 1.5);
   if (!out)
     for (const s of [-1, 1])
       for (const v of [-1, 1]) {
@@ -6811,8 +6818,9 @@ function passPointer(a, cam) {
         }
       }
   const cy = out ? clamp(y - 8, 49, 198) : y < 70 ? y + 12 : y - 24;
-  panel(px - 12, cy - 4.6, 24, 11, 2, black);
-  panel(px - 12, cy - 5.6, 24, 11, 2, ink, black);
+  const half = 12 + Math.round(pulse);
+  panel(px - half, cy - 4.6, half * 2, 11, 2, black);
+  panel(px - half, cy - 5.6, half * 2, 11, 2, ink, black);
   rect(px - 9, cy - 5, 18, 1, "#ffffff70");
   lettering(last(a.p), px, cy, 7, black, "center", 20);
   if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);
@@ -7230,14 +7238,8 @@ function burstLabel(x, y) {
 }
 
 // Render at the broadcast's native aspect ratio in both field layouts.
-let halfCanvas;
 function drawHalftime(game) {
-  if (!halfCanvas) {
-    halfCanvas = document.createElement("canvas");
-    halfCanvas.width = 480;
-    halfCanvas.height = 270;
-  }
-  const paint = halfCanvas.getContext("2d"),
+  const paint = ctx,
     home = club(0),
     away = club(1);
   const g = paint,
@@ -7720,19 +7722,66 @@ function drawHalftime(game) {
     g.restore();
   }
 
-  draw(game.age / 60);
   const w = viewWidth(),
     h = Math.round((w * 270) / 480);
-  ctx.drawImage(halfCanvas, -fieldPad(), Math.floor((224 - h) / 2), w, h);
+  ctx.save();
+  ctx.translate(-fieldPad(), Math.floor((224 - h) / 2));
+  ctx.scale(w / 480, h / 270);
+  ctx.beginPath();
+  ctx.rect(0, 0, 480, 270);
+  ctx.clip();
+  draw(game.age / 60);
+  ctx.restore();
 }
 
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   ctx = canvas.getContext("2d"),
   main = $("main");
-let density = 1;
-const viewWidth = () => canvas.width / density,
-  viewHeight = () => canvas.height / density;
+let density = 1,
+  logicalWidth = 352,
+  logicalHeight = 256;
+const viewWidth = () => logicalWidth,
+  viewHeight = () => logicalHeight;
+// Match the displayed device pixels without changing game or hit-test coordinates.
+let sizeDirty = true,
+  lastDpr = 0;
+new ResizeObserver(() => {
+  sizeDirty = true;
+}).observe(canvas);
+function fitDisplay(width, height) {
+  const dpr = window.devicePixelRatio || 1;
+  if (
+    sizeDirty ||
+    logicalWidth !== width ||
+    logicalHeight !== height ||
+    lastDpr !== dpr
+  ) {
+    const box = canvas.getBoundingClientRect();
+    // Round both edges just as the compositor does, including fractional zoom.
+    const physicalWidth =
+      Math.round(box.right * dpr) - Math.round(box.left * dpr);
+    const physicalHeight =
+      Math.round(box.bottom * dpr) - Math.round(box.top * dpr);
+    const pixels = clamp(physicalWidth, 2 * width, 6 * width);
+    const rows =
+      physicalWidth === pixels
+        ? physicalHeight
+        : Math.round((pixels * height) / width);
+    if (pixels && rows && (canvas.width !== pixels || canvas.height !== rows)) {
+      canvas.width = pixels;
+      canvas.height = rows;
+      mouse = [-1, -1];
+    }
+    logicalWidth = width;
+    logicalHeight = height;
+    density = canvas.width / width;
+    lastDpr = dpr;
+    sizeDirty = false;
+  }
+  ctx.setTransform(density, 0, 0, canvas.height / height, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+}
 const white = "#fffdf5",
   yellow = "#ffcb54",
   sky = "#5fe9d3",
@@ -8139,7 +8188,7 @@ function onField() {
       const target = g.flight?.a || g.send || g.targets[g.target];
       passPointer(target, cam);
       rect(-pad, 209, viewWidth(), 15, black);
-      const targetColor = g.flight || g.pending || g.release ? sky : yellow;
+      const targetColor = receiverInk;
       rect(-pad, 209, 44, 15, "#163244");
       rect(-pad, 209, 1, 15, targetColor);
       txt("TO " + last(target.p), 4 - pad, 213, targetColor);
@@ -8404,17 +8453,12 @@ function render() {
   playInput.hidden = !BFL_DATA.modern || mode !== "call" || !!overlay;
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
-  density = mode === "call" && overlay !== "replay" ? 3 : 2;
-  if (canvas.width !== w * density) {
-    canvas.width = w * density;
-    canvas.height = (game ? 224 : 256) * density;
-    mouse = [-1, -1];
-  }
-  ctx.setTransform(density, 0, 0, density, 0, 0);
   main.classList.toggle("live", game);
+  main.classList.toggle("wide", wideField);
+  main.classList.toggle("classic", !wideField);
+  fitDisplay(w, game ? 224 : 256);
   $("#pause").hidden = !game || mode === "final";
   $("#pause").textContent = overlay ? "Resume" : "Pause";
-  ctx.imageSmoothingEnabled = false;
   hits = [];
   replay.update();
   if (overlay === "replay") {

@@ -74,6 +74,7 @@ function marker(x, y, col) {
   for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, white);
   ctx.restore();
 }
+const receiverInk = "#ff91d4";
 function passPointer(a, cam) {
   const pad = fieldPad(),
     x = Math.round(a.x) - cam,
@@ -82,8 +83,11 @@ function passPointer(a, cam) {
     out = left || x > 244 + pad,
     px = clamp(x, 14 - pad, 242 + pad);
   const locked = g.flight || g.pending || g.release,
-    ink = locked ? sky : yellow;
-  const gap = locked ? 8 : 9 + Math.round(Math.cos(g.live * 0.19));
+    pulse = quietMotion.matches
+      ? 0
+      : (1 - Math.cos((ticks * Math.PI) / 36)) / 2,
+    ink = shade(receiverInk, pulse * 0.36);
+  const gap = (locked ? 8 : 9) + Math.round(pulse * 1.5);
   if (!out)
     for (const s of [-1, 1])
       for (const v of [-1, 1]) {
@@ -107,8 +111,9 @@ function passPointer(a, cam) {
         }
       }
   const cy = out ? clamp(y - 8, 49, 198) : y < 70 ? y + 12 : y - 24;
-  panel(px - 12, cy - 4.6, 24, 11, 2, black);
-  panel(px - 12, cy - 5.6, 24, 11, 2, ink, black);
+  const half = 12 + Math.round(pulse);
+  panel(px - half, cy - 4.6, half * 2, 11, 2, black);
+  panel(px - half, cy - 5.6, half * 2, 11, 2, ink, black);
   rect(px - 9, cy - 5, 18, 1, "#ffffff70");
   lettering(last(a.p), px, cy, 7, black, "center", 20);
   if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);

@@ -51,11 +51,13 @@ function badge(c, x, y, w) {
     [0, "#fffbe6"],
   ]) {
     c.fillStyle = col;
+    c.beginPath();
     glyph.forEach((row, j) =>
       [...row].forEach((v, i) => {
-        if (v === "1") c.fillRect(-42 + i * 5, -12 + j * 5 + h, 5.1, 5.1);
+        if (v === "1") c.rect(-42 + i * 5, -12 + j * 5 + h, 5, 5);
       }),
     );
+    c.fill();
   }
   c.restore();
 }
@@ -325,7 +327,8 @@ function lobby() {
   for (let j = -1; j <= 1; j++) star(173 + j * 12, 79, j === 0 ? yellow : sky);
 }
 function pitch() {
-  return surface("pitch", 2240, 340, (c, r) => {
+  return surface("pitch", 4480, 680, (c, r) => {
+    c.scale(2, 2);
     const rand = seedStream(904);
     c.translate(320, 6);
     r(-320, -6, 2240, 340, "#092f30");

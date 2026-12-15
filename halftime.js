@@ -1,12 +1,6 @@
 // Render at the broadcast's native aspect ratio in both field layouts.
-let halfCanvas;
 function drawHalftime(game) {
-  if (!halfCanvas) {
-    halfCanvas = document.createElement("canvas");
-    halfCanvas.width = 480;
-    halfCanvas.height = 270;
-  }
-  const paint = halfCanvas.getContext("2d"),
+  const paint = ctx,
     home = club(0),
     away = club(1);
   const g = paint,
@@ -489,8 +483,14 @@ function drawHalftime(game) {
     g.restore();
   }
 
-  draw(game.age / 60);
   const w = viewWidth(),
     h = Math.round((w * 270) / 480);
-  ctx.drawImage(halfCanvas, -fieldPad(), Math.floor((224 - h) / 2), w, h);
+  ctx.save();
+  ctx.translate(-fieldPad(), Math.floor((224 - h) / 2));
+  ctx.scale(w / 480, h / 270);
+  ctx.beginPath();
+  ctx.rect(0, 0, 480, 270);
+  ctx.clip();
+  draw(game.age / 60);
+  ctx.restore();
 }
