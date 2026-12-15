@@ -21,6 +21,33 @@ const { chromium } = require("playwright-core"),
       drive(0, 200);
       render();
     });
+    for (const reduced of [true, false]) {
+      await p.emulateMedia({
+        reducedMotion: reduced ? "reduce" : "no-preference",
+      });
+      const samples = await p.evaluate(() => {
+        const before = ticks;
+        ctx.save();
+        ctx.resetTransform();
+        const frames = [0, 36, 72].map((t) => {
+          ticks = t;
+          ctx.clearRect(0, 0, 64, 96);
+          marker(32, 64, sky);
+          const pixels = (y, h) =>
+            ctx
+              .getImageData(0, y, 64, h)
+              .data.filter((v, i) => i % 4 === 3 && v).length;
+          return [pixels(0, 52), pixels(52, 44)];
+        });
+        ctx.restore();
+        ticks = before;
+        render();
+        return frames;
+      });
+      assert(samples.every(([arrow, feet]) => arrow > 0 && feet === 0));
+      assert.deepEqual(samples[0], samples[2]);
+      assert.equal(samples[1][0] > samples[0][0], !reduced);
+    }
     const photo = async (name, code) => {
       await p.evaluate(code + ";render()");
       if (process.argv.includes("--preview"))

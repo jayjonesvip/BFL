@@ -393,9 +393,8 @@ function onField() {
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
   if (mode !== "dead") {
-    if (c && !g.flight && playing(c.i))
-      marker(c.x - cam, 47 + c.y, c.i + 1, yellow);
-    if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, d.i + 1, sky);
+    if (c && !g.flight && playing(c.i)) marker(c.x - cam, 47 + c.y, yellow);
+    if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, sky);
     if (stance && playing(1 - g.off))
       lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
     const switching = coveringKick() || defendingPlay();
@@ -531,7 +530,7 @@ function goalApproach() {
     );
   }
   if (ready) {
-    marker(x - 64 * s, y, i + 1, yellow);
+    marker(x - 64 * s, y, yellow);
     if (playing(i)) kickGauge(true);
     if (playing(i)) hit(-fieldPad(), 32, viewWidth(), 192, launch);
   }
@@ -579,7 +578,7 @@ function kickScreen() {
     drawPlayers(cam, false);
     if (coveringKick()) {
       const d = defenders()[g.chosen];
-      marker(d.x - cam, 47 + d.y, i + 1, sky);
+      marker(d.x - cam, 47 + d.y, sky);
       coverageBar(d);
       defenderClicks(cam);
     }
@@ -589,7 +588,7 @@ function kickScreen() {
       rx <= 250 + pad &&
       playing(receiver.i)
     )
-      marker(rx, 47 + receiver.y, receiver.i + 1, yellow);
+      marker(rx, 47 + receiver.y, yellow);
     ball(
       b.x - cam,
       47 + (b.y ?? 80),

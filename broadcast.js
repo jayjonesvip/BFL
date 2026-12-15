@@ -54,28 +54,24 @@ function ball(x, y, z, carried = false, pose = null) {
     ctx.drawImage(leather(2), Math.floor(x) - 4, Math.floor(y - z) - 4, 8, 8);
   else spinningBall(x, y - z, pose);
 }
-function marker(x, y, n, col) {
+function marker(x, y, col) {
   const pad = fieldPad(),
     px = clamp(x, 8 - pad, 248 + pad),
-    team = club(n - 1);
-  const py = clamp(y, 48, 205);
+    py = clamp(y, 48, 205);
+  // Grow away from the tip so the pointer stays anchored to the player.
+  const pulse = quietMotion.matches
+    ? 0
+    : (1 - Math.cos((ticks * Math.PI) / 36)) / 2;
+  const scale = 1 + 0.15 * pulse;
   ctx.save();
-  ctx.translate(Math.round(px), Math.round(py));
-  for (const [width, ink] of [
-    [3.6, black],
-    [2.35, team.uniforms[0][2]],
-    [1, col],
-  ]) {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 8.5, 3.1, 0, -0.72, Math.PI + 0.72);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-  ctx.translate(0, -19);
+  ctx.translate(Math.round(px) + 0.5, Math.round(py) - 14);
+  ctx.scale(scale, scale);
+  ctx.translate(-0.5, -5);
   for (let k = 0; k < 6; k++) rect(k - 5, k - 1, 11 - 2 * k, 1, black);
   for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, col);
   rect(-2, 0, 5, 1, white);
+  ctx.globalAlpha *= 0.12 * pulse;
+  for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, white);
   ctx.restore();
 }
 function passPointer(a, cam) {
