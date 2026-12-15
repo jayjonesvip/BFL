@@ -406,13 +406,11 @@ function matchReport(final) {
     win = Number(g.score[1] > g.score[0]),
     tie = g.score[0] === g.score[1];
   const title = final
-    ? tie
-      ? "TIE GAME"
-      : nameOf(win) + " WINS"
+    ? nameOf(win) + " WINS"
     : g.q === 3
       ? "HALFTIME"
       : g.q === 5
-        ? "OVERTIME"
+        ? "SUDDEN DEATH OT"
         : "END OF Q" + (g.q - 1);
   const col = final && !tie ? club(win).uniforms[0][2] : blue;
   rect(l, 0, w, 224, "#05142480");
@@ -505,7 +503,16 @@ function matchReport(final) {
     actionButton("REMATCH", 6, 190, 78, 25, rematch, true);
     actionButton("NEXT RIVAL", 89, 190, 92, 25, nextOpponent);
     actionButton("MENU", 186, 190, 64, 25, goMenu);
-  } else actionButton("CONTINUE", 63, 190, 130, 25, () => g.next(), true);
+  } else
+    actionButton(
+      g.q === 5 ? "YOU RECEIVE" : "CONTINUE",
+      63,
+      190,
+      130,
+      25,
+      () => g.next(),
+      true,
+    );
 }
 
 function burstLabel(x, y) {

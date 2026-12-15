@@ -85,10 +85,13 @@ const url = require("url").pathToFileURL(
     await click(45, 200);
     assert.deepEqual(await ev("g.series"), [1, 1]);
     await finish(7, 7);
-    assert.deepEqual(await ev("[mode,g.q,g.time]"), ["break", 5, 18000]);
+    assert.deepEqual(await ev("[mode,g.q,g.time]"), ["break", 5, 0]);
     await ev("g.next()");
+    assert.deepEqual(await ev("[mode,g.kicker]"), ["kick", 1]);
     await finish(7, 7, 5);
-    assert.deepEqual(await ev("g.series"), [1, 1]);
+    assert.notEqual(await ev("mode"), "final");
+    await finish(10, 7, 5);
+    assert.deepEqual(await ev("g.series"), [2, 1]);
     await click(130, 200);
     assert(
       await ev(
@@ -113,7 +116,7 @@ const url = require("url").pathToFileURL(
       1,
       "kickoff",
     ]);
-    await finish(21, 21, 5);
+    await finish(21, 24, 5);
     await click(220, 200);
     await key("t");
     await key("Enter");

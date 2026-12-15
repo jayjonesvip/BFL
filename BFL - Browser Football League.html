@@ -66,22 +66,8 @@ button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8
 main.reviewing #pad,main.reviewing nav{display:none}
 main.live.reviewing{width:min(96vw,calc((100dvh - 146px)*var(--ratio)),var(--cap));min-width:min(96vw,320px)}
 @media(max-width:720px){nav{flex-wrap:wrap}#review{font-size:12px}#review button{padding:4px 6px}#review #events{order:1;width:100%;justify-content:center}#music svg,#audio svg{display:none}}
-#lineup-panel{color:#eef4ff;border:2px solid #8cb0f9;background:#091641;width:min(96vw,660px);max-height:92dvh;padding:0;font:15px/1.4 Consolas,monospace}
-#lineup-panel::backdrop{background:#010515bf}
-#lineup-panel header{position:sticky;top:0;background:#091641;padding:14px 16px;border-bottom:1px solid #415988}
-#lineup-panel h2{font-size:18px;color:#ffda44;margin:0}
-#lineup-panel header div,#lineup-panel footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#lineup-panel small{color:#a6c5ff;display:block;margin:6px 0 12px}
-#lineup-panel .team{flex:1;padding:4px;font-size:14px}
-#lineup-panel [aria-pressed=true]{color:#ffda44;border-color:#ffda44}
-#slots{padding:8px 16px}
-#slots label{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:4px;margin:5px 0;color:#a6c5ff}
-#slots select{background:#112655;color:white;border:1px solid #394f85;padding:7px;font:inherit;width:100%}
-#lineup-panel footer{padding:10px 16px}
-#lineups{color:#ffda44}
-@media(max-width:550px){#lineup-panel{font-size:12px}#slots{padding:6px}#lineup-panel .team{font-size:12px}#slots select{padding:5px}}
 :root{--type:'Anton',sans-serif;--ui:15px}
-html,body,button,select,input,output,#music-panel,#lineup-panel,#music-panel h2{font-family:var(--type);font-synthesis:none}
+html,body,button,select,input,output,#music-panel,#music-panel h2{font-family:var(--type);font-synthesis:none}
 nav{gap:6px;flex-wrap:wrap}
 nav,nav button,#hint{font-size:var(--ui)}
 nav button,#font-choice{padding:4px 9px;min-height:34px}
@@ -97,7 +83,7 @@ nav button,#font-choice,#review button{color:#d4e6f3;background:linear-gradient(
 #font-choice{color:#72e7d7;background-color:#102839}
 nav button:hover,nav button:focus-visible,#review button:hover{border-color:#60d8cb;background:#154551}
 nav svg{color:#67decf}#hint{color:#b7cfdf}
-#music-panel,#lineup-panel{background:#0a1c2e;border-color:#497991;border-radius:6px}
+#music-panel{background:#0a1c2e;border-color:#497991;border-radius:6px}
 </style><!-- Anton
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
@@ -387,7 +373,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <nav><div id="hint"></div>
 <select id="font-choice" title="Game and site font" aria-label="Game and site font"><option value="0">Anton</option><option value="1">Exo 2</option><option value="2">Jersey 10</option></select>
 <button id="play-input" hidden aria-pressed="false" title="Choose plays only by clicking or tapping a diagram">Mouse only</button>
-<button id="lineups" hidden aria-haspopup="dialog">Lineups</button>
 <button id="replay" hidden title="Replay last play (R)">Replay</button>
 <button id="pause" hidden>Pause</button>
 <button id="aspect" hidden title="Change field view">16:9</button>
@@ -409,14 +394,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="events"></div>
 <button id="replay-exit">Back to game</button>
 </div></section>
-<dialog id="lineup-panel" aria-labelledby="lineup-heading">
-<header><div><h2 id="lineup-heading">STARTING LINEUPS</h2><button id="lineup-close" autofocus>Done</button></div>
-<small>Choose a player to swap. Changes last until reload.</small>
-<div><button class="team" id="left-team"></button><button class="team" id="right-team"></button></div>
-</header>
-<div id="slots"></div>
-<footer><button id="reset-team">Reset team</button><span id="pool-size"></span></footer>
-</dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
 <div class="row"><h2 id="music-title">BFL SOUND</h2><button id="music-close" autofocus>Done</button></div>
 <small>BFL Originals · Browser Football League</small>
@@ -460,7 +437,10 @@ let selected = [11, 24],
 const playing = (i) => i === 0,
   nameOf = (i) => teams[selected[i]].name,
   club = (i) => teams[selected[i]],
-  person = (i, r) => club(i).players[r];
+  person = (i, r) =>
+    g?.injury?.team === i && g.injury.slot === r
+      ? g.injury.backup
+      : club(i).players[r];
 const last = (p) => "#" + p.num,
   vector = (i) => {
     let k = keys[i],
@@ -468,6 +448,7 @@ const last = (p) => "#" + p.num,
     return [v(2) - v(1), v(3) - v(0)];
   };
 const clock = () => {
+  if (g.q === 5) return "NEXT WINS";
   let t = Math.ceil(g.time / 60);
   return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
 };
@@ -517,6 +498,9 @@ function newGame(series = [0, 0]) {
     time: period,
     score: [0, 0],
     monsterUsed: false,
+    injury: null,
+    // One per-game roll, then pick a tackle in the expected span of the game.
+    injuryAt: pick(100) < 8 ? 1 + pick(quarters * 6) : 0,
     points: [[], []],
     stats: [0, 1].map(() => ({
       yards: 0,
@@ -914,7 +898,7 @@ function call() {
   }
   if (!playing(1 - i)) g.calls[1 - i] = autoCoverage();
   // Leave a short input buffer between post-play animation and the playbook.
-  g.afterWhistle = mode === "dead" || mode === "break";
+  g.afterWhistle = mode === "dead" || mode === "injury" || mode === "break";
   g.callWait = keys.map((pad) =>
     BFL_DATA.modern && (g.afterWhistle || pad.some((k) => held.has(k)))
       ? releaseTicks
@@ -2541,7 +2525,31 @@ function tackle(defender = g.grab?.a) {
   if (!g.returning && !g.pass && pick(1000) < Math.max(2, 16 - c.p.v)) {
     return startFumble(defender);
   }
+  checkInjury(c);
   endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");
+}
+// Only the six offensive skill starters have a depth-chart replacement.
+const reserves = { 0: 1, 2: 4, 3: 4, 6: 9, 7: 9, 10: 11 };
+function checkInjury(c) {
+  if (
+    !g.injuryAt ||
+    g.injury ||
+    g.returning ||
+    c.i !== g.off ||
+    c.x <= 0 ||
+    c.x >= 800
+  )
+    return;
+  const backupSlot = reserves[c.r];
+  if (backupSlot == null || c.p !== club(c.i).players[c.r]) return;
+  if (--g.injuryAt) return;
+  g.injury = {
+    team: c.i,
+    slot: c.r,
+    starter: c.p,
+    backup: club(c.i).players[backupSlot],
+    pending: true,
+  };
 }
 function startFumble(defender) {
   g.scramble = false;
@@ -3149,7 +3157,7 @@ function followBall(x) {
 }
 function live() {
   g.live++;
-  g.time = Math.max(0, g.time - 3);
+  if (g.q !== 5) g.time = Math.max(0, g.time - 3);
   if (g.loose) return advanceFumble();
   let off = offPlayers(),
     def = defenders(),
@@ -3233,7 +3241,8 @@ function endOfPlay(x, label) {
     : clamp(Math.floor(g.carrier.y), 72, 88);
   if (g.returning)
     return dead("RETURN  " + gain + " YDS", () => drive(i, x, hash));
-  if (!label || label === "SACK!") g.time = Math.max(0, g.time - 60 * 5);
+  if (g.q !== 5 && (!label || label === "SACK!"))
+    g.time = Math.max(0, g.time - 60 * 5);
   let spot = clamp(Math.round(x / 8) * 8, 8, 792);
   if ((spot - g.line) * dir(i) >= 0) {
     g.stats[i].downs++;
@@ -3338,24 +3347,32 @@ function halftimeLine() {
   ];
 }
 function proceed() {
+  if (g.injury?.pending) {
+    g.injury.pending = false;
+    held.clear();
+    phase("injury");
+    return;
+  }
   let next = g.next;
-  if (g.time <= 0 && g.msg !== "TOUCHDOWN!") {
-    if (g.q === 4 || g.q === 5) {
-      if (g.score[0] !== g.score[1] || g.q === 5) {
-        if (g.score[0] !== g.score[1])
-          g.series[Number(g.score[1] > g.score[0])]++;
-        phase("final");
-        tone("start");
-        return;
-      }
+  const expired = g.time <= 0 && g.msg !== "TOUCHDOWN!";
+  if (g.q === 5 || (g.q === 4 && expired)) {
+    if (g.score[0] !== g.score[1]) {
+      g.series[Number(g.score[1] > g.score[0])]++;
+      phase("final");
+      tone("start");
+      return;
     }
+    if (g.q === 5) return next();
+  }
+  if (expired) {
     g.points.forEach((scores, i) => {
       scores[g.q - 1] =
         g.score[i] - scores.slice(0, g.q - 1).reduce((a, b) => a + b, 0);
     });
     g.q++;
-    g.time = g.period;
-    if (g.q === 3 || g.q === 5) next = () => kick(0, "kickoff");
+    g.time = g.q === 5 ? 0 : g.period;
+    if (g.q === 3) next = () => kick(0, "kickoff");
+    if (g.q === 5) next = () => kick(1, "kickoff");
     g.next = next;
     phase("break");
     if (g.q === 3) {
@@ -3403,6 +3420,9 @@ function step() {
       if (g.passBounce?.[g.age]?.touch === 1) tone("ground");
       if (g.passBounce?.[g.age]?.touch === 2) tone("bounce");
       if (g.age > 103) proceed();
+      break;
+    case "injury":
+      if (g.age >= 254) proceed();
       break;
     case "break":
       if (g.q === 3 && g.age === 252)
@@ -4322,90 +4342,6 @@ function createReplay() {
     else if (code === "End") seek(frames.length - 1);
   }
   return { open, draw, key, capture, tick, update };
-}
-</script>
-<script>function createLineups() {
-  document.title = "BFL · Browser Football League";
-  const panel = $("#lineup-panel"),
-    list = $("#slots"),
-    tabs = [$("#left-team"), $("#right-team")],
-    defaults = teams.map((t) => t.players.slice());
-  let current;
-  function show(i) {
-    current = i;
-    const t = club(i);
-    tabs.forEach((el, k) => {
-      el.textContent = club(k).name;
-      el.setAttribute("aria-pressed", String(k === i));
-    });
-    list.replaceChildren();
-    $("#pool-size").textContent = t.pool.length + " players";
-    t.players.forEach((player, j) => {
-      const label = document.createElement("label"),
-        select = document.createElement("select");
-      const slot = BFL_DATA.slots[j];
-      label.append(slot, select);
-      select.setAttribute("aria-label", slot);
-      for (const p of t.pool.filter((p) => p.group === player.group)) {
-        let k = t.players.findIndex((a) => a.id === p.id);
-        select.append(
-          new Option(
-            "#" +
-              p.num +
-              " · " +
-              p.pos +
-              " · " +
-              p.ovr +
-              " OVR" +
-              (k >= 0 && k !== j ? " (" + BFL_DATA.slots[k] + ")" : ""),
-            String(p.id),
-          ),
-        );
-      }
-      select.value = String(player.id);
-      select.onchange = () => {
-        const id = Number(select.value),
-          k = t.players.findIndex((a) => a.id === id);
-        if (k >= 0) t.players[k] = player;
-        t.players[j] = t.pool.find((p) => p.id === id);
-        let top = panel.scrollTop;
-        show(i);
-        panel.scrollTop = top;
-        list.querySelectorAll("select")[j].focus({ preventScroll: true });
-        tone("tap");
-      };
-      list.append(label);
-    });
-  }
-  tabs.forEach(
-    (el, k) =>
-      (el.onclick = () => {
-        show(k);
-        panel.scrollTop = 0;
-      }),
-  );
-  $("#reset-team").onclick = () => {
-    club(current).players = defaults[selected[current]].slice();
-    show(current);
-    panel.scrollTop = 0;
-  };
-  $("#lineups").onclick = () => {
-    held.clear();
-    unlock();
-    show(side);
-    panel.showModal();
-    panel.scrollTop = 0;
-  };
-  function close() {
-    panel.close();
-    held.clear();
-    canvas.focus();
-  }
-  $("#lineup-close").onclick = close;
-  panel.oncancel = (e) => {
-    e.preventDefault();
-    close();
-  };
 }
 </script>
 <script>// The play clock sets the phase without using the game's random stream.
@@ -7174,13 +7110,11 @@ function matchReport(final) {
     win = Number(g.score[1] > g.score[0]),
     tie = g.score[0] === g.score[1];
   const title = final
-    ? tie
-      ? "TIE GAME"
-      : nameOf(win) + " WINS"
+    ? nameOf(win) + " WINS"
     : g.q === 3
       ? "HALFTIME"
       : g.q === 5
-        ? "OVERTIME"
+        ? "SUDDEN DEATH OT"
         : "END OF Q" + (g.q - 1);
   const col = final && !tie ? club(win).uniforms[0][2] : blue;
   rect(l, 0, w, 224, "#05142480");
@@ -7273,7 +7207,16 @@ function matchReport(final) {
     actionButton("REMATCH", 6, 190, 78, 25, rematch, true);
     actionButton("NEXT RIVAL", 89, 190, 92, 25, nextOpponent);
     actionButton("MENU", 186, 190, 64, 25, goMenu);
-  } else actionButton("CONTINUE", 63, 190, 130, 25, () => g.next(), true);
+  } else
+    actionButton(
+      g.q === 5 ? "YOU RECEIVE" : "CONTINUE",
+      63,
+      190,
+      130,
+      25,
+      () => g.next(),
+      true,
+    );
 }
 
 function burstLabel(x, y) {
@@ -8464,7 +8407,6 @@ if (BFL_DATA.modern) {
 function render() {
   soundtrack.sync();
   playInput.hidden = !BFL_DATA.modern || mode !== "call" || !!overlay;
-  $("#lineups").hidden = !BFL_DATA.modern || mode !== "menu" || !!overlay;
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
   density = mode === "call" && overlay !== "replay" ? 3 : 2;
@@ -8611,6 +8553,92 @@ function monsterTag(x, y, n) {
   yardText("MONSTER HIT!", 0, 1, 16, white, 74);
   ctx.restore();
 }
+// A close field camera keeps the sideline and the whole huddle in view.
+function injuryScreen() {
+  const { team, starter, backup } = g.injury,
+    age = g.age,
+    c = g.carrier;
+  const towardBench = c.y < 80 ? -1 : 1;
+  const cam = clamp(Math.round(c.x) - 128, -80, 624);
+  paintField(cam);
+  const x = clamp(c.x - cam, 72, 184),
+    y = 119 - towardBench * 6;
+  const group = g.actors.filter((a) => a.i === team && a !== c);
+  const walk = clamp((age - 100) / 142, 0, 1);
+  const actors = group.map((a, n) => {
+    // Leave an opening on the sideline side for the player to walk through.
+    const theta = ((n + 1) * Math.PI * 2) / 11;
+    const gather = clamp((age - n * 2) / 37, 0, 1);
+    const radius = 1 + (1 - gather) * 1.2;
+    const dx = Math.sin(theta) * 60 * radius;
+    return {
+      p: a.p,
+      x: x + dx,
+      y: y + towardBench * Math.cos(theta) * 30 * radius,
+      left: dx > 0,
+      pose: gather < 1 ? (Math.floor(age / 5) + n) % 6 : 43,
+      kneel: gather === 1,
+    };
+  });
+  actors.push({
+    p: starter,
+    x: x + walk * 11,
+    y: y + walk * (towardBench < 0 ? 26 - y : 232 - y),
+    left: false,
+    pose:
+      age < 64
+        ? 47
+        : age < 84
+          ? 43
+          : age < 100
+            ? 42
+            : (towardBench < 0 ? 24 : 30) + (Math.floor(age / 11) % 6),
+  });
+  for (const a of actors.sort((a, b) => a.y - b.y)) {
+    ctx.save();
+    ctx.translate(Math.round(a.x), Math.round(a.y));
+    ctx.scale(a.left ? -1 : 1, 1);
+    rect(-11, 1, 22, 4, "#03142566");
+    const art = uniformSprite(a.pose, team, a.p.num, a.left);
+    if (a.kneel) {
+      const kit = club(team).uniforms[uniformSide(team)];
+      // Rear shin rests on the turf, front foot planted below a raised knee.
+      rect(-10, 0, 10, 3, "#06111c");
+      rect(-8, 0, 6, 2, kit[5]);
+      rect(-5, -6, 5, 9, "#06111c");
+      rect(-4, -5, 3, 7, kit[3]);
+      rect(-3, -6, 11, 5, "#06111c");
+      rect(-2, -5, 9, 3, kit[3]);
+      rect(4, -4, 4, 7, "#06111c");
+      rect(5, -3, 2, 4, kit[5]);
+      rect(5, 1, 6, 2, "#06111c");
+      ctx.drawImage(art, 0, 0, 48, 24, -18, -22, 36, 18);
+    } else ctx.drawImage(art, -18, -23, 36, 30);
+    ctx.restore();
+  }
+  const top = towardBench < 0 ? 173 : 32;
+  panel(23, top, 210, 38, 3, navy, yellow);
+  rect(30, top + 11, 14, 5, "#fc6153");
+  rect(35, top + 6, 4, 15, "#fc6153");
+  yardText(
+    club(team).abbr + "  " + last(starter) + " INJURED",
+    135,
+    top + 12,
+    19,
+    white,
+    162,
+  );
+  lettering(
+    "OUT FOR GAME   /   REPLACED BY " + last(backup),
+    128,
+    top + 28,
+    9,
+    yellow,
+    "center",
+    190,
+  );
+  scoreboard();
+}
 function drawPlay(reviewing) {
   const touchdown = g.msg === "TOUCHDOWN!" && g.carrier;
   const kickResult = mode === "dead" && !g.carrier && goalKick();
@@ -8644,6 +8672,7 @@ function drawPlay(reviewing) {
     hit(-fieldPad(), 0, viewWidth(), 224, g.next);
     return;
   }
+  if (mode === "injury") return injuryScreen();
   if (mode === "call") callScreen();
   else if (mode === "kick" || mode === "airKick") kickScreen();
   else if (mode === "final" || mode === "break") matchReport(false);
@@ -8769,7 +8798,7 @@ function press(code) {
     if (start || a) goMenu();
     return;
   }
-  if (mode === "dead") return;
+  if (mode === "dead" || mode === "injury") return;
   if (mode === "call" && g.afterWhistle && g.age < releaseTicks && dirkey < 0)
     return;
   if (mode === "break") {
@@ -8855,7 +8884,7 @@ function press(code) {
 }
 window.addEventListener("keydown", (e) => {
   if (e.target === $("#font-choice")) return;
-  if (soundtrack.open() || $("#lineup-panel").open) return;
+  if (soundtrack.open()) return;
   if (overlay === "replay") {
     if (
       [
@@ -8969,7 +8998,7 @@ $("#full").onclick = () => {
 };
 document.querySelector("nav").addEventListener("click", (e) => {
   if (e.target === $("#font-choice")) return;
-  if (!soundtrack.open() && !$("#lineup-panel").open) canvas.focus();
+  if (!soundtrack.open()) canvas.focus();
   render();
 });
 window.addEventListener("blur", () => {
@@ -8983,7 +9012,6 @@ observePlay = (first) => {
   replay.capture(first);
 };
 if (BFL_DATA.modern) {
-  createLineups();
   canvas.setAttribute(
     "aria-label",
     "BFL Browser Football League. Enter starts with a kickoff. S shuffles teams. H opens controls.",

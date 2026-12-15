@@ -48,9 +48,7 @@ const { chromium } = require("playwright-core"),
         audio.playing.startsWith("Playing"),
     );
     await p.click("#music-close");
-    await p.click("#lineups");
-    await p.locator("#slots select").first().selectOption({ index: 1 });
-    await p.click("#lineup-close");
+    assert.equal(await p.locator("#lineups, #lineup-panel").count(), 0);
     await p.keyboard.press("Enter");
     await p.evaluate(() => {
       drive(0, 200);

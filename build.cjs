@@ -2,7 +2,7 @@ const fs = require("fs"),
   read = (f) => fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "");
 const league = require("./data.cjs");
 const fonts = JSON.parse(read("fonts.json"));
-let page = read("index.html");
+let page = read("template.html");
 page = page
   .replace("__TYPE__", () =>
     fonts
@@ -32,7 +32,7 @@ for (const [id, content] of Object.entries({
   SYNTH: read("music.js"),
   PLAYER: read("music-player.js"),
   REPLAY: read("replay.js"),
-  LINEUP: read("lineup.js"),
+
   DISPLAY: [
     "idle.js",
     "uniform-render.js",
@@ -48,4 +48,5 @@ for (const [id, content] of Object.entries({
     .join("\n"),
 }))
   page = page.replace("__" + id + "__", () => content);
+fs.writeFileSync("index.html", page);
 fs.writeFileSync("BFL - Browser Football League.html", page);

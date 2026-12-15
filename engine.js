@@ -24,7 +24,10 @@ let selected = [11, 24],
 const playing = (i) => i === 0,
   nameOf = (i) => teams[selected[i]].name,
   club = (i) => teams[selected[i]],
-  person = (i, r) => club(i).players[r];
+  person = (i, r) =>
+    g?.injury?.team === i && g.injury.slot === r
+      ? g.injury.backup
+      : club(i).players[r];
 const last = (p) => "#" + p.num,
   vector = (i) => {
     let k = keys[i],
@@ -32,6 +35,7 @@ const last = (p) => "#" + p.num,
     return [v(2) - v(1), v(3) - v(0)];
   };
 const clock = () => {
+  if (g.q === 5) return "NEXT WINS";
   let t = Math.ceil(g.time / 60);
   return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
 };
@@ -81,6 +85,9 @@ function newGame(series = [0, 0]) {
     time: period,
     score: [0, 0],
     monsterUsed: false,
+    injury: null,
+    // One per-game roll, then pick a tackle in the expected span of the game.
+    injuryAt: pick(100) < 8 ? 1 + pick(quarters * 6) : 0,
     points: [[], []],
     stats: [0, 1].map(() => ({
       yards: 0,
@@ -478,7 +485,7 @@ function call() {
   }
   if (!playing(1 - i)) g.calls[1 - i] = autoCoverage();
   // Leave a short input buffer between post-play animation and the playbook.
-  g.afterWhistle = mode === "dead" || mode === "break";
+  g.afterWhistle = mode === "dead" || mode === "injury" || mode === "break";
   g.callWait = keys.map((pad) =>
     BFL_DATA.modern && (g.afterWhistle || pad.some((k) => held.has(k)))
       ? releaseTicks
@@ -2105,7 +2112,31 @@ function tackle(defender = g.grab?.a) {
   if (!g.returning && !g.pass && pick(1000) < Math.max(2, 16 - c.p.v)) {
     return startFumble(defender);
   }
+  checkInjury(c);
   endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");
+}
+// Only the six offensive skill starters have a depth-chart replacement.
+const reserves = { 0: 1, 2: 4, 3: 4, 6: 9, 7: 9, 10: 11 };
+function checkInjury(c) {
+  if (
+    !g.injuryAt ||
+    g.injury ||
+    g.returning ||
+    c.i !== g.off ||
+    c.x <= 0 ||
+    c.x >= 800
+  )
+    return;
+  const backupSlot = reserves[c.r];
+  if (backupSlot == null || c.p !== club(c.i).players[c.r]) return;
+  if (--g.injuryAt) return;
+  g.injury = {
+    team: c.i,
+    slot: c.r,
+    starter: c.p,
+    backup: club(c.i).players[backupSlot],
+    pending: true,
+  };
 }
 function startFumble(defender) {
   g.scramble = false;
@@ -2713,7 +2744,7 @@ function followBall(x) {
 }
 function live() {
   g.live++;
-  g.time = Math.max(0, g.time - 3);
+  if (g.q !== 5) g.time = Math.max(0, g.time - 3);
   if (g.loose) return advanceFumble();
   let off = offPlayers(),
     def = defenders(),
@@ -2797,7 +2828,8 @@ function endOfPlay(x, label) {
     : clamp(Math.floor(g.carrier.y), 72, 88);
   if (g.returning)
     return dead("RETURN  " + gain + " YDS", () => drive(i, x, hash));
-  if (!label || label === "SACK!") g.time = Math.max(0, g.time - 60 * 5);
+  if (g.q !== 5 && (!label || label === "SACK!"))
+    g.time = Math.max(0, g.time - 60 * 5);
   let spot = clamp(Math.round(x / 8) * 8, 8, 792);
   if ((spot - g.line) * dir(i) >= 0) {
     g.stats[i].downs++;
@@ -2902,24 +2934,32 @@ function halftimeLine() {
   ];
 }
 function proceed() {
+  if (g.injury?.pending) {
+    g.injury.pending = false;
+    held.clear();
+    phase("injury");
+    return;
+  }
   let next = g.next;
-  if (g.time <= 0 && g.msg !== "TOUCHDOWN!") {
-    if (g.q === 4 || g.q === 5) {
-      if (g.score[0] !== g.score[1] || g.q === 5) {
-        if (g.score[0] !== g.score[1])
-          g.series[Number(g.score[1] > g.score[0])]++;
-        phase("final");
-        tone("start");
-        return;
-      }
+  const expired = g.time <= 0 && g.msg !== "TOUCHDOWN!";
+  if (g.q === 5 || (g.q === 4 && expired)) {
+    if (g.score[0] !== g.score[1]) {
+      g.series[Number(g.score[1] > g.score[0])]++;
+      phase("final");
+      tone("start");
+      return;
     }
+    if (g.q === 5) return next();
+  }
+  if (expired) {
     g.points.forEach((scores, i) => {
       scores[g.q - 1] =
         g.score[i] - scores.slice(0, g.q - 1).reduce((a, b) => a + b, 0);
     });
     g.q++;
-    g.time = g.period;
-    if (g.q === 3 || g.q === 5) next = () => kick(0, "kickoff");
+    g.time = g.q === 5 ? 0 : g.period;
+    if (g.q === 3) next = () => kick(0, "kickoff");
+    if (g.q === 5) next = () => kick(1, "kickoff");
     g.next = next;
     phase("break");
     if (g.q === 3) {
@@ -2967,6 +3007,9 @@ function step() {
       if (g.passBounce?.[g.age]?.touch === 1) tone("ground");
       if (g.passBounce?.[g.age]?.touch === 2) tone("bounce");
       if (g.age > 103) proceed();
+      break;
+    case "injury":
+      if (g.age >= 254) proceed();
       break;
     case "break":
       if (g.q === 3 && g.age === 252)

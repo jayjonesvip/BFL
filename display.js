@@ -675,7 +675,6 @@ if (BFL_DATA.modern) {
 function render() {
   soundtrack.sync();
   playInput.hidden = !BFL_DATA.modern || mode !== "call" || !!overlay;
-  $("#lineups").hidden = !BFL_DATA.modern || mode !== "menu" || !!overlay;
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
   density = mode === "call" && overlay !== "replay" ? 3 : 2;
@@ -822,6 +821,92 @@ function monsterTag(x, y, n) {
   yardText("MONSTER HIT!", 0, 1, 16, white, 74);
   ctx.restore();
 }
+// A close field camera keeps the sideline and the whole huddle in view.
+function injuryScreen() {
+  const { team, starter, backup } = g.injury,
+    age = g.age,
+    c = g.carrier;
+  const towardBench = c.y < 80 ? -1 : 1;
+  const cam = clamp(Math.round(c.x) - 128, -80, 624);
+  paintField(cam);
+  const x = clamp(c.x - cam, 72, 184),
+    y = 119 - towardBench * 6;
+  const group = g.actors.filter((a) => a.i === team && a !== c);
+  const walk = clamp((age - 100) / 142, 0, 1);
+  const actors = group.map((a, n) => {
+    // Leave an opening on the sideline side for the player to walk through.
+    const theta = ((n + 1) * Math.PI * 2) / 11;
+    const gather = clamp((age - n * 2) / 37, 0, 1);
+    const radius = 1 + (1 - gather) * 1.2;
+    const dx = Math.sin(theta) * 60 * radius;
+    return {
+      p: a.p,
+      x: x + dx,
+      y: y + towardBench * Math.cos(theta) * 30 * radius,
+      left: dx > 0,
+      pose: gather < 1 ? (Math.floor(age / 5) + n) % 6 : 43,
+      kneel: gather === 1,
+    };
+  });
+  actors.push({
+    p: starter,
+    x: x + walk * 11,
+    y: y + walk * (towardBench < 0 ? 26 - y : 232 - y),
+    left: false,
+    pose:
+      age < 64
+        ? 47
+        : age < 84
+          ? 43
+          : age < 100
+            ? 42
+            : (towardBench < 0 ? 24 : 30) + (Math.floor(age / 11) % 6),
+  });
+  for (const a of actors.sort((a, b) => a.y - b.y)) {
+    ctx.save();
+    ctx.translate(Math.round(a.x), Math.round(a.y));
+    ctx.scale(a.left ? -1 : 1, 1);
+    rect(-11, 1, 22, 4, "#03142566");
+    const art = uniformSprite(a.pose, team, a.p.num, a.left);
+    if (a.kneel) {
+      const kit = club(team).uniforms[uniformSide(team)];
+      // Rear shin rests on the turf, front foot planted below a raised knee.
+      rect(-10, 0, 10, 3, "#06111c");
+      rect(-8, 0, 6, 2, kit[5]);
+      rect(-5, -6, 5, 9, "#06111c");
+      rect(-4, -5, 3, 7, kit[3]);
+      rect(-3, -6, 11, 5, "#06111c");
+      rect(-2, -5, 9, 3, kit[3]);
+      rect(4, -4, 4, 7, "#06111c");
+      rect(5, -3, 2, 4, kit[5]);
+      rect(5, 1, 6, 2, "#06111c");
+      ctx.drawImage(art, 0, 0, 48, 24, -18, -22, 36, 18);
+    } else ctx.drawImage(art, -18, -23, 36, 30);
+    ctx.restore();
+  }
+  const top = towardBench < 0 ? 173 : 32;
+  panel(23, top, 210, 38, 3, navy, yellow);
+  rect(30, top + 11, 14, 5, "#fc6153");
+  rect(35, top + 6, 4, 15, "#fc6153");
+  yardText(
+    club(team).abbr + "  " + last(starter) + " INJURED",
+    135,
+    top + 12,
+    19,
+    white,
+    162,
+  );
+  lettering(
+    "OUT FOR GAME   /   REPLACED BY " + last(backup),
+    128,
+    top + 28,
+    9,
+    yellow,
+    "center",
+    190,
+  );
+  scoreboard();
+}
 function drawPlay(reviewing) {
   const touchdown = g.msg === "TOUCHDOWN!" && g.carrier;
   const kickResult = mode === "dead" && !g.carrier && goalKick();
@@ -855,6 +940,7 @@ function drawPlay(reviewing) {
     hit(-fieldPad(), 0, viewWidth(), 224, g.next);
     return;
   }
+  if (mode === "injury") return injuryScreen();
   if (mode === "call") callScreen();
   else if (mode === "kick" || mode === "airKick") kickScreen();
   else if (mode === "final" || mode === "break") matchReport(false);
@@ -980,7 +1066,7 @@ function press(code) {
     if (start || a) goMenu();
     return;
   }
-  if (mode === "dead") return;
+  if (mode === "dead" || mode === "injury") return;
   if (mode === "call" && g.afterWhistle && g.age < releaseTicks && dirkey < 0)
     return;
   if (mode === "break") {
@@ -1066,7 +1152,7 @@ function press(code) {
 }
 window.addEventListener("keydown", (e) => {
   if (e.target === $("#font-choice")) return;
-  if (soundtrack.open() || $("#lineup-panel").open) return;
+  if (soundtrack.open()) return;
   if (overlay === "replay") {
     if (
       [
@@ -1180,7 +1266,7 @@ $("#full").onclick = () => {
 };
 document.querySelector("nav").addEventListener("click", (e) => {
   if (e.target === $("#font-choice")) return;
-  if (!soundtrack.open() && !$("#lineup-panel").open) canvas.focus();
+  if (!soundtrack.open()) canvas.focus();
   render();
 });
 window.addEventListener("blur", () => {
@@ -1194,7 +1280,6 @@ observePlay = (first) => {
   replay.capture(first);
 };
 if (BFL_DATA.modern) {
-  createLineups();
   canvas.setAttribute(
     "aria-label",
     "BFL Browser Football League. Enter starts with a kickoff. S shuffles teams. H opens controls.",

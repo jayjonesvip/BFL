@@ -8,6 +8,7 @@ for (const name of [
   "broadcast-test",
   "performance",
   "arcade-test",
+  "rules-test",
   "halftime-test",
   "input-test",
   "kickoff-test",

@@ -2,11 +2,19 @@
 
 Single-player arcade football with 32 city teams, 8-bit graphics and a synthesized soundtrack. Call plays, scramble behind your blockers, chase down tipped passes and fight for loose balls. Review a close play in slow motion or catch the flyover at halftime.
 
+**[Play BFL in your browser](https://jayjonesvip.github.io/BFL/)**
+
 ## Play offline
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
 Pick two helmets and press **Enter**. You control the home team. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+
+## Overtime and injuries
+
+**No ties.** If regulation ends level, you receive the overtime kickoff. There is no clock. The first touchdown, field goal or safety wins immediately, with no extra point.
+
+Each game has an 8% chance to schedule one injury on an eligible tackle. Only starting quarterbacks, running backs, wide receivers and tight ends can be hurt. If that tackle never happens, everyone stays healthy. Teammates kneel while the player is down, and the injury report shows both jersey numbers. The backup plays the rest of the game, including overtime. A rematch restores both starting teams.
 
 ## Kickoffs
 
@@ -43,7 +51,7 @@ npm run build
 npm test
 ```
 
-The build writes **BFL - Browser Football League.html** in the project root. The source file `index.html` is a template. Rebuild after editing source files and include the updated standalone game when committing.
+The build uses `template.html` and writes two identical files. GitHub Pages serves `index.html` from the root of `main`. **BFL - Browser Football League.html** is the offline download. Rebuild and commit both files after editing the source.
 
 - `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
 - `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates audio.
