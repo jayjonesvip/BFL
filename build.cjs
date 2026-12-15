@@ -1,0 +1,51 @@
+const fs = require("fs"),
+  read = (f) => fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "");
+const league = require("./data.cjs");
+const fonts = JSON.parse(read("fonts.json"));
+let page = read("index.html");
+page = page
+  .replace("__TYPE__", () =>
+    fonts
+      .map(
+        (f) =>
+          "@font-face{font-family:'" +
+          f.name +
+          "';src:url(data:font/woff2;base64," +
+          f.data +
+          ") format('woff2');font-weight:100 900;font-display:swap}",
+      )
+      .join("\n"),
+  )
+  .replace(
+    "</head>",
+    () =>
+      fonts
+        .map(
+          (f) =>
+            "<!-- " + f.name + "\n" + f.license.replaceAll("--", "—") + " -->",
+        )
+        .join("\n") + "</head>",
+  );
+for (const [id, content] of Object.entries({
+  DATA: JSON.stringify(league),
+  ENGINE: read("engine.js"),
+  SYNTH: read("music.js"),
+  PLAYER: read("music-player.js"),
+  REPLAY: read("replay.js"),
+  LINEUP: read("lineup.js"),
+  DISPLAY: [
+    "idle.js",
+    "uniform-render.js",
+    "graphics.js",
+    "stadium.js",
+    "arcade.js",
+    "playbook.js",
+    "broadcast.js",
+    "halftime.js",
+    "display.js",
+  ]
+    .map(read)
+    .join("\n"),
+}))
+  page = page.replace("__" + id + "__", () => content);
+fs.writeFileSync("BFL - Browser Football League.html", page);

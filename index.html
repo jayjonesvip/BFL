@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BFL · Browser Football League</title>
+<style>
+__TYPE__
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#060e19;color:#dae6ff;font-family:Consolas,monospace}
+body{background:radial-gradient(ellipse at center,#173948 0%,#0a1929 65%,#040718);min-height:100dvh;display:grid;place-items:center}
+main{width:min(96vw,calc((100dvh - 94px)*1.375),1056px);min-width:min(96vw,440px);margin:10px auto;user-select:none}
+#console{display:grid;place-items:center}
+canvas{display:block;image-rendering:pixelated;background:#030719;touch-action:none;width:100%;outline:2px solid #29465b;box-shadow:0 0 0 6px #040612,0 18px 70px #010310ac}
+main{--ratio:1.143;--cap:896px}
+main.wide{--ratio:1.777778;--cap:1592px}
+main.classic{--ratio:1.333333;--cap:1192px}
+main.live{width:min(96vw,calc((100dvh - 94px)*var(--ratio)),var(--cap))}
+main.live.wide canvas{aspect-ratio:16/9}
+main.live.classic canvas{aspect-ratio:4/3}
+nav{display:flex;align-items:center;gap:9px;margin-top:16px;font-size:13px}
+button{cursor:pointer;background:#112638;color:#d5e0ff;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #315265;border-radius:5px;min-height:34px;padding:7px 11px;touch-action:manipulation}
+button:hover,button:focus-visible{background:#205461;color:white}button:active,.held{background:#266774;transform:translateY(1px)}
+button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#hint{flex:1;color:#b5c4e7;font-size:13px;line-height:1.4}
+@media(max-height:540px),(max-width:860px){#hint{display:none}nav{justify-content:center;flex-wrap:wrap;gap:5px;font-size:12px}nav button{padding:5px 8px}#music svg,#audio svg{display:none}}
+#pad{display:none;touch-action:none;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+#pad button{touch-action:none;min-width:43px;min-height:43px;font-weight:bold}
+#cross{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(3,43px)}
+#cross button:first-child{grid-area:1/2}#cross button:nth-child(2){grid-area:2/1}#cross button:nth-child(3){grid-area:2/3}#cross button:nth-child(4){grid-area:3/2}
+#fire{display:flex;gap:10px}#fire button{border-radius:50%;width:52px;height:52px;color:white;background:#bd194a;border:3px solid #ff5c73;font-size:21px}#fire button:first-child{margin-top:18px}
+#pad .stack{display:grid;gap:6px;font-size:11px}
+[hidden]{display:none!important}
+#music-panel{width:min(94vw,416px);max-height:92dvh;background:#091641;color:#eef4ff;border:2px solid #8cb0f9;padding:20px;font:15px/1.4 Consolas,monospace;box-shadow:0 0 0 5px #020820,0 16px 80px #0009}
+#music-panel::backdrop{background:#010515bf}
+#music-panel h2{font: bold 20px Consolas,monospace;color:#ffda44;letter-spacing:2px;margin:0}
+#music-panel .row{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#music-panel select{background:#020923;color:white;font:inherit;border:1px solid #5877bd;padding:8px;width:100%;margin:6px 0 10px}
+#music-panel small{display:block;color:#a6c5ff;margin:2px 0 14px}
+#music-panel button{font-size:14px;border-color:#5370aa}
+#music-panel #listen{flex:1;background:#ffda44;color:#07123c;font-weight:bold}
+#music-panel #music-state{color:#b4d7ff;margin:12px 0;font-size:14px}
+#music-panel hr{border:0;border-top:1px solid #38538e;margin:16px 0}
+#music-panel input{accent-color:#ffda44;vertical-align:middle}
+#music-panel input[type=range]{width:100%;margin:8px 0 16px}
+#music-panel label{cursor:pointer}
+@media(max-width:430px){nav{flex-wrap:wrap}#music svg{display:none}}
+@media (pointer:coarse),(max-width:720px){#hint{display:none}nav{justify-content:center;gap:5px;font-size:12px;flex-wrap:wrap}nav button{padding:5px 8px}.live #pad{display:flex}main.live{width:min(96vw,calc((100dvh - 222px)*var(--ratio)));min-width:min(96vw,330px)}}
+@media (max-height:530px) and (pointer:coarse) and (orientation:landscape){main.live{width:min(55vw,calc((100dvh - 76px)*var(--ratio)));min-width:0}.live #pad{position:fixed;inset:25% 1% auto;pointer-events:none}#pad button{pointer-events:auto}#pad .stack{position:fixed;bottom:10%;right:5%}}
+[hidden]{display:none!important}
+#replay{color:#ffda44}
+#review{margin-top:13px;display:grid;gap:6px;font-size:13px}
+#review .line{display:flex;align-items:center;gap:6px}
+#review strong{color:#ffda44;letter-spacing:1px}
+#result{color:#e2ecff;flex:1;text-align:center}
+#timeline{margin:0;accent-color:#ffda44;flex:1;min-width:30px;cursor:pointer}
+#counter{font-variant-numeric:tabular-nums;color:#b5c4e7}
+#review button{padding:4px 9px;min-height:31px}
+#transport{flex-wrap:wrap}
+#replay-play{min-width:60px;background:#ffda44;color:#061344;font-weight:bold}
+#events{display:flex;gap:4px;flex-wrap:wrap}
+#events button{color:#94d1ff;border:0;background:transparent;padding:0 5px}
+#events button:hover{text-decoration:underline}
+#replay-exit{margin-left:auto}
+main.reviewing #pad,main.reviewing nav{display:none}
+main.live.reviewing{width:min(96vw,calc((100dvh - 146px)*var(--ratio)),var(--cap));min-width:min(96vw,320px)}
+@media(max-width:720px){nav{flex-wrap:wrap}#review{font-size:12px}#review button{padding:4px 6px}#review #events{order:1;width:100%;justify-content:center}#music svg,#audio svg{display:none}}
+#lineup-panel{color:#eef4ff;border:2px solid #8cb0f9;background:#091641;width:min(96vw,660px);max-height:92dvh;padding:0;font:15px/1.4 Consolas,monospace}
+#lineup-panel::backdrop{background:#010515bf}
+#lineup-panel header{position:sticky;top:0;background:#091641;padding:14px 16px;border-bottom:1px solid #415988}
+#lineup-panel h2{font-size:18px;color:#ffda44;margin:0}
+#lineup-panel header div,#lineup-panel footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#lineup-panel small{color:#a6c5ff;display:block;margin:6px 0 12px}
+#lineup-panel .team{flex:1;padding:4px;font-size:14px}
+#lineup-panel [aria-pressed=true]{color:#ffda44;border-color:#ffda44}
+#slots{padding:8px 16px}
+#slots label{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:4px;margin:5px 0;color:#a6c5ff}
+#slots select{background:#112655;color:white;border:1px solid #394f85;padding:7px;font:inherit;width:100%}
+#lineup-panel footer{padding:10px 16px}
+#lineups{color:#ffda44}
+@media(max-width:550px){#lineup-panel{font-size:12px}#slots{padding:6px}#lineup-panel .team{font-size:12px}#slots select{padding:5px}}
+:root{--type:'Anton',sans-serif;--ui:15px}
+html,body,button,select,input,output,#music-panel,#lineup-panel,#music-panel h2{font-family:var(--type);font-synthesis:none}
+nav{gap:6px;flex-wrap:wrap}
+nav,nav button,#hint{font-size:var(--ui)}
+nav button,#font-choice{padding:4px 9px;min-height:34px}
+#font-choice{background:#112638;border:1px solid #315265;color:#71e7d5;border-radius:5px;font-size:inherit;cursor:pointer}
+#font-choice:focus-visible{outline:2px solid #76ebd7}
+nav #hint{min-width:135px}
+@media(max-width:980px),(max-height:540px),(pointer:coarse){nav{justify-content:center;gap:4px;font-size:calc(var(--ui)*.9)}nav button,#font-choice{font-size:inherit;padding:4px 7px}#hint{display:none}}
+#pad button{background:#142b40;border:1px solid #43637a;color:#eafafa;border-radius:9px}#fire button{border-radius:50%;border:2px solid #95ffeb;background:#23ccb6;color:#071421}#fire button:last-child{background:#ffca53;border-color:#ffe298}#fire{gap:5px}#pad button:active{background:white;color:#071421}
+@media(max-width:390px){#pad{gap:2px}#fire button{width:44px;height:44px}}
+body{background:radial-gradient(ellipse at 50% 28%,#164158 0%,transparent 66%),repeating-linear-gradient(125deg,#ffffff02 0 2px,transparent 2px 11px),#060f1d}
+canvas{outline:1px solid #618499;box-shadow:0 0 0 5px #08121e,0 0 0 6px #20384e,0 16px 55px #010714cc}
+nav button,#font-choice,#review button{color:#d4e6f3;background:linear-gradient(#173247,#0e2435);border-color:#345468;border-radius:4px;box-shadow:inset 0 1px #ffffff12,0 2px #050d19}
+#font-choice{color:#72e7d7;background-color:#102839}
+nav button:hover,nav button:focus-visible,#review button:hover{border-color:#60d8cb;background:#154551}
+nav svg{color:#67decf}#hint{color:#b7cfdf}
+#music-panel,#lineup-panel{background:#0a1c2e;border-color:#497991;border-radius:6px}
+</style></head>
+<body><main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Browser Football League. Use arrows to select a team and Enter to start."></canvas></div>
+<nav><div id="hint"></div>
+<select id="font-choice" title="Game and site font" aria-label="Game and site font"><option value="0">Anton</option><option value="1">Exo 2</option><option value="2">Jersey 10</option></select>
+<button id="play-input" hidden aria-pressed="false" title="Choose plays only by clicking or tapping a diagram">Mouse only</button>
+<button id="lineups" hidden aria-haspopup="dialog">Lineups</button>
+<button id="replay" hidden title="Replay last play (R)">Replay</button>
+<button id="pause" hidden>Pause</button>
+<button id="aspect" hidden title="Change field view">16:9</button>
+<button id="help"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.5m4 0h.5m4 0h.5m4 0h.5M5 12h.5m4 0h.5m4 0h.5m4 0h.5M8 15h8"/></svg>Controls</button>
+<button id="music" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 17V5L20 3v12M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>Music</button>
+<button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
+<button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
+<div id="pad"><div id="cross"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">▼</button></div><div class="stack"><button data-key="Enter">ENTER</button><button data-key="Space">PAUSE</button></div><div id="fire"><button data-key="KeyZ">Z</button><button data-key="KeyX">X</button></div></div>
+<section id="review" hidden aria-label="Instant replay">
+<div class="line"><strong>REPLAY</strong><span id="result"></span><output id="counter"></output></div>
+<div class="line">
+<button id="back-frame" title="Previous frame" aria-label="Previous frame">◀</button>
+<input id="timeline" aria-label="Replay frame" type="range" min="0" value="0">
+<button id="next-frame" title="Next frame" aria-label="Next frame">▶</button>
+</div>
+<div class="line" id="transport">
+<button id="replay-play">Pause</button>
+<button id="speed" title="Change playback speed">½×</button>
+<div id="events"></div>
+<button id="replay-exit">Back to game</button>
+</div></section>
+<dialog id="lineup-panel" aria-labelledby="lineup-heading">
+<header><div><h2 id="lineup-heading">STARTING LINEUPS</h2><button id="lineup-close" autofocus>Done</button></div>
+<small>Choose a player to swap. Changes last until reload.</small>
+<div><button class="team" id="left-team"></button><button class="team" id="right-team"></button></div>
+</header>
+<div id="slots"></div>
+<footer><button id="reset-team">Reset team</button><span id="pool-size"></span></footer>
+</dialog>
+<dialog id="music-panel" aria-labelledby="music-title">
+<div class="row"><h2 id="music-title">BFL SOUND</h2><button id="music-close" autofocus>Done</button></div>
+<small>BFL Originals · Browser Football League</small>
+<label for="track">Soundtrack</label>
+<select id="track"></select>
+<div class="row"><button id="track-prev">Previous</button><button id="listen">Play</button><button id="track-next">Next</button></div>
+<div id="music-state" role="status"></div><button id="unmute">Turn sound on</button>
+<hr>
+<div class="row"><label for="music-level">Music volume</label><output id="level-label" for="music-level"></output></div>
+<input id="music-level" type="range" min="0" max="100" value="42">
+<div class="row"><label for="effects-level">Game effects</label><output id="effects-label" for="effects-level"></output></div>
+<input id="effects-level" type="range" min="0" max="100" value="62">
+<label for="field-mode">On-field themes</label>
+<select id="field-mode"><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
+<label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
+</dialog></main>
+<script>const BFL_DATA=__DATA__;</script>
+<script>__ENGINE__</script>
+<script>__SYNTH__</script>
+<script>__PLAYER__</script>
+<script>__REPLAY__</script>
+<script>__LINEUP__</script>
+<script>__DISPLAY__</script>
+</body></html>

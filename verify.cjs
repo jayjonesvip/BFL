@@ -1,0 +1,25 @@
+const { execFileSync } = require("node:child_process");
+for (const name of [
+  "check",
+  "playbook-test",
+  "coverage-test",
+  "first-down-test",
+  "turnover-test",
+  "broadcast-test",
+  "performance",
+  "arcade-test",
+  "halftime-test",
+  "input-test",
+  "kickoff-test",
+  "squib-test",
+  "carry-test",
+  "effects-test",
+  "fumble-test",
+  "runner-test",
+  "presnap-test",
+  "pocket-test",
+  "return-test",
+  "run-test",
+  "sim",
+])
+  execFileSync(process.execPath, [name + ".cjs"], { stdio: "inherit" });

@@ -1,2 +1,52 @@
-# BFL
-browser football league
+# BFL · Browser Football League
+
+Single-player arcade football with 32 city teams, 8-bit graphics and a synthesized soundtrack. Call plays, scramble behind your blockers, chase down tipped passes and fight for loose balls. Review a close play in slow motion or catch the flyover at halftime.
+
+## Play offline
+
+[Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
+
+Pick two helmets and press **Enter**. You control the home team. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+
+## Kickoffs
+
+Press **X** or click when the meter reaches the kick you want. Watch the label above the bar as it fills or empties.
+
+| Power | Kick | What happens |
+| --- | --- | --- |
+| 0–19% | Onside | The ball skips toward one sideline. Steer your highlighted player toward the yellow 10-yard line. |
+| 20–39% | Squib | The ball takes a series of low bounces to the returner, traveling about 22–45 yards. |
+| 40–100% | Deep | A longer, high kick. More power and a stronger kicker add distance. |
+
+On an onside kick, **neither team can recover before 10 yards**. Once the ball crosses the line and drops within reach, the closest player within a yard scoops it up. The receiving team can advance it. If the kicking team wins, the play ends and that team gets first down at the recovery spot.
+
+## Controls
+
+| Situation | Controls |
+| --- | --- |
+| Play selection | Click a diagram or hold an arrow and press **X** or **Z**. The mouse-only setting disables keyboard play calls. |
+| Offense | **X** snaps, then cycles receivers. **Z** throws to the marked target. Cross the line of scrimmage to run behind downfield blocks. |
+| Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
+| Defense | Choose a coverage with **1–8** or click a diagram. **X** cycles defenders, **C** selects the nearest available defender. You can also click a free defender. **Z** dives during the play. |
+| Special teams | Choose Punt or Field Goal on the play screen. Use **X** for power on punts or aim for the center on field goals and extra points. |
+| Game | **Esc** pauses, **H** opens help and **R** opens replay after a play. |
+
+Release the controls after the whistle so your next input counts as a fresh play call. When you defend, the CPU waits 1.5 seconds after lineup or a pre-snap switch. On tipped passes and live fumbles, players chase the ball automatically. Take over with the arrows after a recovery.
+
+## Build and test
+
+Use Node.js 20 or newer and npm. The browser checks also require Google Chrome.
+
+```sh
+npm ci
+npm run build
+npm test
+```
+
+The build writes **BFL - Browser Football League.html** in the project root. The source file `index.html` is a template. Rebuild after editing source files and include the updated standalone game when committing.
+
+- `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
+- `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates audio.
+- `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.
+
+The game uses city names, numbered players and shared helmet art. Anton, Exo 2 and Jersey 10 are embedded with their license notices in `fonts.json` and the standalone game.

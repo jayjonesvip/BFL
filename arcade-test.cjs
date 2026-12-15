@@ -1,0 +1,147 @@
+const { chromium } = require("playwright-core"),
+  assert = require("node:assert/strict");
+const url = require("url").pathToFileURL(
+  require("path").resolve("BFL - Browser Football League.html"),
+).href;
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    const p = await browser.newPage({ viewport: { width: 1120, height: 810 } }),
+      errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    const ev = (s) => p.evaluate(s),
+      key = (k) => p.keyboard.press(k);
+    const snap = async (name) => {
+      if (process.argv.includes("--preview"))
+        await p.screenshot({ path: "../arcade-" + name + ".png" });
+    };
+    async function click(x, y) {
+      const c = await p.locator("canvas").boundingBox(),
+        [w, h] = await ev("[viewWidth(),viewHeight()]");
+      const offset = h === 224 ? (w - 256) / 2 : 0;
+      await p.mouse.click(
+        c.x + ((x + offset) * c.width) / w,
+        c.y + (y * c.height) / h,
+      );
+    }
+    await p.goto(url);
+    await p.evaluate("document.fonts.ready");
+    await snap("menu");
+    await key("q");
+    await key("2");
+    assert.equal(await ev("mode"), "menu");
+    await key("Enter");
+    assert.deepEqual(
+      await ev("[mode,g.kind,g.kicker,g.time,quarters,playing(1)]"),
+      ["kick", "kickoff", 1, 18000, 5, false],
+    );
+    await ev("drive(0,200);render()");
+    await key("1");
+    await key("x");
+    await ev("g.carrier.x=800;endOfPlay(800,'');render()");
+    await snap("score");
+    assert.equal(await ev("g.stats[0].longest"), 75);
+    await ev("proceed();g.meter=.5;launch();land();proceed();render()");
+    assert.deepEqual(await ev("[g.score,g.spot,g.off,g.kicker,g.kind,mode]"), [
+      [7, 0],
+      280,
+      0,
+      0,
+      "kickoff",
+      "kick",
+    ]);
+    await key("x");
+    assert.deepEqual(await ev("[mode,g.actors[0].i]"), ["airKick", 1]);
+    await ev("land()");
+    assert.equal(await ev("g.off"), 1);
+    await ev("g.q=2;g.time=0;dead('END',call);proceed();g.next()");
+    assert.deepEqual(await ev("[mode,g.time,g.off,g.spot]"), [
+      "kick",
+      18000,
+      0,
+      280,
+    ]);
+    const finish = (a, b, q = 4) =>
+      ev(
+        "g.q=" +
+          q +
+          ";g.time=0;g.score=[" +
+          a +
+          "," +
+          b +
+          "];dead('END',call);proceed();render()",
+      );
+    await finish(21, 7);
+    await snap("result");
+    assert.deepEqual(await ev("[mode,g.series]"), ["final", [1, 0]]);
+    await key("Enter");
+    assert.deepEqual(
+      await ev(
+        "[mode,g.series,g.score,g.q,g.time,selected,document.querySelector('#replay').hidden]",
+      ),
+      ["kick", [1, 0], [0, 0], 1, 18000, [11, 24], true],
+    );
+    await finish(0, 7);
+    await click(45, 200);
+    assert.deepEqual(await ev("g.series"), [1, 1]);
+    await finish(7, 7);
+    assert.deepEqual(await ev("[mode,g.q,g.time]"), ["break", 5, 18000]);
+    await ev("g.next()");
+    await finish(7, 7, 5);
+    assert.deepEqual(await ev("g.series"), [1, 1]);
+    await click(130, 200);
+    assert(
+      await ev(
+        "selected[0]===11&&![11,24].includes(selected[1])&&mode==='kick'&&g.kind==='kickoff'&&g.series.every(x=>x===0)",
+      ),
+    );
+    await finish(0, 3);
+    await key("Escape");
+    assert.equal(await ev("mode"), "menu");
+    const teams = await ev("selected.slice()");
+    await click(58, 240);
+    const after = await ev("selected.slice()");
+    assert(after.every((t) => !teams.includes(t)) && after[0] !== after[1]);
+    await key("2");
+    assert.deepEqual(await ev("[playing(0),playing(1)]"), [true, false]);
+    await click(298, 240);
+    await click(88, 212);
+    assert.deepEqual(await ev("[mode,playing(1),g.time,quarters,g.kind]"), [
+      "kick",
+      false,
+      3600,
+      1,
+      "kickoff",
+    ]);
+    await finish(21, 21, 5);
+    await click(220, 200);
+    await key("t");
+    await key("Enter");
+    assert.deepEqual(await ev("[mode,g.time,playing(1)]"), [
+      "kick",
+      7200,
+      false,
+    ]);
+    await finish(3, 0);
+    await key("n");
+    assert.deepEqual(await ev("[mode,g.time,playing(1),g.series]"), [
+      "kick",
+      7200,
+      false,
+      [0, 0],
+    ]);
+    await p.setViewportSize({ width: 390, height: 820 });
+    await p.reload();
+    await click(280, 210);
+    assert.equal(await ev("mode"), "kick");
+    await p.reload();
+    await click(65, 212);
+    assert.deepEqual(await ev("[mode,g.time]"), ["kick", 18000]);
+    assert.deepEqual(errors, []);
+    console.log(
+      "Standard kickoffs, post-score placement, halftime, OT, rematches, series, shuffle, single player and narrow screens passed.",
+    );
+  } finally {
+    await browser.close();
+  }
+})();

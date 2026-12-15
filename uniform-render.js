@@ -1,0 +1,382 @@
+let reverseKits = false;
+function swapKits() {
+  reverseKits = !reverseKits;
+  tone("tap");
+}
+function uniformSide(i) {
+  const whiteFirst = club(0).abbr === "DAL";
+  return i ^ Number(whiteFirst) ^ Number(reverseKits);
+}
+const suitCache = new Map();
+// Player 07 uses 48 x 40 cells. Keep numbers legible in both directions.
+const art = BFL_DATA.playerArt,
+  playerPixels = Uint8Array.from(atob(art.tiles), (c) => c.charCodeAt(0));
+const digits = [
+  "75557",
+  "26227",
+  "71747",
+  "71717",
+  "55711",
+  "74717",
+  "74757",
+  "71111",
+  "75757",
+  "75717",
+];
+function uniformSprite(pose, i, num = 7, left = false) {
+  const team = club(i),
+    side = uniformSide(i),
+    key = [team.abbr, side, pose, num, left].join("/");
+  if (suitCache.has(key)) return suitCache.get(key);
+  const kit = team.uniforms[side],
+    number = String(num);
+  const palette = art.palette.map((entry) => {
+    if (!entry) return [0, 0, 0, 0];
+    let [role, s, n, b] = entry;
+    if (!role) return [s, n, b, 255];
+    if (n) {
+      let x = (n - 1) % 7,
+        y = Math.floor((n - 1) / 7);
+      if (left) x = 6 - x;
+      if (number.length === 1) x -= 2;
+      const digit = digits[number[Math.floor(x / 4)]];
+      if (x >= 0 && x % 4 !== 3 && digit && Number(digit[y]) & (4 >> (x % 4))) {
+        role = 5;
+        s = 128;
+      }
+    }
+    const value = parseInt(kit[role - 1].slice(1), 16);
+    return [16, 8, 0]
+      .map((bit) => {
+        const c = (value >> bit) & 255;
+        return s <= 128 ? (c * s) / 128 : c + ((255 - c) * (s - 128)) / 127;
+      })
+      .concat(255);
+  });
+  const sheet = document.createElement("canvas");
+  sheet.width = 48;
+  sheet.height = 40;
+  const c = sheet.getContext("2d"),
+    image = c.createImageData(48, 40);
+  for (let j = 0; j < 1920; j++)
+    image.data.set(palette[playerPixels[pose * 1920 + j]], 4 * j);
+  // One-pixel rim on upper edges, with softer reflected turf light below.
+  const pixels = image.data;
+  for (let n = 48; n < 1872; n++) {
+    const pos = n * 4;
+    if (!pixels[pos + 3]) continue;
+    const rim = !pixels[pos - 192 + 3],
+      low = !pixels[pos + 192 + 3];
+    if (rim && n < 48 * 26) {
+      for (let k = 0; k < 3; k++)
+        pixels[pos + k] = pixels[pos + k] * 0.64 + [151, 204, 240][k] * 0.36;
+    } else if (low && n > 48 * 25) pixels[pos + 1] += 15;
+  }
+  c.putImageData(image, 0, 0);
+  if (suitCache.size >= 2600) suitCache.delete(suitCache.keys().next().value);
+  suitCache.set(key, sheet);
+  return sheet;
+}
+function previewKits() {
+  for (let i = 0; i < 2; i++) {
+    const x = i ? 202 : 150;
+    rect(x - 11, 146, 22, 2, "#055031");
+    ctx.save();
+    ctx.translate(x, 111);
+    if (i) ctx.scale(-1, 1);
+    ctx.drawImage(uniformSprite(0, i, person(i, 2).num, !!i), -24, 0);
+    ctx.restore();
+  }
+}
+function poseIndex(a, stance, moving, frame) {
+  if (a === g.carrier && g.carryMove)
+    return g.carryMove.kind === "dive" ? 46 : 36 + frame;
+  if (a.fall) return 47;
+  if (a.dive || a.reach) return 46;
+  if (a.wind) return 43;
+  if (a.lock || (g.grab && (a === g.carrier || a === g.grab.a)))
+    return 36 + ((ticks >> 2) % 6);
+  if (a === g.qb && (g.release || a.arm)) return 44;
+  if (
+    a.jump ||
+    (g.flight?.a === a && Math.hypot(a.x - g.flight.x, a.y - g.flight.y) < 12)
+  )
+    return 45;
+  if (!moving)
+    return stance && (a.stance === 3 || (a.r >= 12 && a.r <= 19)) ? 43 : 42;
+  if (Math.abs(a.dx) < 0.28) return (a.dy < 0 ? 24 : 30) + frame;
+  if (Math.abs(a.dy) >= 0.28) return (a.dy < 0 ? 12 : 18) + frame;
+  return frame + (a === g.carrier && !g.flight && !g.transfer ? 6 : 0);
+}
+const quietMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function tacklePose(a) {
+  const hit = g.impact;
+  if (!hit || mode !== "dead" || !a) return null;
+  const carrier = a === g.carrier;
+  if (!carrier && a !== g.actors[hit.defender]) return null;
+  const n = clamp(ticks - hit.t, 0, 19),
+    u = Math.min(1, n / 10);
+  const lift = 4 * u * (1 - u),
+    bounce = n > 10 ? Math.sin(((n - 10) * Math.PI) / 9) : 0;
+  const scale = quietMotion.matches
+    ? 0.3
+    : hit.monster
+      ? 1.85
+      : hit.hard
+        ? 1
+        : 0.57;
+  const shift =
+    scale * (carrier ? 6 * lift + 1.8 * bounce : 3 * lift - 1.5 * bounce);
+  return {
+    x: hit.x * shift,
+    y: hit.y * shift,
+    z: scale * (carrier ? 6 * lift + 1.2 * bounce : 1.5 * lift),
+    tilt: scale * hit.x * (carrier ? 0.68 : -0.35) * lift,
+    pose: carrier ? (n < 2 ? 36 : n < 7 ? 46 : 47) : n < 9 ? 46 : 47,
+  };
+}
+function drawAthlete(a, x, y, stance, moving, frame) {
+  const react = tacklePose(a);
+  if (react) {
+    x += react.x;
+    y += react.y;
+  }
+  const left = a.f < 0,
+    id = react?.pose ?? poseIndex(a, stance, moving, frame);
+  ctx.save();
+  ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
+  if (left) ctx.scale(-1, 1);
+  rect(-6, 1, 13, 2, "#0324315c");
+  rect(-4, 0, 9, 4, "#03243150");
+  rect(-5, 1, 11, 1.5, "#042c3380");
+  rect(-3, 2, 7, 1, "#06262570");
+  if (a === g.carrier && g.carryMove) {
+    if (g.carryMove.kind === "dive")
+      ctx.translate(0, -4 * Math.sin((Math.PI * g.carryMove.n) / 15));
+    else {
+      ctx.translate(0, 1);
+      ctx.rotate(0.22);
+    }
+  }
+  if (react) {
+    ctx.translate(0, -react.z - 5);
+    ctx.rotate(react.tilt * (left ? -1 : 1));
+    ctx.translate(0, 5);
+  }
+  const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left);
+  ctx.drawImage(
+    mode === "ready" && stance && !moving && (id === 42 || id === 43)
+      ? stanceFrame(a, id, artwork, g.age)
+      : artwork,
+    -12,
+    -15,
+    24,
+    20,
+  );
+  ctx.restore();
+}
+// Emit in world coordinates on simulation ticks. Replay frames share immutable
+// events. The effects never consume the football simulation's random sequence.
+function fieldEffects(first) {
+  if (first) {
+    g.debris = [];
+    g.trail = [];
+    g.hitAt = null;
+    g.lastGrab = null;
+  }
+  if (!["live", "airKick", "dead"].includes(mode)) return;
+  const list = (g.debris || []).filter((e) => ticks - e.t < e.life);
+  if (mode !== "dead") {
+    for (const a of g.actors) {
+      if (
+        a.fall ||
+        a.dive ||
+        a.lock ||
+        a.jump ||
+        a.wind ||
+        (g.grab && (g.grab.a === a || a === g.carrier)) ||
+        Math.hypot(a.dx, a.dy) < 0.45
+      )
+        continue;
+      const primary =
+        (a === g.carrier && !g.flight) ||
+        (a.def && playing(a.i) && a.k === g.chosen);
+      if ((a.anim + a.k * 3) % (primary ? 7 : 24) !== 0) continue;
+      const speed = Math.hypot(a.dx, a.dy);
+      list.push({
+        t: ticks,
+        x: a.x - (3 * a.dx) / speed,
+        y: a.y - (2 * a.dy) / speed,
+        dx: a.dx / speed,
+        dy: a.dy / speed,
+        seed: (ticks + a.k * 13) % 29,
+        life: primary ? 16 : 11,
+        type: primary ? "run" : "step",
+      });
+    }
+  }
+  if (g.grab && g.lastGrab !== g.grab)
+    list.push({
+      t: ticks,
+      x: g.carrier.x,
+      y: g.carrier.y,
+      life: 12,
+      type: "contact",
+    });
+  g.lastGrab = g.grab;
+  if (g.truckHit?.t === ticks)
+    list.push({ ...g.truckHit, life: 15, type: "contact" });
+  if (g.hitAt === ticks)
+    list.push({
+      t: ticks,
+      x: g.carrier.x,
+      y: g.carrier.y,
+      life: 23,
+      hit: g.impact,
+      type: "tackle",
+    });
+  g.debris = list;
+  const f = g.flight;
+  g.trail = f
+    ? [...(g.trail || []).slice(-9), [f.x, f.y - 6 - (f.z >> 8)]]
+    : [];
+}
+function turf(cam, front = false) {
+  for (const e of g.debris || []) {
+    const t = ticks - e.t,
+      age = t / e.life;
+    if (age < 0 || age >= 1) continue;
+    const big = e.type === "tackle",
+      impact = big || e.type === "contact",
+      n = big
+        ? e.hit?.hard
+          ? 38
+          : 26
+        : impact
+          ? 10
+          : e.type === "run"
+            ? 8
+            : 2;
+    if (front !== impact) continue;
+    const x = e.x - cam,
+      y = 48 + e.y;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, 2 * (1 - age));
+    if (big && e.hit) {
+      const hard = e.hit.hard;
+      if (e.hit.monster && t < 14) {
+        const radius = 9 + 2 * t;
+        ctx.save();
+        ctx.translate(x, y - 3);
+        ctx.scale(1, 0.56);
+        ctx.globalAlpha = 1 - t / 14;
+        for (let j = 0; j < 12; j++) {
+          ctx.rotate(Math.PI / 6);
+          rect(radius, -2, 5, 3, j % 2 ? yellow : white);
+          rect(radius + 6, -1, 3, 2, "#ff762f");
+        }
+        ctx.restore();
+      }
+      if (t < 7) {
+        // A brief, local impact burst with a clear center around the players.
+        for (let j = 0; j < (hard ? 13 : 9); j++) {
+          const a = j * 2.4 + 0.35,
+            reach = (hard ? 17 : 12) + (j % 4) * 2 + t * 1.6;
+          const width = 1.7 * (1 - t / 7);
+          ctx.save();
+          ctx.translate(x, y - 7);
+          ctx.scale(1, 0.78);
+          ctx.rotate(a);
+          ctx.fillStyle = j % 3 ? "#ffac28" : "#fff9ca";
+          ctx.beginPath();
+          ctx.moveTo(6 + 2 * t, -width);
+          ctx.lineTo(reach, 0);
+          ctx.lineTo(6 + 2 * t, width);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      if (t >= 9) {
+        const v = t - 9;
+        ctx.globalAlpha = (1 - v / 14) * 0.85;
+        for (let j = 0; j < 14; j++) {
+          const dx = (j % 2 ? 1 : -1) * (3 + v * (0.6 + (j % 5) * 0.22));
+          rect(
+            x + dx,
+            y + 1 - Math.sin(v * 0.22) * ((j % 4) + 1),
+            (j % 3) + 2,
+            1.5,
+            j % 2 ? "#c4dc77" : "#a8804c",
+          );
+        }
+      }
+    }
+    for (let j = 0; j < n; j++) {
+      const seed = (j * 17 + (e.seed || 0)) % 23,
+        w = 0.45 + seed / 26;
+      const angle = j * 2.4;
+      const dx = impact
+        ? Math.cos(angle) * w
+        : -e.dx * w * 0.72 + Math.sin(angle) * 0.44;
+      const dy = impact
+        ? Math.sin(angle) * w * 0.62
+        : -e.dy * w * 0.55 + Math.cos(angle) * 0.35;
+      const h = 4 * age * (1 - age) * (impact ? 10 : 4) * w;
+      const push = e.hit?.monster ? 1.95 : e.hit?.hard ? 1.45 : 1;
+      const px = x + dx * (t + 3) * push + (e.hit?.x || 0) * t * 0.32,
+        py = y + dy * (t + 2) - h * push;
+      const col = [
+        "#633821",
+        "#cf8b47",
+        "#acde42",
+        "#175d2d",
+        "#f4c474",
+        "#61bc39",
+      ][seed % 6];
+      rect(
+        px,
+        py,
+        j % 3 === 0 ? 2 : 1,
+        j % 4 === 0 && e.type !== "step" ? 1.5 : 1,
+        col,
+      );
+    }
+    if (impact && t < 10) {
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5 + 0.15;
+        for (let j = 0; j < 5; j++) {
+          const r = 6 + t * 1.5 + j * (1 - age);
+          rect(
+            x + Math.cos(a) * r,
+            y - 7 + Math.sin(a) * r * 0.78,
+            1.5,
+            1.5,
+            j < 2 ? "#fff9bf" : j < 4 ? "#ffcf36" : "#ff7d25",
+          );
+        }
+      }
+    }
+    ctx.restore();
+  }
+}
+function passTrail(cam) {
+  const points = g.trail || [];
+  ctx.save();
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1],
+      [X, Y] = points[i],
+      p = i / points.length;
+    const steps = Math.ceil(Math.hypot(X - x, Y - y) * 2);
+    ctx.globalAlpha = p * 0.85;
+    for (let n = 0; n < steps; n++) {
+      const u = n / steps,
+        xx = x + (X - x) * u - cam,
+        yy = 47 + y + (Y - y) * u;
+      ctx.fillStyle = "#ff8b22";
+      ctx.fillRect(xx - p * 1.4, yy - p * 1.4, 2.8 * p + 0.5, 2.8 * p + 0.5);
+      ctx.fillStyle = p > 0.5 ? "#fff5ae" : "#ffcc40";
+      ctx.fillRect(xx - p * 0.6, yy - p * 0.6, p + 0.5, p + 0.5);
+    }
+  }
+  ctx.restore();
+}

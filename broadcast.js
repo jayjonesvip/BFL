@@ -1,0 +1,523 @@
+// Pixel silhouettes are painted at twice the field resolution.
+function leather(pose) {
+  return surface("leather" + pose, 16, 16, (c, r) => {
+    const a = (pose * Math.PI) / 4,
+      co = Math.cos(a),
+      si = Math.sin(a);
+    for (let j = 0; j < 16; j++)
+      for (let k = 0; k < 16; k++) {
+        const u = (k - 7.5) * co - (j - 7.5) * si,
+          v = (j - 7.5) * co + (k - 7.5) * si;
+        const edge = 4.85 - 0.071 * v * v;
+        if (Math.abs(u) > edge) continue;
+        let color =
+          Math.abs(u) > edge - 1.15 || Math.abs(v) > 6.6
+            ? "#27131b"
+            : Math.abs(v) > 4.3
+              ? "#ffde97"
+              : u > 1
+                ? "#782817"
+                : u < -2
+                  ? "#ef9251"
+                  : "#b94d25";
+        if (
+          Math.abs(v) < 3 &&
+          (Math.abs(u + 0.6) < 0.57 ||
+            (Math.abs(u + 0.6) < 1.7 &&
+              Math.abs(v - Math.round(v / 2) * 2) < 0.51))
+        )
+          color = "#fffcec";
+        r(k, j, 1, 1, color);
+      }
+  });
+}
+function spinningBall(x, y, pose) {
+  ctx.drawImage(leather(pose), Math.floor(x) - 4, Math.floor(y) - 4, 8, 8);
+}
+function ball(x, y, z, carried = false, pose = null) {
+  if (carried) {
+    ctx.save();
+    ctx.translate(Math.floor(x) + 0.5, Math.floor(y - z) + 0.5);
+    ctx.scale(0.5, 0.5);
+    rect(-5, -1, 10, 2, "#30141a");
+    rect(-4, -3, 8, 6, "#441918");
+    rect(-3, -2, 6, 4, "#ba5226");
+    rect(-2, -2, 4, 1, "#ffb467");
+    rect(-1, -1, 3, 1, white);
+    rect(0, -2, 1, 3, white);
+    ctx.restore();
+    return;
+  }
+  rect(x - 3, y + 3, 6, 2, "#062e29");
+  rect(x - 2, y + 2, 4, 1, "#07272899");
+  if (pose === null)
+    ctx.drawImage(leather(2), Math.floor(x) - 4, Math.floor(y - z) - 4, 8, 8);
+  else spinningBall(x, y - z, pose);
+}
+function marker(x, y, n, col) {
+  const pad = fieldPad(),
+    px = clamp(x, 8 - pad, 248 + pad),
+    team = club(n - 1);
+  const py = clamp(y, 48, 205);
+  ctx.save();
+  ctx.translate(Math.round(px), Math.round(py));
+  for (const [width, ink] of [
+    [3.6, black],
+    [2.35, team.uniforms[0][2]],
+    [1, col],
+  ]) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8.5, 3.1, 0, -0.72, Math.PI + 0.72);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.translate(0, -19);
+  for (let k = 0; k < 6; k++) rect(k - 5, k - 1, 11 - 2 * k, 1, black);
+  for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, col);
+  rect(-2, 0, 5, 1, white);
+  ctx.restore();
+}
+function passPointer(a, cam) {
+  const pad = fieldPad(),
+    x = Math.round(a.x) - cam,
+    y = 47 + Math.round(a.y) - jumpHeight(a),
+    left = x < 12 - pad,
+    out = left || x > 244 + pad,
+    px = clamp(x, 14 - pad, 242 + pad);
+  const locked = g.flight || g.pending || g.release,
+    ink = locked ? sky : yellow;
+  const gap = locked ? 8 : 9 + Math.round(Math.cos(g.live * 0.19));
+  if (!out)
+    for (const s of [-1, 1])
+      for (const v of [-1, 1]) {
+        const u = px + s * gap,
+          h = y - 7 + v * gap;
+        for (let b = 1; b >= 0; b--) {
+          rect(
+            u - (s > 0 ? 4 : 0) - b,
+            h - b,
+            5 + 2 * b,
+            1 + 2 * b,
+            b ? black : ink,
+          );
+          rect(
+            u - b,
+            h - (v > 0 ? 4 : 0) - b,
+            1 + 2 * b,
+            5 + 2 * b,
+            b ? black : ink,
+          );
+        }
+      }
+  const cy = out ? clamp(y - 8, 49, 198) : y < 70 ? y + 12 : y - 24;
+  panel(px - 12, cy - 4.6, 24, 11, 2, black);
+  panel(px - 12, cy - 5.6, 24, 11, 2, ink, black);
+  rect(px - 9, cy - 5, 18, 1, "#ffffff70");
+  lettering(last(a.p), px, cy, 7, black, "center", 20);
+  if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);
+}
+function gameBar() {
+  const w = viewWidth(),
+    l = -fieldPad(),
+    wide = w > 340,
+    sw = wide ? 100 : 71;
+  rect(l, 0, w, 21, black);
+  for (let i = 0; i < 2; i++) {
+    const team = club(i),
+      d = dir(i),
+      edge = l + w * i,
+      end = edge + d * sw;
+    const color = team.uniforms[0][2];
+    const plate = surface("score" + i + "-" + sw, sw * 2, 40, (c, r) => {
+      if (i) {
+        c.translate(sw * 2, 0);
+        c.scale(-1, 1);
+      }
+      r(0, 0, sw * 2, 40, shade(color, -0.33));
+      for (let j = 0; j < sw * 2; j += 5)
+        r(j, 0, 5, 40, "rgba(0,8,27," + j / (sw * 4) + ")");
+      for (let j = 0; j < 40; j++) {
+        r(sw * 2 - 50 - j * 0.19, j, 58, 1, "#02061269");
+        r(sw * 2 - 51 - j * 0.19, j, 1, 1, "#ffffff45");
+        if (sw === 100)
+          for (let k = 0; k < 3; k++)
+            r(110 + k * 11 - j * 0.34, j, 5, 1, "#ffffff15");
+      }
+      r(0, 0, sw * 2, 2, "#ffffff37");
+      r(0, 29, sw * 2, 10, "#0004191e");
+    });
+    ctx.drawImage(plate, i ? end : edge, 0, sw, 20);
+    rect(
+      i ? end : edge,
+      19,
+      sw,
+      1.5,
+      i === g.off ? yellow : shade(color, 0.25),
+    );
+    helmet(selected[i], edge + d * 12, 1, 19, !!i);
+    lettering(
+      team.abbr,
+      edge + d * 24,
+      10,
+      8.5,
+      white,
+      i ? "right" : "left",
+      sw - 51,
+    );
+    lettering(g.score[i], end - d * 13, 10, 11, white, "center", 20);
+    if (i === g.off) arrow(end + d * 2, 10, d, yellow, 3);
+  }
+  const kick =
+    ["kick", "airKick"].includes(mode) ||
+    (mode === "dead" && !g.carrier && goalKick());
+  const msg = g.loose
+    ? "FUMBLE"
+    : g.fumbleReturn
+      ? "FUMBLE RET"
+      : kick
+        ? { kickoff: "KICKOFF", punt: "PUNT", fg: "FIELD GOAL", pat: "PAT" }[
+            g.kind
+          ]
+        : g.returning
+          ? g.pickReturn
+            ? "INT RETURN"
+            : g.kind === "punt"
+              ? "PUNT RET"
+              : "KICK RET"
+          : ["", "1ST", "2ND", "3RD", "4TH"][g.down] +
+            " & " +
+            ([0, 800].includes(g.line)
+              ? "GOAL"
+              : Math.round(Math.abs(g.line - g.spot) / 8));
+  const dist = yard(g.spot, g.off);
+  const m = wide ? 1 : 0.77;
+  rect(128 - 88 * m, 3, 22 * m, 14, "#153844");
+  rect(128 - 24 * m, 2, 69 * m, 16, "#10263a");
+  lettering(g.q === 5 ? "OT" : "Q" + g.q, 128 - 77 * m, 10, 7, sky, "center");
+  lettering(clock(), 128 - 48 * m, 10, 9.3, white, "center", 32 * m);
+  rect(128 - 25 * m, 4, 1, 12, "#35546e");
+  lettering(msg, 128 + 10 * m, 10, 8.5, yellow, "center", 60 * m);
+  rect(128 + 45 * m, 4, 1, 12, "#35546e");
+  lettering(
+    dist === 50
+      ? "MIDFIELD"
+      : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist)),
+    128 + 68 * m,
+    10,
+    6.8,
+    white,
+    "center",
+    35 * m,
+  );
+}
+function kickGauge(aim) {
+  const i = g.kicker,
+    v = g.meter,
+    half = aim
+      ? g.kind === "pat"
+        ? 0.29
+        : clamp(0.37 - (117 - yard(g.spot, i)) / 235, 0.09, 0.34)
+      : 0;
+  const caption = aim
+    ? "ACCURACY"
+    : club(i).abbr +
+      (g.kind === "punt" ? " PUNTS TO " : " KICKS TO ") +
+      club(1 - i).abbr;
+  const y = aim ? 15 : 160;
+  const tooFar = aim && 117 - yard(g.spot, i) > 39 + person(i, 28).v * 1.75;
+  if (aim) {
+    panel(6, 22, 244, 20, 2, navy, "#618698");
+    lettering(
+      tooFar ? "OUT OF RANGE" : "AIM CENTER",
+      216,
+      32,
+      7,
+      tooFar ? yellow : sky,
+      "center",
+      57,
+    );
+    ctx.save();
+    ctx.translate(-29, -6);
+  } else {
+    panel(34, y, 188, 34, 3, navy, "#63879b");
+    ribbon(36, y + 1, 184, 14, "#16364d");
+    rect(36, y + 1, 2, 14, sky);
+    lettering(
+      g.kind === "kickoff" && playing(i) ? kickoffStyle(v) + " KICK" : caption,
+      42,
+      y + 9,
+      7.4,
+      white,
+      "left",
+      110,
+    );
+    lettering(
+      aim ? "AIM CENTER" : Math.round(v * 100) + "%",
+      214,
+      y + 9,
+      7.3,
+      sky,
+      "right",
+      53,
+    );
+  }
+  rect(42, y + 17, 172, 10, black);
+  for (let j = 0; j < 43; j++) {
+    const p = (j + 0.5) / 43;
+    const hot = tooFar ? false : aim ? Math.abs(p - 0.5) < half : p > 0.83;
+    rect(
+      42 + j * 4,
+      y + 18,
+      3,
+      8,
+      g.kind === "kickoff" && p < 0.4
+        ? p < 0.2
+          ? "#fa8253"
+          : "#57c887"
+        : hot
+          ? sky
+          : aim
+            ? "#b84c44"
+            : p > 0.63
+              ? yellow
+              : "#4179ab",
+    );
+  }
+  rect(42, y + 18, 172, 1, "#ffffff59");
+  rect(42, y + 24, 172, 2, "#02102448");
+  if (aim) rect(127, y + 16, 2, 12, yellow);
+  const x = 42 + Math.round(v * 171);
+  rect(x - 2, y + 15, 5, 15, black);
+  rect(x - 1, y + 15, 3, 15, white);
+  rect(x - 2, y + 15, 5, 2, white);
+  rect(x - 2, y + 28, 5, 2, white);
+  if (aim) ctx.restore();
+}
+
+function actionButton(label, x, y, w, h, act, primary = false) {
+  const hot = hit(x, y, w, h, act);
+  panel(
+    x,
+    y,
+    w,
+    h,
+    2,
+    hot ? white : primary ? yellow : "#173247",
+    hot ? white : primary ? yellow : "#47657a",
+  );
+  lettering(
+    label,
+    x + w / 2,
+    y + h / 2,
+    7.4,
+    hot || primary ? black : white,
+    "center",
+    w - 8,
+  );
+}
+function modal() {
+  hits = [];
+  const w = viewWidth(),
+    h = viewHeight(),
+    x = w / 2,
+    y = h / 2;
+  rect(0, 0, w, h, "#030c1ace");
+  if (overlay === "help") {
+    panel(x - 137, y - 104, 274, 208, 5, navy, "#39647c");
+    ribbon(x - 134, y - 101, 268, 25, "#14354c");
+    badge(ctx, x - 112, y - 88, 33);
+    lettering("CONTROLS", x - 88, y - 88, 10, white);
+    lettering("KEYBOARD", x + 85, y - 88, 7, sky, "center");
+    const rows = [
+      ["MOVE", "ARROW KEYS"],
+      ["SNAP / CYCLE / KICK / TRUCK", "X"],
+      ["THROW / DIVE", "Z"],
+      ["SWITCH DEFENDER", "X"],
+      ["NEAREST DEFENDER", "C"],
+      ["BREAK FREE / TACKLE", "TAP X"],
+      mouseOnly
+        ? ["PLAY OR COVERAGE", "CLICK / TAP"]
+        : ["TOP / BOTTOM ROW", "DIR + X / Z"],
+    ];
+    rows.forEach(([label, key], j) => {
+      const v = y - 65 + j * 16;
+      rect(x - 129, v - 7, 258, 15, j % 2 ? "#102840" : "#142f45");
+      lettering(label, x - 120, v, 6.7, white, "left", 151);
+      lettering(key, x + 85, v, 7, yellow, "center", 78);
+    });
+    lettering(
+      mouseOnly
+        ? "CLICK A PLAY OR KICK  /  MOUSE ONLY"
+        : "1–8   PLAY OR COVERAGE      P   PUNT      F   FIELD GOAL",
+      x,
+      y + 51,
+      7,
+      sky,
+      "center",
+      250,
+    );
+    lettering(
+      "ESC   PAUSE       R   REPLAY       H   HELP",
+      x,
+      y + 65,
+      6.5,
+      white,
+      "center",
+      239,
+    );
+    actionButton(
+      "BACK",
+      x - 44,
+      y + 79,
+      88,
+      18,
+      () => (overlay = helpBack),
+      true,
+    );
+  } else {
+    panel(x - 94, y - 68, 188, 136, 5, navy, "#39647c");
+    ribbon(x - 91, y - 65, 182, 26, "#14354c");
+    badge(ctx, x, y - 52, 36);
+    lettering(
+      overlay === "end" ? "END THIS GAME?" : "GAME PAUSED",
+      x,
+      y - 32,
+      10,
+      white,
+      "center",
+    );
+    actionButton("RESUME", x - 77, y - 19, 154, 22, () => (overlay = ""), true);
+    actionButton("CONTROLS", x - 77, y + 8, 154, 22, help);
+    actionButton(
+      overlay === "end" ? "CONFIRM EXIT" : "TEAM SELECT",
+      x - 77,
+      y + 35,
+      154,
+      22,
+      () => (overlay === "end" ? goMenu() : (overlay = "end")),
+    );
+  }
+}
+function matchReport(final) {
+  bowl();
+  const w = viewWidth(),
+    l = -fieldPad(),
+    win = Number(g.score[1] > g.score[0]),
+    tie = g.score[0] === g.score[1];
+  const title = final
+    ? tie
+      ? "TIE GAME"
+      : nameOf(win) + " WINS"
+    : g.q === 3
+      ? "HALFTIME"
+      : g.q === 5
+        ? "OVERTIME"
+        : "END OF Q" + (g.q - 1);
+  const col = final && !tie ? club(win).uniforms[0][2] : blue;
+  rect(l, 0, w, 224, "#05142480");
+  ribbon(l, 0, w, 26, shade(col, -0.37));
+  rect(l, 25, w, 1, sky);
+  badge(ctx, l + 24, 13, 34);
+  yardText(title, 128, 14, 23, white, w - 99);
+  lettering(
+    final ? (g.q === 5 ? "FINAL  OT" : "FINAL") : "BFL",
+    256 - l - 9,
+    13,
+    7,
+    yellow,
+    "right",
+    36,
+  );
+  if (final && !tie)
+    for (let j = 0; j < 46; j++) {
+      const v = 27 + ((j * 71 + Math.floor(g.age * 0.7)) % 61);
+      rect(
+        l + ((j * 127 + Math.floor(g.age / 3)) % w),
+        v,
+        2,
+        (j % 3) + 1,
+        [yellow, white, col][j % 3],
+      );
+    }
+  for (let i = 0; i < 2; i++) {
+    const d = dir(i),
+      edge = l + w * i;
+    helmet(selected[i], edge + 32 * d, 32, 51, !!i);
+    lettering(
+      nameOf(i),
+      edge + d * 62,
+      54,
+      8,
+      white,
+      i ? "right" : "left",
+      w / 2 - 109,
+    );
+    lettering(club(i).abbr, edge + d * 62, 69, 6.5, sky, i ? "right" : "left");
+    lettering(
+      g.score[i],
+      128 - d * 25,
+      56,
+      19,
+      !tie && win === i ? yellow : white,
+      "center",
+      36,
+    );
+  }
+  rect(127, 44, 2, 24, "#aac8db");
+  rect(l, 87, w, 137, navy);
+  const rows = [
+    ["YARDS", (s) => s.yards],
+    ["PASSING", (s) => s.completions + " / " + s.passes],
+    ["FIRST DOWNS", (s) => s.downs],
+    ["LONGEST PLAY", (s) => s.longest],
+    ["TURNOVERS", (s) => s.turnovers],
+  ];
+  if (final) rows.unshift(["SERIES WINS", (_, i) => g.series[i]]);
+  else
+    rows.unshift([
+      "SCORING",
+      (_, i) => g.points[i].slice(0, g.q - 1).join("   "),
+    ]);
+  rows.forEach(([label, fn], j) => {
+    const y = 97 + j * 15;
+    rect(l + 9, y - 7, w - 18, 14, j % 2 ? "#11283c" : "#183249");
+    lettering(
+      !final && !j ? "BY QUARTER" : label,
+      128,
+      y,
+      6.8,
+      !j ? yellow : "#b6cedc",
+      "center",
+    );
+    for (let i = 0; i < 2; i++)
+      lettering(
+        fn(g.stats[i], i),
+        128 - dir(i) * w * 0.31,
+        y,
+        7.5,
+        white,
+        "center",
+        w * 0.27,
+      );
+  });
+  if (final) {
+    actionButton("REMATCH", 6, 190, 78, 25, rematch, true);
+    actionButton("NEXT RIVAL", 89, 190, 92, 25, nextOpponent);
+    actionButton("MENU", 186, 190, 64, 25, goMenu);
+  } else actionButton("CONTINUE", 63, 190, 130, 25, () => g.next(), true);
+}
+
+function burstLabel(x, y) {
+  panel(x - 39, y - 8, 78, 16, 2, yellow, black);
+  yardText("BIG PLAY", x, y + 1, 17, black, 57);
+  for (let s of [-1, 1])
+    for (let j = 0; j < 3; j++)
+      rect(
+        x + s * (45 + j * 6) - 1,
+        y - 3,
+        3,
+        6,
+        (Math.floor(g.age / 4) + j) % 3 ? white : yellow,
+      );
+}

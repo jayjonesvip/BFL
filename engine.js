@@ -1,0 +1,2978 @@
+"use strict";
+// All field positions are in native pixels. The goal lines are at x = 0 and 800.
+// The simulation advances in 60 Hz ticks independent of display refresh.
+const { teams, plays, colors } = BFL_DATA,
+  clamp = (v, min, max) => Math.max(min, Math.min(max, v)),
+  pick = (n) => Math.floor(Math.random() * n);
+const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
+  dir = (i) => 1 - 2 * i,
+  yard = (x, i) => (i ? 100 - x / 8 : x / 8),
+  coord = (n, i) => 8 * (i ? 100 - n : n);
+const keys = [
+  ["ArrowUp", "ArrowLeft", "ArrowRight", "ArrowDown", "KeyX", "KeyZ"],
+];
+let observePlay = null;
+let selected = [11, 24],
+  side = 0,
+  quarters = 5,
+  mode = "menu",
+  overlay = "",
+  held = new Set(),
+  ticks = 0,
+  g = null,
+  menuCursor = 0;
+const playing = (i) => i === 0,
+  nameOf = (i) => teams[selected[i]].name,
+  club = (i) => teams[selected[i]],
+  person = (i, r) => club(i).players[r];
+const last = (p) => "#" + p.num,
+  vector = (i) => {
+    let k = keys[i],
+      v = (n) => +held.has(k[n]);
+    return [v(2) - v(1), v(3) - v(0)];
+  };
+const clock = () => {
+  let t = Math.ceil(g.time / 60);
+  return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+};
+function phase(next) {
+  if (g) {
+    g.carryMove = null;
+    g.truckReady = 0;
+    g.truckHit = null;
+  }
+  if (g && next !== "live" && next !== "dead") {
+    g.scramble = false;
+    g.loose = null;
+    g.recoveredAt = null;
+    g.fumbleReturn = false;
+  }
+  if (g && next !== "dead") g.passBounce = null;
+  if (g && next !== "dead") g.impact = null;
+  if (BFL_DATA.modern && mode === "call" && next !== mode) held.clear();
+  mode = next;
+  if (g) g.age = 0;
+}
+// Three 8-bit random counters advance with carry once per game tick.
+// A saved game or a hardware trace would also need their initial state.
+function advanceRandom() {
+  const r = g.random;
+  let x = r[0] + 131,
+    y = r[1] + 13 + (x >> 8);
+  r[0] = x & 255;
+  r[1] = y & 255;
+  r[2] = (r[2] + 17 + (y >> 8)) & 255;
+  return r;
+}
+function randomRoll() {
+  const [x, y, z] = advanceRandom(),
+    sum = y + z;
+  return [sum + x + (sum >> 8), sum, y, z][x & 3] & 255;
+}
+const stagger = (a) => (g.frame + 22 - a.i * 11 - a.k) & 3;
+function newGame(series = [0, 0]) {
+  const period = quarters * 3600;
+  g = {
+    period,
+    series,
+    random: [pick(256), pick(256), pick(256)],
+    frame: 0,
+    q: 1,
+    time: period,
+    score: [0, 0],
+    monsterUsed: false,
+    points: [[], []],
+    stats: [0, 1].map(() => ({
+      yards: 0,
+      rushing: 0,
+      downs: 0,
+      turnovers: 0,
+      passes: 0,
+      completions: 0,
+      longest: 0,
+    })),
+    age: 0,
+    actors: [],
+    off: 0,
+    spot: 200,
+    down: 1,
+    line: 280,
+    prev: null,
+  };
+  overlay = "";
+  held.clear();
+  kick(1, "kickoff");
+  tone("start");
+}
+const goalKick = () => g.kind === "fg" || g.kind === "pat";
+const goalContact = 50,
+  postStart = 68,
+  postFrames = 90;
+function kick(kicker, kind) {
+  g.stopper = null;
+  g.runPlan = null;
+  g.kickBall = null;
+  Object.assign(g, {
+    transfer: null,
+    flight: null,
+    pending: false,
+    release: 0,
+    open: false,
+    completed: false,
+    exchange: 0,
+    broken: false,
+    send: null,
+    hash: kind === "fg" ? (g.hash ?? 80) : 80,
+    cpuTime: 0,
+  });
+  g.kicker = kicker;
+  g.kind = kind;
+  g.meter = 0.05;
+  g.actors = [];
+  g.off = kicker;
+  g.flight = null;
+  g.carrier = null;
+  g.handoff = 0;
+  g.returning = false;
+  g.pickReturn = false;
+  g.pass = false;
+  g.grab = null;
+  g.qb = null;
+  g.live = 0;
+  if (kind === "kickoff") g.spot = coord(35, kicker);
+  if (kind === "pat") g.spot = coord(98, kicker);
+  g.cam = goalKick()
+    ? clamp(g.spot - 128, -136, 680)
+    : clamp(g.spot - (kicker ? 184 : 72), -136, 680);
+  phase("kick");
+}
+function launch() {
+  const power = playing(g.kicker)
+    ? g.meter
+    : goalKick()
+      ? 0.36 + Math.random() * 0.28
+      : 0.72 + Math.random() * 0.28;
+  launchAt(power);
+}
+function kickoffStyle(m) {
+  const percent = Math.round(m * 100);
+  return percent < 20 ? "ONSIDE" : percent < 40 ? "SQUIB" : "DEEP";
+}
+function launchAt(m) {
+  const { kicker: i, kind } = g,
+    s = dir(i),
+    p = person(i, kind === "punt" ? 29 : 28);
+  let n = 100 - yard(g.spot, i);
+  if (kind === "fg" || kind === "pat") {
+    const range = 39 + p.v * 1.75;
+    const tolerance =
+      kind === "pat" ? 0.29 : clamp(0.37 - (n + 17) / 235, 0.09, 0.34);
+    g.short = n + 17 > range;
+    g.good = !g.short && Math.abs(m - 0.5) < tolerance;
+    g.goalAim = m;
+    g.flight = null;
+  } else {
+    const style = kind === "kickoff" ? kickoffStyle(m) : null;
+    const gain =
+      style === "ONSIDE"
+        ? 12 + 12 * m
+        : style === "SQUIB"
+          ? 22 + 120 * (m - 0.2)
+          : kind === "punt"
+            ? 23 + 26 * m + p.v * 0.55
+            : 39 + 23 * m + p.v * 0.48;
+    g.land = clamp(g.spot + s * gain * 8, -60, 860);
+    prepareReturn(style);
+  }
+  tone(goalKick() ? "snap" : "kick");
+  phase("airKick");
+  observePlay?.(true);
+}
+// Keep one set of 22 players from the kick through the runback. Their home
+// positions are the return formation at the instant the ball reaches the hands.
+function prepareReturn(style) {
+  const k = g.kicker,
+    j = 1 - k,
+    s = dir(j);
+  const kickoff = g.kind === "kickoff";
+  const staggered = kickoff || BFL_DATA.modern;
+  const flight = clamp(55 + Math.round(Math.abs(g.land - g.spot) / 6), 92, 150);
+  // Stretch the entire kickoff together so the camera, coverage and
+  // returner reach the catch on the same tick. Punts keep their timing.
+  const frames = kickoff && BFL_DATA.modern ? Math.round(flight * 1.2) : flight;
+  g.kickBall = {
+    style,
+    x: g.spot,
+    z: 0,
+    frames,
+    fromCam: g.cam,
+    toCam: clamp(g.land - (j ? 180 : 76), -136, 680),
+  };
+  g.chosen = 5;
+  g.actors = [];
+  add(j, 2, g.land, 80, j);
+  // Stagger the front and keep two linemen close to the returner.
+  const unitOrder = [7, 10, 9, 15, 12, 16, 14, 13, 11, 8];
+  const returnDepth = [72, 96, 72, 96, 48, 48, 96, 72, 96, 72];
+  for (let n = 0; n < 10; n++) {
+    const depth = staggered ? returnDepth[n] : 48 + (n % 3) * 24;
+    add(
+      j,
+      staggered ? unitOrder[n] : 7 + n,
+      g.land + s * depth,
+      12 + n * 15,
+      j,
+    );
+  }
+  // On short punts compress the coverage lanes so nobody backs up
+  // past the spot of the kick to reach their position at the catch.
+  const scale =
+    BFL_DATA.modern && (!kickoff || style === "SQUIB")
+      ? Math.min(1, Math.abs(g.land - g.spot) / 310)
+      : 1;
+  for (let n = 0; n < 11; n++)
+    add(
+      k,
+      17 + n,
+      clamp(
+        g.land + s * scale * (155 + (n % 3) * 23 + (n === 5 ? 90 : 0)),
+        5,
+        795,
+      ),
+      10 + 14 * n,
+      j,
+    );
+  for (const a of g.actors) {
+    if (a.def) {
+      a.startX = g.spot + s * (a.k === 5 ? 4 : 20);
+      a.startY = a.k === 5 ? 80 : 12 + (a.k > 5 ? a.k - 1 : a.k) * 14;
+    } else {
+      a.startX = a.hx - s * (a.k ? 30 + (a.k % 3) * 7 : 14);
+      a.startY = a.hy;
+    }
+    a.x = a.startX;
+    a.y = a.startY;
+  }
+  if (style === "ONSIDE") {
+    const b = g.kickBall;
+    // Vary the pace and how accurately each player reads the bounce.
+    b.frames = 75 + pick(18);
+    b.y = 80;
+    b.wing = pick(2) ? 1 : -1;
+    b.toCam = g.spot + dir(k) * 84 - 128;
+    for (const a of g.actors) {
+      if (!a.def) {
+        a.x =
+          g.spot + dir(k) * (a.k === 0 ? 380 : a.k % 2 ? 138 + pick(30) : 224);
+        a.y = a.k === 0 ? 80 : 12 + (a.k - 1) * 15;
+      }
+      a.reaction = a.def ? pick(9) : 14 + pick(36);
+      a.readY = pick(15) - 7 + (a.y - 80 - b.wing * 38) * 0.24;
+      a.readX = pick(11) - 5;
+      a.hx = a.x;
+      a.hy = a.y;
+    }
+  }
+  if (BFL_DATA.modern && playing(k)) switchCoverage(true);
+}
+function canCover(d) {
+  return (
+    !d.fall &&
+    !d.lock &&
+    !d.wind &&
+    !d.dive &&
+    !d.blockJump &&
+    !d.jump &&
+    !d.reach
+  );
+}
+// Cycle through free defenders on quick taps. A change of possession or
+// a new throw starts a fresh search, even if the last tap was very recent.
+function switchCoverage(nearest = false) {
+  const target =
+    g.loose || g.kickBall || g.flight || g.transfer?.b || g.carrier;
+  if (!target || g.grab) return false;
+  const distance = (d) => {
+    if (g.kickBall?.style === "ONSIDE")
+      return Math.hypot(d.x - g.land, d.y - (80 + g.kickBall.wing * 38));
+    if (g.kickBall) return Math.hypot(d.hx - g.land, d.hy - 80);
+    if (g.flight) return Math.hypot(d.x - target.toX, d.y - target.toY);
+    return dist(d, target);
+  };
+  const available = defenders().filter(
+    (d) => (nearest || d.k !== g.chosen) && canCover(d),
+  );
+  if (!available.length) return false;
+  if (nearest || g.switchTarget !== target || g.frame - g.lastSwitch > 30)
+    g.coverageCycle = [];
+  if (!nearest) g.coverageCycle.push(g.chosen);
+  available.sort((a, b) => distance(a) - distance(b));
+  let next = available.find((d) => !g.coverageCycle.includes(d.k));
+  if (!next) {
+    g.coverageCycle = [g.chosen];
+    next = available[0];
+  }
+  g.chosen = next.k;
+  g.switchTarget = target;
+  g.lastSwitch = g.frame;
+  return true;
+}
+// Each hop is a separate parabola. Keep the last bounce low enough to field.
+function kickHop(b, t, count, height) {
+  const cycle = t * count,
+    hop = Math.floor(cycle),
+    u = cycle - hop;
+  if (hop > (b.hop ?? 0)) tone("bounce");
+  b.hop = hop;
+  return 4 * u * (1 - u) * height * Math.pow(0.72, hop);
+}
+function advanceOnside(b, t) {
+  const s = dir(g.kicker);
+  b.x = g.spot + (g.land - g.spot) * t;
+  b.y = 80 + b.wing * (38 * t + 5 * Math.sin(3 * Math.PI * t));
+  b.z = kickHop(b, t, 4, 18);
+  g.cam = b.fromCam + (b.toCam - b.fromCam) * t;
+  const eligible = s * (b.x - g.spot) >= 80 && b.z <= 5;
+  let winner = null,
+    nearest = 8;
+  for (const a of g.actors) {
+    const controlled = a.def && playing(a.i) && a.k === g.chosen;
+    const [vx, vy] = controlled ? vector(a.i) : [0, 0];
+    const manual = vx || vy;
+    const dx = manual ? vx : b.x - a.x + (t < 1 ? a.readX : 0),
+      dy = manual ? vy : b.y - a.y + (t < 1 ? a.readY : 0);
+    const speed = 1.24 + 0.048 * a.p.rs;
+    const scale =
+      !manual && g.age < a.reaction
+        ? 0
+        : speed / Math.max(manual ? 1 : speed, Math.hypot(dx, dy));
+    a.dx = dx * scale;
+    a.dy = dy * scale;
+    a.x = clamp(a.x + a.dx, 0, 800);
+    a.y = clamp(a.y + a.dy, 4, 156);
+    if (a.dx || a.dy) a.anim++;
+    const distance = dist(a, b);
+    if (eligible && distance < nearest) {
+      winner = a;
+      nearest = distance;
+    }
+  }
+  if (!winner) return;
+  g.land = winner.x = b.x;
+  winner.y = b.y;
+  b.toCam = g.cam;
+  if (!winner.def) return land(winner);
+  g.kickBall = null;
+  g.carrier = winner;
+  g.spot = g.snapX = b.x;
+  tone("catch");
+  dead(club(winner.i).abbr + " ONSIDE RECOVERY", () =>
+    drive(winner.i, b.x, b.y),
+  );
+}
+function advanceKick() {
+  const b = g.kickBall,
+    t = Math.min(1, g.age / b.frames),
+    receiver = g.actors[0];
+  if (b.style === "ONSIDE") return advanceOnside(b, t);
+  const hand = receiver.hx + 4 * receiver.f;
+  b.x = g.spot + (hand - g.spot) * t;
+  b.z = 5 * t + (g.kind === "punt" ? 300 : 268) * t * (1 - t);
+  if (b.style === "SQUIB")
+    b.z = kickHop(b, t, 5, 23) + 5 * Math.max(0, 5 * t - 4);
+  // Ease in and out of a constant-speed tracking pan, always inside the field.
+  const ramp = 0.2,
+    edge = Math.min(t, 1 - t);
+  const pan =
+    (edge < ramp ? (edge * edge) / (2 * ramp) : edge - ramp / 2) / (1 - ramp);
+  g.cam = b.fromCam + (b.toCam - b.fromCam) * (t < 0.5 ? pan : 1 - pan);
+  for (const a of g.actors) {
+    const u = a === receiver ? clamp((t - 0.56) / 0.37, 0, 1) : t;
+    const x = a.startX + (a.hx - a.startX) * u,
+      y = a.startY + (a.hy - a.startY) * u;
+    a.dx = x - a.x;
+    a.dy = y - a.y;
+    if (Math.abs(a.dx) + Math.abs(a.dy) > 0.01) a.anim++;
+    a.x = x;
+    a.y = y;
+  }
+  if (t === 1) land();
+}
+function land(receiver = g.actors[0]) {
+  let i = g.kicker,
+    j = 1 - i;
+  if (g.kind === "fg" || g.kind === "pat") {
+    let pat = g.kind === "pat";
+    if (g.good) g.score[i] += pat ? 1 : 3;
+    if (g.good || pat)
+      dead(
+        g.good ? (pat ? "EXTRA POINT GOOD" : "FIELD GOAL GOOD") : "NO GOOD",
+        () => kick(i, "kickoff"),
+      );
+    else {
+      dead("NO GOOD", () => drive(j, coord(Math.max(20, yard(g.spot, j)), j)));
+    }
+    return;
+  }
+  g.cam = g.kickBall.toCam;
+  g.kickBall = null;
+  g.off = j;
+  g.open = true;
+  g.spot = g.land;
+  g.returning = true;
+  g.flight = null;
+  g.live = 0;
+  g.blitz = false;
+  g.pass = false;
+  g.snapX = g.spot;
+  g.grab = null;
+  g.carrier = receiver;
+  tone("catch");
+  if (yard(g.land, j) <= 0) {
+    dead("TOUCHBACK", () => drive(j, coord(20, j)));
+    g.carrier.fall = 0;
+    return;
+  }
+  phase("live");
+}
+function drive(i, x, hash = 80) {
+  g.runPlan = null;
+  g.off = i;
+  g.spot = clamp(Math.round(x / 8) * 8, 8, 792);
+  g.down = 1;
+  g.hash = clamp(Math.floor(hash), 72, 88);
+  g.line = clamp(g.spot + dir(i) * 80, 0, 800);
+  call();
+}
+const releaseTicks = 12;
+function call() {
+  g.stopper = null;
+  g.switchTarget = null;
+  g.calls = [-1, -1];
+  g.hover = -1;
+  g.returning = false;
+  g.pickReturn = false;
+  g.flight = null;
+  g.carrier = null;
+  g.special = "";
+  g.actors = [];
+  let i = g.off,
+    n = yard(g.spot, i),
+    need = Math.abs(g.spot - g.line) / 8;
+  if (!playing(i)) {
+    if (
+      g.down === 4 &&
+      !(
+        g.q >= 4 &&
+        g.time < 3200 &&
+        g.score[i] < g.score[1 - i] &&
+        g.score[1 - i] - g.score[i] > 3
+      )
+    ) {
+      if (n > 62) return kick(i, "fg");
+      if (need > 1 || n < 52) return kick(i, "punt");
+    }
+    g.calls[i] =
+      pick(4) +
+      (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
+  }
+  if (!playing(1 - i)) g.calls[1 - i] = autoCoverage();
+  // Leave a short input buffer between post-play animation and the playbook.
+  g.afterWhistle = mode === "dead" || mode === "break";
+  g.callWait = keys.map((pad) =>
+    BFL_DATA.modern && (g.afterWhistle || pad.some((k) => held.has(k)))
+      ? releaseTicks
+      : 0,
+  );
+  phase("call");
+}
+function choose(i, n) {
+  if (
+    mode !== "call" ||
+    g.calls[i] >= 0 ||
+    !playing(i) ||
+    (i !== g.off && g.calls[g.off] < 0)
+  )
+    return;
+  g.calls[i] = n;
+  tone("select");
+  if (!g.calls.includes(-1)) lineup();
+}
+// Table-driven play model. The importer resolves game offsets into football
+// actions. There is no processor, instruction emulation or cartridge runtime.
+const ft = BFL_DATA.football,
+  positions = [0, 2, 3, 6, 7, 10, 12, 13, 14, 15, 16];
+const offPlayers = () => g.actors.slice(0, 11),
+  defenders = () => g.actors.slice(11);
+// Positive X is direction zero here. game direction zero faces left.
+function heading(x, y) {
+  let dx = Math.abs(x),
+    dy = Math.abs(y),
+    span = Math.max(dx, dy);
+  if (!span) return 0;
+  let a = (ft.arcTan[Math.floor((256 * Math.min(dx, dy)) / span)] + 2) >> 2;
+  if (dy > dx) a = 64 - a;
+  if (x < 0) a = 128 - a;
+  return (y < 0 ? -a : a) & 255;
+}
+function unit(angle) {
+  let [x, y] = ft.vectors[angle & 63];
+  switch ((angle & 255) >> 6) {
+    case 1:
+      return [-y, x];
+    case 2:
+      return [-x, -y];
+    case 3:
+      return [y, -x];
+    default:
+      return [x, y];
+  }
+}
+// Spread normal sprint caps around the middle rating. Scripted route
+// speeds, acceleration, contact and dive speeds retain their own timing.
+function sprintCap(p, def) {
+  const base = (def ? ft.defMax : ft.offMax)[p.ms];
+  const spread =
+    Math.sign(p.ms - 5) * Math.min(3, Math.floor(Math.abs(p.ms - 5) / 2));
+  return base + spread - (p.group === "OL" ? 1 : 0);
+}
+function add(i, r, x, y, offenseSide = g.off) {
+  const p = person(i, r),
+    def = i !== offenseSide;
+  const a = {
+    i,
+    r,
+    p,
+    x,
+    y,
+    hx: x,
+    hy: y,
+    k: g.actors.length % 11,
+    def,
+    f: dir(i),
+    dx: 0,
+    dy: 0,
+    v: ft.initial[p.rs],
+    start: p.rs,
+    max: sprintCap(p, def),
+    hp: ft.hit[p.hp],
+    rp: p.rp,
+    fall: 0,
+    dive: 0,
+    wind: 0,
+    lock: 0,
+    partner: null,
+    route: [],
+    step: 0,
+    mask: 0xffe0,
+    seek: 0xffe0,
+    clock: 0,
+    moved: -10,
+    angle: i ? 128 : 0,
+    decision: 0,
+    anim: 0,
+  };
+  g.actors.push(a);
+  return a;
+}
+function moveAngle(a, angle, speed) {
+  angle &= 255;
+  const delta = Math.abs(((angle - a.angle + 128) & 255) - 128);
+  let manual = a.def && playing(a.i) && a.k === g.chosen;
+  let accel = ft.accel[manual && g.live < 30 ? Math.max(4, a.rp - 3) : a.rp];
+  const movementTick = mode === "ready" ? g.age : g.live;
+  if (a.moved !== movementTick - 1 || delta > 32) {
+    a.v = ft.initial[a.start];
+    a.clock = accel;
+  } else if (--a.clock <= 0) {
+    a.clock = accel;
+    if (a.v < a.max) a.v++;
+  }
+  a.angle = angle;
+  a.moved = movementTick;
+  let v = speed ?? Math.min(a.v, a.max - (manual && g.live < 30 ? 7 : 0));
+  const [vx, vy] = unit(angle);
+  // Movement uses fractional positions with 256 discrete headings.
+  a.dx = Math.trunc((vx * v) / 256) / 256;
+  a.dy = Math.trunc((vy * v) / 256) / 256;
+  a.x += a.dx;
+  a.y += a.dy;
+  a.anim++;
+  if (Math.abs(a.dx) > 0.045) a.f = Math.sign(a.dx);
+  if (a !== g.carrier) {
+    a.y = clamp(a.y, 2, 158);
+    a.x = clamp(a.x, -73, 873);
+  }
+}
+function walk(a, x, y) {
+  if (x || y) moveAngle(a, heading(x, y));
+  else if (!a.def) a.f = dir(a.i);
+}
+function toward(a, x, y) {
+  const dx = x - a.x,
+    dy = y - a.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 1.6) return true;
+  walk(a, dx, dy);
+  return false;
+}
+function plan(id, cpu, preview = false) {
+  let steps = [],
+    seen = new Set();
+  while (id != null && !seen.has(id)) {
+    seen.add(id);
+    let row = ft.jobs[id];
+    id = null;
+    for (let entry of row) {
+      let [act, v, w] = entry;
+      if (act === "join" || (act === "cpu" && cpu)) {
+        id = v;
+        break;
+      }
+      if (act === "chance") {
+        if (!preview && pick(16) >= v) {
+          id = w;
+          break;
+        }
+        continue;
+      }
+      if (act !== "cpu") steps.push(entry);
+    }
+  }
+  return steps;
+}
+// Assignments share one coordinate system with the playbook diagrams.
+// Depth is distance beyond the line, lane is measured from the near sideline.
+const rush = (lane, depth = 8) => ({ role: "rush", lane, depth }),
+  man = (lane) => ({ role: "man", lane, depth: 26 }),
+  zoneRole = (lane, depth, width) => ({ role: "zone", lane, depth, width }),
+  deep = (count) =>
+    Array.from({ length: count }, (_, j) =>
+      zoneRole(((j + 0.5) * 160) / count, 104, 80 / count),
+    ),
+  underneath = (count) =>
+    Array.from({ length: count }, (_, j) =>
+      zoneRole(((j + 0.5) * 160) / count, 43, 80 / count),
+    ),
+  front = [rush(56), rush(80), rush(104)],
+  singles = [man(55), man(80), man(105), man(12), man(148)],
+  four = [...front, rush(40, 14)];
+const coverages = [
+  {
+    name: "COVER 1 MAN",
+    tag: "1 DEEP",
+    tip: "Trail each receiver with one high safety and a middle robber.",
+    roles: [...four, ...singles, ...deep(1), zoneRole(80, 48, 36)],
+  },
+  {
+    name: "2 MAN",
+    tag: "2 DEEP",
+    tip: "Match receivers underneath with two safeties over the top.",
+    roles: [...four, ...singles, ...deep(2)],
+  },
+  {
+    name: "COVER 2 ZONE",
+    tag: "FLATS",
+    tip: "Guard the flats and short routes. Watch the deep middle.",
+    roles: [...four, ...underneath(5), ...deep(2)],
+  },
+  {
+    name: "COVER 3",
+    tag: "3 DEEP",
+    tip: "Split the deep field in thirds with four short zones.",
+    roles: [...four, ...underneath(4), ...deep(3)],
+  },
+  {
+    name: "QUARTERS",
+    tag: "4 DEEP",
+    tip: "Take away deep throws. Short passes and runs have more room.",
+    roles: [...four, ...underneath(3), ...deep(4)],
+  },
+  {
+    name: "QB SPY",
+    tag: "SPY",
+    tip: "Mirror the quarterback while five defenders play man and two stay deep.",
+    roles: [
+      ...front,
+      man(50),
+      { role: "spy", lane: 80, depth: 28 },
+      man(73),
+      man(110),
+      man(12),
+      man(148),
+      ...deep(2),
+    ],
+  },
+  {
+    name: "RUN CONTAIN",
+    tag: "EDGES",
+    tip: "Set both edges and fill inside gaps. Vulnerable to play action.",
+    roles: [
+      ...front,
+      { role: "edge", depth: 14, lane: 36 },
+      zoneRole(62, 24, 21),
+      zoneRole(98, 24, 21),
+      { role: "edge", depth: 14, lane: 124 },
+      zoneRole(16, 38, 20),
+      zoneRole(144, 38, 20),
+      ...deep(2),
+    ],
+  },
+  {
+    name: "ZERO BLITZ",
+    tag: "RUSH 6",
+    tip: "Send six rushers. Five defenders play man with no deep help.",
+    roles: [
+      ...front,
+      rush(38, 12),
+      rush(68, 17),
+      man(94),
+      rush(122, 12),
+      man(12),
+      man(148),
+      man(52),
+      man(115),
+    ],
+  },
+];
+function autoCoverage() {
+  const need = Math.abs(g.line - g.spot) / 8;
+  const short = need <= 3 || yard(g.spot, g.off) >= 92,
+    long = g.down >= 3 && need >= 7;
+  const pool = short
+    ? [6, 6, 7, 7, 0, 2, 5, 6]
+    : long
+      ? [1, 2, 3, 4, 4, 3, 5, 7]
+      : [0, 1, 2, 3, 3, 4, 5, 6, 7];
+  return pool[pick(pool.length)];
+}
+// Pick a blocking variant by defensive front, never by matching menu slots.
+function blockingPlan(p, call) {
+  return p.attack[call >= 6 ? 0 : 4];
+}
+function alignCoverage(side, call) {
+  const s = dir(side),
+    set = coverages[call],
+    marks = offPlayers()
+      .slice(1, 6)
+      .sort((a, b) => a.y - b.y);
+  const men = set.roles
+    .filter((r) => r.role === "man")
+    .sort((a, b) => a.lane - b.lane);
+  set.roles.forEach((r, k) => {
+    const match = marks[men.indexOf(r)];
+    const lane = match ? clamp(match.y, 7, 153) : r.lane;
+    let depth = r.depth;
+    if (r.role === "man") depth = match.k === 3 || match.k === 4 ? 28 : 38;
+    if (r.role === "zone") depth = r.depth > 80 ? 74 : Math.min(r.depth, 28);
+    const shift = r.role === "rush" || r.role === "edge" ? g.hash - 80 : 0;
+    const a = add(
+      1 - side,
+      17 + k,
+      g.spot + s * depth,
+      clamp(lane + shift, 5, 155),
+    );
+
+    a.stance = k < 3 ? 3 : 2;
+    a.duty = r;
+    a.mark = match?.k;
+    a.task = r.role === "man" ? "tight" : r.role;
+  });
+}
+function patrol(a, r) {
+  const s = dir(g.off),
+    deep = r.depth > 80;
+  const depth = Math.min(r.depth, (100 - yard(g.snapX, g.off)) * 8 + 22);
+  const home = g.snapX + s * depth;
+  if (!a.zoneAim || a.zoneRead <= g.live) {
+    let best = null,
+      cost = Infinity;
+    for (const receiver of g.targets) {
+      const dy = Math.abs(receiver.y - r.lane),
+        dx = (receiver.x - g.snapX) * s;
+      if (
+        dy > r.width + 7 ||
+        dx < (deep ? Math.min(22, depth * 0.26) : -24) ||
+        (!deep && dx > depth + 32)
+      )
+        continue;
+      const rank =
+        dy + Math.abs(dx - depth) * 0.43 - (a.zoneThreat === receiver ? 5 : 0);
+      if (rank < cost) {
+        best = receiver;
+        cost = rank;
+      }
+    }
+    a.zoneThreat = best;
+    let x = home,
+      y = r.lane;
+    if (best) {
+      y = clamp(best.y + best.dy * 4, r.lane - r.width, r.lane + r.width);
+      const lead = (best.x - g.snapX) * s + best.dx * s * 5;
+      x =
+        g.snapX +
+        s *
+          (deep
+            ? Math.max(depth * 0.72, lead + 18)
+            : clamp(lead + 11, 8, depth + 16));
+    }
+    a.zoneAim = [clamp(x, -60, 860), clamp(y, 4, 156)];
+    a.zoneRead = g.live + 14 + stagger(a);
+  }
+  if (toward(a, ...a.zoneAim)) a.f = -s;
+}
+function playCoverage(a) {
+  const r = a.duty,
+    s = dir(g.off),
+    c = g.carrier;
+  if (r.role === "rush") {
+    const inside = a.k < 3;
+    if (!g.blitz) {
+      // Four-man fronts attack their gaps before closing on the ball.
+      if (g.live <= (inside ? 8 : 20) + stagger(a)) return;
+      if (!inside && g.live < 65) {
+        toward(a, g.snapX - s * 30, a.hy);
+        return;
+      }
+      if (!g.pass && !g.open && g.live < 75) {
+        toward(a, g.snapX - s * 4, a.hy);
+        return;
+      }
+    }
+    if (g.live < (inside ? 21 : 25)) {
+      const lane = a.hy + (inside ? 0 : a.hy < g.hash ? 4 : -4);
+      if (!toward(a, g.snapX - s * 12, lane)) return;
+    }
+    chase(a, !inside);
+    return;
+  }
+  if (r.role === "edge") {
+    const sign = r.lane < 80 ? -1 : 1;
+    if ((c.y - g.hash) * sign > 28 || g.live > 85) chase(a, true);
+    else toward(a, g.snapX - s * 12, g.hash + sign * 44);
+    return;
+  }
+  if (!g.pass && !g.transfer) {
+    const depth = (c.x - g.snapX) * s;
+    if (
+      g.open &&
+      (g.coverage === 6 || g.blitz || depth > -17 || g.live > 140)
+    ) {
+      chase(a, true);
+      return;
+    }
+    // Read the exchange from the second level instead of following a back through the line.
+    if (!g.blitz) {
+      toward(a, a.hx + s * 9, a.hy + (c.y - a.hy) * 0.13);
+      return;
+    }
+  }
+  if (r.role === "spy") {
+    if ((c.x - g.snapX) * s > -8 && g.live > 24) chase(a, true);
+    else toward(a, g.snapX + s * 20, c.y);
+  } else if (r.role === "man") cover(a, g.coverage === 1);
+  else patrol(a, r);
+}
+
+function lineup() {
+  const i = g.off,
+    s = dir(i),
+    id = club(i).book[g.calls[i]],
+    p = plays[id],
+    d = g.calls[1 - i],
+    attack = blockingPlan(p, d);
+  Object.assign(g, {
+    play: p,
+    playID: id,
+    scramble: false,
+    snapAt: 90,
+    runPlan: null,
+    coverage: d,
+    execution: attack,
+    blitz: d === 7,
+    pass: id >= 32,
+    snapX: g.spot,
+    live: 0,
+    grab: null,
+    actors: [],
+    chosen: 4,
+    target: 0,
+    flight: null,
+    thrown: false,
+    returning: false,
+    transfer: null,
+    pending: false,
+    release: 0,
+    open: false,
+    handoff: 0,
+    exchange: 0,
+    send: null,
+    completed: false,
+    broken: false,
+    cpuTime: 0,
+  });
+  g.hash = clamp(g.hash ?? 80, 72, 88);
+  ft.attack[attack].forEach((job, k) => {
+    let [x, y, hash] = ft.alignment[p.form][k],
+      a = add(
+        i,
+        positions[k],
+        g.spot + x * s,
+        clamp((hash ? g.hash : 80) + y, 4, 156),
+      );
+    a.route = plan(job, !playing(i));
+    if (g.pass && BFL_DATA.modern) {
+      if (k === 0)
+        a.playAction = a.route.some(([cmd]) =>
+          ["fake", "give", "pitch"].includes(cmd),
+        );
+      if (k >= 6) a.preferred = a.route.find(([cmd]) => cmd === "block")?.[1];
+    }
+    a.shift = ft.shifts[p.form]?.[k]?.slice(1);
+    let target = a.route.find((t) => t[0] === "target");
+    if (target) a.order = target[1];
+  });
+  alignCoverage(i, d);
+  g.carrier = g.qb = g.actors[0];
+  g.runner = g.pass ? g.qb : offPlayers().find((a) => a.r === p.runner) || g.qb;
+  g.targets = offPlayers()
+    .filter((a) => a.order != null)
+    .sort((a, b) => a.order - b.order);
+  if (!g.targets.length) g.targets = g.actors.slice(1, 6);
+  g.snapTo =
+    offPlayers()
+      .slice(0, 6)
+      .find((a) => a.route.some((t) => t[0] === "snap")) || g.qb;
+  g.shotgun = g.snapTo.route.some((t) => t[0] === "snap" && t[1] === 1);
+  g.carrier = g.snapTo;
+  g.cam = clamp(g.spot - (i ? 168 : 88), -136, 680);
+  phase("ready");
+  tone("ready");
+}
+function beforeSnap() {
+  if (g.age === 26) tone("down");
+  if ([56, 84, 112].includes(g.age)) tone("hut");
+  for (const a of offPlayers()) {
+    const path = a.shift;
+    a.dx = a.dy = 0;
+    if (!path?.length) continue;
+    if (typeof path[0] === "number") {
+      if (--path[0] <= 0) path.shift();
+      continue;
+    }
+    const [x, y, hash] = path[0];
+    const tx = g.snapX + x * dir(a.i),
+      ty = clamp((hash ? g.hash : 80) + y, 4, 156);
+    if (toward(a, tx, ty)) {
+      a.x = tx;
+      a.y = ty;
+      a.f = dir(a.i);
+      path.shift();
+    }
+  }
+}
+function snap() {
+  if (mode !== "ready") return;
+  for (const a of offPlayers()) {
+    a.hx = a.x;
+    a.hy = a.y;
+    a.moved = a.dx || a.dy ? 0 : -10;
+  }
+  const cadence = g.age - 56;
+  phase("live");
+  if (cadence < 0 || cadence % 28 >= 19 || cadence > 74) tone("hut");
+  tone("snap");
+  const a = g.snapTo,
+    wait = 4 + stagger(a);
+  g.exchange = g.shotgun
+    ? 3 + ballVector(a.x - g.snapX, a.y - g.hash, 64).t
+    : wait;
+  g.snapReady = g.exchange + (g.shotgun ? wait : 0);
+  if (!g.pass) g.runPlan = designRun();
+  observePlay?.(true);
+}
+function nextJob(a) {
+  a.step++;
+  a.goal = null;
+  a.timer = null;
+  a.decision = 0;
+}
+function possession(a) {
+  g.carrier = a;
+  g.transfer = null;
+  a.lock = 0;
+  a.fall = 0;
+  a.partner = null;
+  tone("catch");
+}
+// Resolve one assigned movement at a time. Relative breaks are measured
+// from where the player reached the previous mark, including fast cuts.
+function progress(a) {
+  for (let count = 0; count < 22; count++) {
+    let step = a.route[a.step];
+    if (!step) return "hold";
+    let [cmd, u, v, ref] = step;
+    switch (cmd) {
+      case "move":
+      case "drop":
+      case "pull": {
+        if (!a.goal) {
+          let rel = ref === "relative";
+          a.goal = [
+            clamp((rel ? a.x : g.snapX) + u * dir(a.i), -70, 870),
+            clamp((rel ? a.y : ref === "middle" ? 80 : g.hash) + v, 4, 156),
+          ];
+        }
+        if (cmd === "pull" && findBlock(a, 20)) return "protect";
+        if (!toward(a, ...a.goal)) {
+          if (cmd === "drop") a.f = dir(a.i);
+          return cmd;
+        }
+        break;
+      }
+      case "snap":
+        if (a === g.snapTo && g.live < g.snapReady) return "snap";
+        break;
+      case "wait":
+        if (a.timer == null)
+          a.timer = u + (v ? randomRoll() % Math.max(1, v - u) : 0);
+        if (--a.timer >= 0) return "wait";
+        break;
+      case "face":
+        a.f = dir(a.i) * (u >= 64 && u <= 192 ? 1 : -1);
+        break;
+      case "target":
+      case "stance":
+      case "shift":
+      case "mirror":
+        break;
+      case "start":
+        a.start = clamp(u, 0, 15);
+        break;
+      case "top":
+        a.max = u
+          ? (a.def ? ft.defMax : ft.offMax)[clamp(u, 0, 15)]
+          : sprintCap(a.p, a.def);
+        break;
+      case "startPlus":
+        a.start = clamp(a.start + u, 0, 15);
+        break;
+      case "topPlus":
+        a.max = clamp(a.max + u, 12, 100);
+        break;
+      case "power":
+        a.hp = ft.hit[clamp(u, 0, 15)];
+        break;
+      case "powerPlus":
+        a.hp = clamp(a.hp + u, 0, 128);
+        break;
+      case "grapple":
+        a.mask = u;
+        break;
+      case "engage":
+        a.seek = u;
+        break;
+      case "control":
+        if (
+          a === g.carrier &&
+          ((a === g.qb && g.pass) || (!g.pass && a === g.runner))
+        ) {
+          g.open = true;
+          if (playing(a.i)) return "user";
+        } else if (a === g.runner) return "wait";
+        break;
+      case "give":
+      case "pitch":
+      case "fake": {
+        let mate = g.actors[u];
+        if (a !== g.carrier && !a.gave && cmd !== "fake") return "wait";
+        if (cmd === "fake") {
+          if (a.timer == null) a.timer = 6;
+          if (--a.timer > 0) return "fake";
+          break;
+        }
+        if (!a.gave) {
+          if (
+            cmd === "give" &&
+            dist(a, mate) > 12 &&
+            (a.timer = (a.timer || 0) + 1) < 38
+          ) {
+            toward(a, mate.x, mate.y);
+            return "exchange";
+          }
+          a.gave = true;
+          if (cmd === "pitch") {
+            g.transfer = {
+              a,
+              b: mate,
+              n: 0,
+              t: clamp(Math.round(dist(a, mate) / 2.6), 5, 24),
+            };
+            tone("throw");
+          } else possession(mate);
+        }
+        break;
+      }
+      case "block":
+      case "cut":
+        a.assignment = u;
+        a.cut = cmd === "cut";
+        return "block";
+      case "protect":
+        return "protect";
+      case "tight":
+      case "loose":
+        a.mark = u;
+        return cmd;
+      case "timing":
+        if (a.timer == null) {
+          a.timer = u + pick(Math.max(1, v - u + 1));
+          a.reactToRush = pick(256) < ref;
+        }
+        if (
+          --a.timer > 0 &&
+          !(
+            a.reactToRush &&
+            defenders().some((d) => !d.fall && !d.lock && dist(a, d) < 24)
+          )
+        )
+          return "scan";
+        break;
+      case "reads":
+        a.reads = step.slice(1);
+        return "reads";
+      case "repeat":
+        if (u === "last" && a.route[a.step - 1]?.[0] === "move") {
+          a.step--;
+          a.goal = null;
+          return "hold";
+        }
+        return "hold";
+      default:
+        return cmd;
+    }
+    nextJob(a);
+  }
+  return "hold";
+}
+function cpuRun(a) {
+  const s = dir(g.off);
+  if (g.live < a.decision) {
+    moveAngle(a, a.choice);
+    return;
+  }
+  let best = -Infinity;
+  for (let angle of [0, -16, 16, -32, 32, -48, 48]) {
+    let h = ((s === 1 ? 0 : 128) + angle) & 255,
+      [dx, dy] = unit(h),
+      x = a.x + dx / 62,
+      y = a.y + dy / 62;
+    let value =
+      s * (x - a.x) * 0.72 + pick(5) - Math.max(0, Math.abs(y - 80) - 62) * 2;
+    for (let d of defenders()) {
+      if (d.lock || d.fall || s * (d.x - a.x) < -14) continue;
+      let gap = Math.hypot(d.x - x, d.y - y);
+      value -= Math.max(0, 38 - gap) * 0.97;
+    }
+    if (value > best) {
+      best = value;
+      a.choice = h;
+    }
+  }
+  a.decision = g.live + 6 + pick(5);
+  moveAngle(a, a.choice);
+}
+function cpuPass(a) {
+  if (!g.open || g.pending || g.release || g.flight) return;
+  if (a.task === "run") {
+    cpuRun(a);
+    return;
+  }
+  if (!a.reads && g.live < 380) return;
+  // The high nibble contributes probability, the low nibble selects a position.
+  let draw = pick(16) * 16;
+  for (const read of a.reads || []) {
+    draw += (read & 240) + 8;
+    if (draw >= 256) {
+      g.target = Math.max(
+        0,
+        g.targets.findIndex((r) => r.k === (read & 15)),
+      );
+      break;
+    }
+  }
+  throwBall();
+}
+function findBlock(a, range) {
+  let best = range,
+    target = null;
+  for (let k = 0; k < 11; k++) {
+    const d = g.actors[11 + k];
+    if (d.fall || d.lock || !(a.seek & (0x8000 >> k))) continue;
+    let cost = dist(a, d) + (dir(g.off) * (d.x - a.x) < -6 ? 12 : 0);
+    if (cost < best) {
+      best = cost;
+      target = d;
+    }
+  }
+  return target;
+}
+function kickReturn() {
+  return (
+    g.returning &&
+    !g.pickReturn &&
+    !g.fumbleReturn &&
+    (g.kind === "kickoff" || (BFL_DATA.modern && g.kind === "punt"))
+  );
+}
+// The last scripted break before free running points to the intended gap.
+// Keep everyone involved in a snap, handoff or reverse on their own route.
+function designRun() {
+  const route = g.runner.route.findLast((step) => step[0] === "move");
+  const gap = clamp(g.hash + (route?.[2] ?? 0), 8, 152);
+  const backs = offPlayers()
+    .slice(1, 6)
+    .filter(
+      (a) =>
+        a !== g.runner &&
+        a !== g.snapTo &&
+        !a.route.some(([cmd]) => cmd === "give" || cmd === "pitch"),
+    );
+  // Use a back if he can get there. On spread sets the play-side wing
+  // can reach the second level sooner than a back split out opposite.
+  const cost = (a) =>
+    Math.abs(a.y - gap) + (a.k <= 2 ? 0 : a.k === 5 ? 22 : 36);
+  const lead = backs.sort((a, b) => cost(a) - cost(b))[0];
+  return { gap, lead, lane: gap };
+}
+function canBlock(o, d) {
+  return o.mask & (0x8000 >> d.k) && d.mask & (0x8000 >> o.k);
+}
+// Lead a moving opponent and meet him on the shoulder facing the lane.
+function meetBlock(a, d, lane, frames) {
+  const vy =
+    d.moved === g.live - 1
+      ? (unit(d.angle)[1] * Math.min(d.v, d.max)) / 65536
+      : 0;
+  toward(a, d.x, d.y + frames * vy + clamp(lane - d.y, -3, 3));
+}
+function moveRunBlockers(off, def) {
+  const plan = g.runPlan,
+    s = dir(g.off),
+    c = g.runner;
+  const depth = (a) => s * (a.x - g.snapX);
+  // Set the line before the exchange, then follow the runner's actual cut.
+  if (g.open) {
+    const aim = clamp(c.y + 18 * c.dy, 6, 154);
+    plan.lane += clamp(aim - plan.lane, -1, 1);
+  }
+  const available = new Set(
+    def.filter(
+      (d) =>
+        !d.lock &&
+        !d.fall &&
+        !d.wind &&
+        !d.dive &&
+        d !== g.grab?.a &&
+        depth(d) >= depth(c) - 5,
+    ),
+  );
+  for (const a of [...off.slice(6), plan.lead]) {
+    const lead = a === plan.lead;
+    if (
+      a.lock ||
+      a.fall ||
+      (!lead && !["block", "protect", "hold", "wait"].includes(a.task))
+    ) {
+      a.focus = null;
+      continue;
+    }
+    const lane = lead || depth(a) > 8 ? plan.lane : plan.gap;
+    let best = null,
+      cost = lead ? 78 : 46;
+    for (const d of available) {
+      const dx = depth(d) - depth(a);
+      // Track a scripted matchup while the defender is still in his
+      // opening move. Contact still requires both collision masks.
+      if (!lead && depth(a) > 32 && dx > 15) continue;
+      if (dx < (lead ? -8 : -18) || (!canBlock(a, d) && a.assignment !== d.k))
+        continue;
+      const side = Math.abs(d.y - lane);
+      if (lead && (side > 38 || depth(d) < 10)) continue;
+      const value =
+        dist(a, d) +
+        (lead ? side * 0.85 : Math.abs(a.y - d.y) * 0.55) -
+        (d === a.focus ? 9 : 0) -
+        (a.assignment === d.k ? 15 : 0);
+      if (value < cost) {
+        best = d;
+        cost = value;
+      }
+    }
+    a.focus = best;
+    if (best) {
+      available.delete(best);
+      const t = clamp((depth(best) - depth(a) - 8) / 2, 0, 18);
+      meetBlock(a, best, lane, t);
+    } else {
+      // Linemen finish their blocks near the line. Only the lead back
+      // keeps escorting the runner after he breaks into open space.
+      const ahead = lead
+        ? Math.max(28, depth(c) + 34)
+        : clamp(depth(c) + 20, 10, 34);
+      const offset = lead ? 0 : a.hy < lane ? -12 : 12;
+      toward(a, g.snapX + s * ahead, clamp(lane + offset, 6, 154));
+    }
+  }
+}
+// Match across the field at the catch. The deep safety stays unaccounted
+// for until a blocker wins his matchup or another defender gets past him.
+function planReturn(off, def) {
+  const s = dir(g.off),
+    c = g.carrier;
+  const available = new Set(
+    def.filter(
+      (d) =>
+        !d.fall &&
+        !d.lock &&
+        !d.wind &&
+        !d.dive &&
+        d !== g.grab?.a &&
+        s * (d.x - c.x) >= -6,
+    ),
+  );
+  const free = [];
+  for (const a of off) {
+    if (a === c) continue;
+    if (g.live === 1) a.focus = def[a.k <= 5 ? a.k - 1 : a.k];
+    if (
+      !a.lock &&
+      !a.fall &&
+      available.has(a.focus) &&
+      s * (a.focus.x - a.x) >= -8 &&
+      Math.abs(a.focus.y - a.y) < 50
+    ) {
+      available.delete(a.focus);
+      continue;
+    }
+    a.focus = null;
+    if (!a.lock && !a.fall) free.push(a);
+  }
+  if (!free.length) return;
+  const risk = (d) => s * (d.x - c.x) + Math.abs(d.y - c.y);
+  for (const d of [...available].sort((a, b) => risk(a) - risk(b))) {
+    let best = null,
+      cost = 100;
+    for (const a of free) {
+      if (a.focus || s * (d.x - a.x) < -8) continue;
+      const gap = dist(a, d) + Math.abs(a.y - d.y) * 0.5;
+      if (gap < cost) {
+        best = a;
+        cost = gap;
+      }
+    }
+    if (best) best.focus = d;
+  }
+}
+function leadReturn(a) {
+  const d = a.focus,
+    s = dir(g.off),
+    c = g.carrier;
+  if (!d) {
+    // Stay ahead of the run on either shoulder, ready for a second block.
+    toward(a, c.x + s * 36, clamp(c.y + (a.k <= 5 ? -16 : 16), 8, 152));
+    return;
+  }
+  // Aim at the inside shoulder where the coverage player will meet us.
+  const lead = clamp((s * (d.x - a.x) - 8) / 2, 0, 26);
+  meetBlock(a, d, c.y, lead);
+}
+// The 2026 line sets in an arc, with the tackles deeper than the guards.
+// A rollout shifts the set a little, but the QB can run out of protection.
+function passPocket() {
+  return BFL_DATA.modern && g.pass && !g.thrown;
+}
+function setPocket(off, def) {
+  const s = dir(g.off),
+    q = g.qb;
+  const depth = (a) => s * (g.snapX - a.x);
+  const middle = g.hash + clamp((q.y - g.hash) * 0.55, -16, 16);
+  const drop = clamp(depth(q), 52, 80);
+  // Show run for half a second on fakes. Depths are in native pixels
+  // behind the line, ordered center, guards, tackles.
+  const short = q.playAction && g.live < 30;
+  const depths = short ? [0, 4, 10] : [15, drop * 0.25 + 11, drop * 0.55 + 12];
+  const threats = new Set(
+    def.filter(
+      (d) =>
+        !d.fall &&
+        !d.lock &&
+        !d.wind &&
+        !d.dive &&
+        d !== g.grab?.a &&
+        depth(d) > -24 &&
+        depth(d) < drop + 12 &&
+        ((d.task !== "tight" && d.task !== "loose") || d.free),
+    ),
+  );
+  for (const a of off.slice(6)) {
+    if (a.lock || a.fall) {
+      a.focus = null;
+      continue;
+    }
+    const edge = a.k >= 9,
+      center = a.k === 6;
+    const side = center ? 0 : a.k % 2 ? -1 : 1;
+    const setDepth = depths[center ? 0 : edge ? 2 : 1];
+    const y = middle + side * (edge ? 30 : 15);
+    const prefer = a.preferred;
+    let best = null,
+      cost = 85;
+    for (const d of threats) {
+      if (!canBlock(a, d) && d.k !== prefer) continue;
+      const lateral = Math.abs(d.y - y),
+        behind = depth(d) - depth(a);
+      const urgent =
+        depth(d) > 4 &&
+        (d.task === "rush" ||
+          d.free ||
+          d.task === "contain" ||
+          (playing(d.i) && d.k === g.chosen));
+      if (lateral > (urgent ? 40 : 24) || behind > 15) continue;
+      const score =
+        dist(a, d) * 0.55 -
+        (prefer === d.k ? 24 : 0) +
+        lateral * 0.75 +
+        dist(q, d) * 0.18 -
+        (urgent ? 16 : 0) -
+        (a.focus === d ? 8 : 0) -
+        (d.free || d.task === "rush" ? 5 : 0);
+      if (score < cost) {
+        cost = score;
+        best = d;
+      }
+    }
+    a.focus = best;
+    let x = setDepth,
+      aim = y;
+    if (best) {
+      threats.delete(best);
+      // Maintain inside leverage. Slide across to cut off a stunt or a
+      // free rusher, without following a defender back into coverage.
+      const gap = depth(a) - depth(best);
+      const reach = clamp((44 - gap) / 24, 0, 1);
+      aim += clamp(best.y - y, -38, 38) * (depth(best) > 4 ? 1 : reach);
+      aim += clamp(middle - best.y, -2, 2) * reach;
+      if (gap < 18 && !short)
+        x = clamp(depth(best) + 5, setDepth - 8, setDepth + 12);
+    }
+    toward(a, g.snapX - s * x, aim);
+    a.f = s;
+  }
+  // Only backs and tight ends whose routes explicitly keep them in
+  // protection can help. Leave the QB's targets and exchanges untouched.
+  for (const a of off.slice(1, 6)) {
+    if (
+      a.lock ||
+      a.fall ||
+      a.task !== "protect" ||
+      a.order != null ||
+      a === g.carrier ||
+      a === g.transfer?.b
+    )
+      continue;
+    let best = null,
+      cost = 80;
+    for (const d of threats) {
+      if (!canBlock(a, d) || depth(d) < 0 || depth(d) > depth(q) + 4) continue;
+      const value = dist(d, q) * 0.55 + dist(d, a) - (a.focus === d ? 10 : 0);
+      if (value < cost) {
+        cost = value;
+        best = d;
+      }
+    }
+    a.focus = best;
+    if (best) {
+      threats.delete(best);
+      meetBlock(a, best, q.y, clamp((depth(a) - depth(best)) / 2, 0, 14));
+    } else {
+      toward(a, g.snapX - s * (drop - 10), middle + (a.hy < g.hash ? -14 : 14));
+      a.f = s;
+    }
+  }
+}
+// After a scramble starts, free blockers look ahead of the QB. Give the
+// nearest blocker first claim so receivers don't all chase the same safety.
+function screenScramble(off, def, first) {
+  const q = g.qb,
+    s = dir(g.off),
+    lane = clamp(q.y + q.dy * 16, 6, 154);
+  const threats = def.filter(
+    (d) =>
+      !d.fall &&
+      !d.lock &&
+      !d.dive &&
+      !d.wind &&
+      d !== g.grab?.a &&
+      s * (d.x - q.x) > -10,
+  );
+  const free = off.filter((a) => a !== q && !a.lock && !a.fall);
+  if (first)
+    for (const a of off) {
+      if (a === q) continue;
+      a.focus = a.assignment = null;
+      a.task = "screen";
+      a.cut = false;
+      a.mask = a.seek = 0xffe0;
+      if (!a.lock) a.passSet = 0;
+    }
+  const pairs = [];
+  for (const a of free) {
+    for (const d of threats) {
+      const gap = dist(a, d);
+      if (!canBlock(a, d) || gap > 78) continue;
+      const cost =
+        gap +
+        0.54 * Math.abs(d.y - lane) +
+        0.25 * dist(q, d) -
+        (a.focus === d ? 12 : 0);
+      pairs.push({ a, d, cost });
+    }
+    a.focus = null;
+  }
+  pairs.sort((a, b) => a.cost - b.cost);
+  const assigned = new Set();
+  for (const { a, d } of pairs) {
+    if (a.focus || assigned.has(d)) continue;
+    assigned.add(d);
+    a.focus = d;
+  }
+  if (first) return; // This frame's movement was already applied in the pocket.
+  for (const a of free) {
+    if (a.focus)
+      meetBlock(a, a.focus, lane, clamp(dist(a, a.focus) * 0.42, 0, 12));
+    else
+      toward(
+        a,
+        q.x + s * (18 + (a.k % 4) * 6),
+        clamp(lane + (a.k % 2 ? 1 : -1) * (8 + a.k * 2), 4, 156),
+      );
+  }
+}
+function protect(a) {
+  if (!a.decision || a.decision <= g.live || a.focus?.fall || a.focus?.lock) {
+    let t = a.assignment != null ? g.actors[11 + a.assignment] : null;
+    a.focus =
+      t && !t.lock && !t.fall
+        ? t
+        : findBlock(
+            a,
+            g.returning || g.completed || g.recoveredAt != null ? 74 : 25,
+          );
+    a.decision = g.live + (a.assignment == null ? 9 : 8) + stagger(a);
+  }
+  if (a.focus) toward(a, a.focus.x, a.focus.y);
+  else if (g.returning || g.completed || g.recoveredAt != null)
+    toward(a, g.carrier.x + dir(g.off) * 30, clamp(a.hy, 9, 151));
+}
+function canCarryMove() {
+  return (
+    mode === "live" &&
+    playing(g.off) &&
+    g.carrier &&
+    !g.carrier.fall &&
+    !g.flight &&
+    !g.transfer &&
+    !g.pass &&
+    !g.grab &&
+    !g.loose &&
+    !g.carryMove &&
+    (g.open || g.completed || g.returning) &&
+    g.live >= g.exchange
+  );
+}
+function startCarryMove(kind) {
+  if (!canCarryMove() || (kind === "truck" && g.live < g.truckReady)) return;
+  let [x, y] = vector(g.off);
+  if (!x && !y) x = dir(g.off);
+  g.carryMove = { kind, angle: heading(x, y), n: 0 };
+  if (kind === "truck") g.truckReady = g.live + 65;
+  else tone("dive");
+}
+function offense(a) {
+  if (a === g.carrier && g.carryMove) {
+    const m = g.carryMove;
+    m.n++;
+    if (m.kind === "dive") moveAngle(a, m.angle, 59 - 2 * m.n);
+    else moveAngle(a, m.angle, a.max + (m.n <= 8 ? 6 : -4));
+    return;
+  }
+  if (g.flight?.tip && a.k >= 1 && a.k <= 5) return pursueTip(a);
+  if (a === g.carrier && g.grab) return;
+  if (g.flight && a === g.flight.a && a.airRead) {
+    trackPass(a);
+    return;
+  }
+  if (a === g.qb && (g.release || g.flight)) {
+    if (a.arm) a.arm--;
+    return;
+  }
+  if (g.returning || g.completed || g.recoveredAt != null) {
+    if (a !== g.carrier) {
+      if (kickReturn()) leadReturn(a);
+      else if (a !== g.qb) protect(a);
+      return;
+    }
+    if (playing(a.i)) walk(a, ...vector(a.i));
+    else cpuRun(a);
+    return;
+  }
+  if (a === g.runPlan?.lead) return;
+  if (BFL_DATA.modern && g.pass && a.k >= 6) return;
+  let task = progress(a);
+  a.task = task;
+  if (!a.def && a === g.carrier && !g.transfer) {
+    if (!g.open && g.live > 370 && a === g.runner) g.open = true;
+    if (g.open && playing(a.i)) {
+      if (task === "user" || g.live > 370) walk(a, ...vector(a.i));
+    } else if (g.pass && a === g.qb && !playing(a.i)) cpuPass(a);
+    else if (
+      !g.pass &&
+      !playing(a.i) &&
+      (task === "run" || (g.open && task === "hold"))
+    )
+      cpuRun(a);
+    if (g.pass && g.open && g.pending && !g.release) startThrow();
+    return;
+  }
+  if (g.runPlan && a.k >= 6) return;
+  if (passPocket() && task === "protect" && a.order == null) return;
+  if (task === "block" || task === "protect") protect(a);
+}
+
+function dive(a) {
+  if (!a || a.fall || a.lock || a.wind || a.dive || g.grab || g.flight) return;
+  a.leap = heading(g.carrier.x - a.x, g.carrier.y - a.y);
+  a.wind = 7;
+  a.diveSpeed = 64;
+  tone("dive");
+}
+function chase(a, contain) {
+  const c = g.flight || g.carrier;
+  if (a.decision <= g.live || a.choice == null) {
+    if (
+      a.choice != null &&
+      !g.transfer &&
+      !g.flight &&
+      c.near?.includes(a) &&
+      g.random[0] <= 0x99
+    ) {
+      dive(a);
+      return;
+    }
+    a.decision = g.live + 6 + stagger(a);
+    let angle = heading(c.x - a.x, c.y - a.y);
+    if (contain && c.moved >= g.live - 1)
+      angle += ft.pursuit[((c.angle - angle + 8) & 255) >> 4];
+    a.choice = angle & 255;
+  }
+  moveAngle(a, a.choice);
+}
+function cover(a, loose) {
+  const r = g.actors[a.mark],
+    moving = r.moved === g.live;
+  if (a.decision <= g.live || a.watchMoving !== moving) {
+    a.watchMoving = moving;
+    // Aim ahead of a moving receiver through the next coverage read.
+    // This lead is fitted to the outside corner's break in the video.
+    const axis = moving
+      ? r.angle + 128
+      : heading(g.carrier.x - a.x, g.carrier.y - a.y) + 128;
+    let [x, y] = ft.coverage[(((axis + 8) & 255) >> 4) + (loose ? 16 : 0)];
+    if (moving) {
+      x += Math.round(r.dx * 10);
+      y += Math.round(r.dy * 10);
+    }
+    const dx = Math.floor(r.x) + x - Math.floor(a.x),
+      dy = Math.floor(r.y) + y - Math.floor(a.y);
+    const h = heading(dx, dy);
+    const crossing = moving && ((r.angle - h + 160) & 255) < 64;
+    a.watch = crossing || (!dx && !dy) ? null : h;
+    a.decision = g.live + (crossing ? 10 : 15 + stagger(a));
+    const limit = loose ? 16 : 10;
+    a.ease =
+      moving && Math.abs(r.x - a.x) < limit && Math.abs(r.y - a.y) < limit;
+    a.landX = r.x + x;
+    a.landY = r.y + y;
+  }
+  if (a.watch == null) return;
+  if (!moving) {
+    toward(a, a.landX, a.landY);
+    return;
+  }
+  // Match stride while shadowing, retaining the defender's own sprint
+  // rating for user movement, breaking on the throw and chasing the catch.
+  const pace = Math.min(a.v, a.max, r.max);
+  moveAngle(a, a.watch, a.ease ? pace - (pace >> 4) : pace);
+}
+function spy(a, c) {
+  if (a.decision <= g.live) {
+    a.vertical = Math.abs(c.y - a.y) < 4 ? 0 : Math.sign(c.y - a.y);
+    a.decision = g.live + (a.vertical ? 4 : 13) + stagger(a);
+  }
+  if (a.vertical) walk(a, 0, a.vertical);
+}
+function defense(a, k) {
+  let manual = playing(a.i) && k === g.chosen,
+    c = g.carrier;
+  if (a.wind) {
+    if (!--a.wind) a.dive = 1;
+    return;
+  }
+  if (a.dive) {
+    let speed = ft.dive[a.dive - 1];
+    if (speed !== 128) a.diveSpeed = speed;
+    moveAngle(a, a.leap, a.diveSpeed);
+    if (++a.dive > ft.dive.length) {
+      a.dive = 0;
+      a.fall = 60;
+    }
+    return;
+  }
+  if (g.flight && a.blockJump) return;
+  if (
+    manual &&
+    (g.returning ||
+      g.completed ||
+      g.recoveredAt != null ||
+      g.broken ||
+      vector(a.i).some(Boolean))
+  ) {
+    // Reassess pursuit immediately when control returns to the CPU.
+    if (BFL_DATA.modern) a.decision = 0;
+    walk(a, ...vector(a.i));
+    return;
+  }
+  if (g.flight?.tip) return pursueTip(a);
+  // Give coverage time to recognize the throw before breaking on the ball.
+  if (
+    g.flight &&
+    a.airRead &&
+    g.flight.n >=
+      g.flight.readAt + Math.min(18, Math.floor(g.flight.t * 0.42)) + stagger(a)
+  ) {
+    trackPass(a);
+    return;
+  }
+  if (
+    g.returning ||
+    g.recoveredAt != null ||
+    g.completed ||
+    g.broken ||
+    a.free ||
+    (!g.pass && !g.transfer && g.open && (c.x - g.snapX) * dir(g.off) > 4)
+  ) {
+    if (
+      g.returning &&
+      !g.pickReturn &&
+      !g.fumbleReturn &&
+      k === 5 &&
+      dir(g.off) * (a.x - c.x) > 58
+    ) {
+      toward(a, a.x, c.y);
+      return;
+    }
+    chase(a, k >= 3);
+    return;
+  }
+  playCoverage(a);
+}
+// A grappling pair shares one outcome and clock. Neither player can
+// acquire a second partner while the first block is being resolved.
+function knock(a, from, t) {
+  a.fall = t;
+  a.wind = 0;
+  a.dive = 0;
+  a.free = true;
+  a.decision = 0;
+  a.recoil = heading(a.x - from.x, a.y - from.y);
+  a.tumble = 12;
+}
+function separate(a, winner) {
+  const b = a.partner;
+  if (!b) return;
+  a.partner = b.partner = null;
+  a.lock = b.lock = 0;
+  const loser = winner === a ? b : a;
+  knock(loser, winner, 45 + pick(21));
+  winner.free = true;
+  winner.decision = 0;
+  winner.focus = null;
+  if (winner.def && playing(winner.i) && winner.k === g.chosen) tone("hit");
+}
+function clash(o, d) {
+  const gap = o.hp - d.hp;
+  const manual = playing(d.i) && d.k === g.chosen;
+  if (o.cut && o.assignment === d.k) {
+    knock(d, o, 76);
+    knock(o, d, 30);
+    return;
+  }
+  if (manual && gap <= -32) {
+    knock(o, d, 65);
+    return;
+  }
+  d.taps = 0;
+  d.need = 2;
+  o.stage = manual ? "manual" : gap >= 16 || gap < -16 ? "power" : "first";
+  const anchored = passPocket() && o.k >= 6;
+  // Set the feet on contact before resolving the rush. A manually
+  // controlled defender retains the same two-tap escape window.
+  o.lock = d.lock = manual ? 65 : anchored ? (g.blitz ? 20 : 45) : 9;
+  o.partner = d;
+  d.partner = o;
+  if (anchored) {
+    o.passSet = g.live;
+    o.outside = o.k === 6 ? 0 : o.k % 2 ? -1 : 1;
+  }
+  if (kickReturn() || g.runPlan || g.scramble) {
+    const lane = g.runPlan
+      ? dir(g.off) * (o.x - g.snapX) > 8
+        ? g.runPlan.lane
+        : g.runPlan.gap
+      : g.carrier.y;
+    o.seal =
+      Math.sign(d.y - lane) || ((g.runPlan ? o.hy < lane : o.k <= 5) ? -1 : 1);
+    o.driveTicks = 20;
+  }
+  o.f = o.x < d.x ? 1 : -1;
+  d.f = -o.f;
+}
+function shed(d) {
+  if (d.partner) d.taps++;
+}
+function stepBlock(o) {
+  const d = o.partner;
+  if (o.passSet && passPocket()) {
+    const age = g.live - o.passSet;
+    // Ride the ends around the outside. Stronger rushers compress the
+    // pocket as the play develops, with the ordinary shed contest intact.
+    const slide = age <= 28 ? o.outside * (o.k >= 9 ? 0.32 : 0.13) : 0;
+    const push =
+      dir(g.off) * clamp(0.018 + (d.hp - o.hp) / 200 + age / 2000, 0, 0.24);
+    for (const a of [o, d]) {
+      a.x = clamp(a.x - push, -73, 873);
+      a.y = clamp(a.y + slide, 2, 158);
+    }
+  }
+  // Drive the pair away from the lane for the first few strides. The
+  // regular strength contest can end the block at any time.
+  if (o.driveTicks > 0) {
+    o.driveTicks--;
+    const push = o.seal * clamp(0.45 + (o.hp - d.hp) / 100, 0.15, 0.65);
+    o.y = clamp(o.y + push, 2, 158);
+    d.y = clamp(d.y + push, 2, 158);
+  }
+  if (--o.lock > 0) {
+    d.lock = o.lock;
+    return;
+  }
+  const gap = o.hp - d.hp,
+    big = Math.abs(gap) >= 32;
+  const next = (stage, n) => {
+    o.stage = stage;
+    o.lock = d.lock = n || 256;
+  };
+  const finish = (winner, drop = false) => {
+    separate(o, winner);
+    if (drop) knock(winner, winner === o ? d : o, 65);
+  };
+  const bump = (i) => (g.random[i] = (g.random[i] + [131, 13, 17][i]) & 255);
+  // Matched players in open space can shed sooner than a stationary line.
+  // Keep the same strength checks and manual escape window.
+  const hold = (i) => {
+    if (!o.seal) return bump(i);
+    // A reverse has two exchanges before the runner reaches the line.
+    const line = g.runPlan && Math.abs(o.x - g.snapX) < 20;
+    const base = line ? (g.runner.k === 3 || g.runner.k === 4 ? 90 : 38) : 16;
+    return base + (bump(i) & 31);
+  };
+  switch (o.stage) {
+    case "manual":
+      return finish(d.taps >= 2 ? d : o);
+    case "power":
+      if (bump(2) >= (big ? 205 : 170)) return next("first", big ? 72 : 8);
+      if (!big && gap > 0) return next("throw", 16 + (bump(0) & 63));
+      return finish(gap > 0 ? o : d, bump(gap > 0 ? 0 : 1) < (big ? 51 : 85));
+    case "throw":
+      return finish(o, g.random[1] < 85);
+    case "first":
+      return next("second", hold(0));
+    case "second":
+      return next("third", hold(1));
+    case "third":
+      return next("resolve", o.seal ? 1 + (bump(2) & 31) : bump(2) & 63);
+    case "resolve":
+      if (bump(0) & 128) return finish(d);
+      return next("release", bump(1) & 63);
+    case "release":
+      return finish(o, g.random[2] < 128);
+  }
+}
+// The game subtracts the integer coordinates and compares an inclusive
+// lower bound and exclusive upper bound, with separate scans for proximity.
+function overlap(o, d, w, h) {
+  const x = Math.floor(d.x) - Math.floor(o.x),
+    y = Math.floor(d.y) - Math.floor(o.y);
+  return x >= -w && x < w && y >= -h && y < h;
+}
+function scanContacts(off, def) {
+  const start = (2 * (g.live - 1)) % 11;
+  const near = off[(g.live - 1) % 11];
+  near.near = def.filter((d) => overlap(near, d, 28, 26)).slice(0, 4);
+  for (let i = 0; i < 2; i++) {
+    const o = off[(start + i) % 11];
+    const hits = def.filter(
+      (d) => overlap(o, d, 8, 6) && (o === g.carrier || canBlock(o, d)),
+    );
+    o.contacts = hits.filter((d) => !o.touching?.includes(d)).slice(0, 4);
+    o.touching = hits;
+    o.checked = g.live;
+  }
+}
+function contacts(off, def) {
+  if (g.flight?.tip) return;
+  if (g.recoveredAt != null && g.live - g.recoveredAt < 8) return;
+  scanContacts(off, def);
+  const c = g.carrier;
+  // Two sprinting players can cross between rotating contact scans.
+  // Check assigned blocks each tick, using the same collision box.
+  const pocket = passPocket();
+  if (kickReturn() || g.runPlan || pocket || g.scramble) {
+    for (const o of off) {
+      if (g.scramble && o === c) continue;
+      if (
+        pocket &&
+        (o === c ||
+          o === g.qb ||
+          o === g.transfer?.b ||
+          o.order != null ||
+          (o.k < 6 && o.task !== "protect"))
+      )
+        continue;
+      if (g.runPlan && o.k < 6 && o !== g.runPlan.lead) continue;
+      const d = o.focus;
+      if (
+        d &&
+        canBlock(o, d) &&
+        d !== g.grab?.a &&
+        !o.lock &&
+        !o.fall &&
+        !d.lock &&
+        !d.fall &&
+        !d.wind &&
+        !d.dive &&
+        overlap(o, d, 8, 6)
+      )
+        clash(o, d);
+    }
+  }
+  for (const o of off) {
+    if (
+      o.checked !== g.live ||
+      o.fall ||
+      o.lock ||
+      o === c ||
+      o === g.qb ||
+      o === g.transfer?.b ||
+      o === g.flight?.a
+    )
+      continue;
+    if (
+      !g.completed &&
+      !g.returning &&
+      (o === g.runner ||
+        o.order != null ||
+        o.route.slice(o.step).some((x) => x[0] === "give" || x[0] === "pitch"))
+    )
+      continue;
+    for (const d of o.contacts) {
+      if (d.lock || d.fall || d.wind || d === g.grab?.a || d.jump || d.airRead)
+        continue;
+      if (d.dive) {
+        knock(o, d, 55);
+        break;
+      }
+      if (
+        o.task === "block" &&
+        o.assignment !== d.k &&
+        !(g.runPlan && o.k >= 6)
+      )
+        continue;
+      if (
+        (o.task === "protect" || o.task === "pull") &&
+        !(o.seek & (0x8000 >> d.k)) &&
+        !(pocket && o.focus === d)
+      )
+        continue;
+      clash(o, d);
+      break;
+    }
+  }
+  if (g.flight || g.transfer || g.live < g.exchange) return;
+  if (g.pickReturn && g.live - g.returnAt < 8) {
+    c.touching = [];
+    return;
+  }
+  if (g.carryMove) {
+    const m = g.carryMove;
+    const hits = def.filter(
+      (d) => !d.fall && !d.lock && !d.wind && overlap(c, d, 8, 6),
+    );
+    if (!hits.length) return;
+    const d = hits[0],
+      [ux, uy] = unit(m.angle);
+    const ahead = (d.x - c.x) * ux + (d.y - c.y) * uy;
+    if (
+      m.kind === "truck" &&
+      m.n <= 12 &&
+      hits.length === 1 &&
+      !d.dive &&
+      ahead > 0
+    ) {
+      knock(d, c, 48);
+      g.truckHit = { x: d.x, y: d.y, t: ticks };
+      g.carryMove = null;
+      tone("bigHit");
+      return;
+    }
+    return tackle(d);
+  }
+  // A diving tackler also checks the ball carrier directly on each dive tick.
+  const diver = def.find(
+    (d) => d.dive && !d.fall && !d.lock && overlap(c, d, 8, 6),
+  );
+  if (diver) return tackle(diver);
+  if (c.checked !== g.live) return;
+  const close = c.contacts.filter(
+    (d) => !d.fall && !d.lock && !d.wind && d !== g.grab?.a,
+  );
+  if (!close.length) return;
+  if (g.grab || close.length > 1 || (g.pass && c === g.qb))
+    return tackle(g.grab?.a || close[0]);
+  const d = close[0],
+    manual = playing(d.i) && d.k === g.chosen;
+  if (!manual && playing(g.off) && c.hp - d.hp >= 32) {
+    knock(d, c, 65);
+    tone("hit");
+    return;
+  }
+  if (manual && !playing(g.off) && d.hp - c.hp >= 32) return tackle(d);
+  g.grab = { a: d, t: 0, power: 0, defTaps: 0, manual };
+  tone("hit");
+}
+function tackle(defender = g.grab?.a) {
+  g.stopper = defender?.p;
+  let c = g.carrier;
+  if (BFL_DATA.modern) {
+    g.hitAt = ticks;
+    // Record contact for the broadcast without changing the spot or velocities.
+    const dx = c.x - (defender?.x ?? c.x),
+      dy = c.y - (defender?.y ?? c.y);
+    const len = Math.hypot(dx, dy);
+    const speed = Math.hypot(
+      (defender?.dx || 0) - c.dx,
+      (defender?.dy || 0) - c.dy,
+    );
+    const hard = !!defender?.dive || (g.pass && c === g.qb) || speed >= 1.6;
+    // Only velocity into the runner counts. Glancing contact and pileups don't qualify.
+    const closing =
+      defender && len
+        ? ((defender.dx - c.dx) * dx + (defender.dy - c.dy) * dy) / len
+        : 0;
+    const monster = !g.monsterUsed && !g.grab && closing >= 2.8;
+    if (monster) g.monsterUsed = true;
+    g.impact = {
+      t: ticks,
+      hard,
+      monster,
+      x: len ? dx / len : -dir(g.off),
+      y: len ? dy / len : 0,
+      defender: g.actors.indexOf(defender),
+    };
+  }
+  tone(g.impact?.monster ? "monsterHit" : g.impact?.hard ? "bigHit" : "tackle");
+  if (g.impact?.monster) tone("monsterCrowd");
+  if (!g.returning && !g.pass && pick(1000) < Math.max(2, 16 - c.p.v)) {
+    return startFumble(defender);
+  }
+  endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");
+}
+function startFumble(defender) {
+  g.scramble = false;
+  g.carryMove = null;
+  const c = g.carrier,
+    side = pick(2) ? 1 : -1;
+  const vx = dir(g.off) * (pick(4) ? 1 : -1) * (0.66 + pick(40) / 100);
+  g.loose = {
+    x: c.x,
+    y: c.y,
+    z: 6,
+    vx,
+    vy: side * (0.35 + pick(60) / 100),
+    vz: 1.55,
+    n: 0,
+    hops: 0,
+    spin: 2,
+    pose: 2,
+  };
+  g.grab = g.runPlan = g.transfer = null;
+  g.exchange = 0;
+  g.open = true;
+  g.recoveredAt = null;
+  for (const a of g.actors) {
+    a.partner = a.focus = null;
+    a.lock = a.wind = a.dive = a.reach = a.jump = a.arm = a.tumble = 0;
+    a.touching = [];
+    a.contacts = [];
+  }
+  c.fall = 27;
+  if (defender) defender.fall = 17;
+  tone("tip");
+}
+function advanceFumble() {
+  const b = g.loose;
+  b.n++;
+  if (b.hops < 4) {
+    b.x += b.vx;
+    b.y += b.vy;
+    b.z += b.vz;
+    b.vz -= 0.15;
+    b.spin += Math.sign(b.vx) * (0.56 - 0.11 * b.hops);
+    b.pose = Math.round(b.spin) & 7;
+    if (b.z <= 0) {
+      b.z = 0;
+      b.hops++;
+      b.vz = [0, 1.08, 0.7, 0.39, 0][b.hops];
+      b.vx = b.vx * 0.57 + Math.sin(b.spin) * 0.29;
+      b.vy = b.vy * 0.48 + Math.cos(b.spin) * 0.52;
+      if (b.hops === 4) b.pose = 2;
+      if (b.hops <= 2) tone("bounce");
+    }
+  }
+  followBall(b.x);
+  if (b.y < 0 || b.y > 160 || b.x < -80 || b.x > 880) {
+    const i = g.off;
+    g.hitAt = null;
+    g.impact = null;
+    if (yard(b.x, i) >= 100) {
+      g.stats[i].turnovers++;
+      return dead("TOUCHBACK", () => drive(1 - i, coord(20, 1 - i)));
+    }
+    const spot = dir(i) * (b.x - g.carrier.x) > 0 ? g.carrier.x : b.x;
+    return endOfPlay(spot, "OUT OF BOUNDS");
+  }
+  let winner = null,
+    best = Infinity;
+  for (const a of g.actors) {
+    a.dx = a.dy = 0;
+    if (a.fall) {
+      a.fall--;
+      continue;
+    }
+    if (b.n > 3 + stagger(a))
+      toward(a, clamp(b.x + 4 * b.vx, -73, 873), clamp(b.y + 4 * b.vy, 2, 158));
+    const gap = dist(a, b);
+    if (b.n < 14 || b.z > 5 || gap > (b.hops === 4 ? 10 : 6)) continue;
+    const score = gap - 0.08 * (a.def ? a.p.v : a.p.w) + pick(16) / 32;
+    if (score < best) {
+      best = score;
+      winner = a;
+    }
+  }
+  if (winner) recoverFumble(winner);
+}
+function recoverFumble(a) {
+  const lost = a.i !== g.off,
+    old = g.carrier;
+  g.loose = g.impact = g.hitAt = null;
+  g.recoveredAt = g.live;
+  if (lost) {
+    startTurnoverReturn(a, old.k, true);
+    tone("interception");
+  } else {
+    g.runner = g.carrier = a;
+    g.broken = true;
+    for (const p of g.actors) {
+      p.decision = 0;
+      p.choice = p.assignment = null;
+      p.seek = 0xffe0;
+      p.touching = [];
+      p.contacts = [];
+      p.near = [];
+    }
+    a.f = dir(g.off);
+    tone("catch");
+  }
+  if (yard(a.x, g.off) >= 100) return endOfPlay(a.x, "");
+}
+function throwBall() {
+  if (!g.pass || g.flight || g.thrown || g.release || g.pending || g.grab)
+    return;
+  g.pending = true;
+  if (g.open && g.carrier === g.qb) startThrow();
+}
+// Ball movement uses a 1:256 slope lookup and fixed-point pixels.
+// The first solve estimates lead, the second supplies the released ball.
+function ballVector(dx, dy, speed) {
+  let x = Math.abs(dx),
+    y = Math.abs(dy),
+    span = Math.max(x, y);
+  let i = ft.arcTan[span ? Math.floor((256 * Math.min(x, y)) / span) : 0];
+  let [major, minor] = ft.passVectors[i].map((v) =>
+    Math.floor((v * speed) / 256),
+  );
+  const vx = (x >= y ? major : minor) * Math.sign(dx),
+    vy = (x >= y ? minor : major) * Math.sign(dy);
+  let angle = x >= y ? i >> 2 : 64 - (i >> 2);
+  if (dx < 0) angle = 128 - angle;
+  if (dy < 0) angle = 256 - angle;
+  return {
+    vx,
+    vy,
+    angle: angle & 255,
+    t: Math.max(1, Math.floor((span * 256) / major)),
+  };
+}
+function startThrow() {
+  if (g.transfer || g.qb !== g.carrier) return;
+  g.pending = false;
+  const a = (g.send = g.targets[g.target]),
+    q = g.qb;
+  const first = ballVector(
+    Math.floor(a.x) - Math.floor(q.x),
+    Math.floor(a.y) - Math.floor(q.y),
+    ft.passing[q.p.v],
+  );
+  // Moving passes first calculate time to the receiver's current location.
+  g.aim = {
+    first,
+    moving: a.moved >= g.live - 1,
+    x: Math.floor(a.x),
+    y: Math.floor(a.y),
+  };
+  g.release = g.aim.moving ? 9 : 7;
+  q.f = Math.sign(a.x - q.x) || dir(q.i);
+}
+function aimPass() {
+  const a = g.send,
+    p = g.qb.p,
+    aim = g.aim;
+  const [miss, wild, over, under] = ft.control[BFL_DATA.modern ? p.ap : p.w];
+  let off = g.random[0] < miss,
+    wrong = off && g.random[1] < wild;
+  if (!aim.moving && !wrong) return;
+  let h = wrong ? g.random[2] : a.angle;
+  let v = wrong ? 8 : Math.min(a.v, a.max);
+  let relative = (h - aim.first.angle + 8) & 255;
+  if (relative >= 128) relative ^= 255;
+  const row = off ? (wrong ? g.random[1] % under : g.random[2] % over) >> 3 : 0;
+  const adj =
+    ft.passAdjustment[clamp(16 + ((v * 2 + 22 - ft.passing[p.v]) >> 1), 0, 31)];
+  const lead =
+    ((aim.first.t + 8) * (ft.overthrow[row][relative >> 4] + adj)) >> 6;
+  const [ux, uy] = unit(h);
+  const vx = wrong ? Math.trunc((ux * v) / 256) : Math.round(a.dx * 256);
+  const vy = wrong ? Math.trunc((uy * v) / 256) : Math.round(a.dy * 256);
+  let x = Math.floor(a.x) + Math.trunc((lead * vx) / 256);
+  if (x >= 872) x = 872 + pick(16);
+  if (x <= -72) x = -72 - pick(16);
+  aim.x = x;
+  aim.y = clamp(Math.floor(a.y) + Math.floor((lead * vy) / 256), -47, 208);
+}
+function releasePass() {
+  const a = g.send,
+    q = g.qb,
+    p = q.p;
+  if (!a || !g.pass || g.thrown) return;
+  g.thrown = true;
+  g.stats[g.off].passes++;
+  let x = Math.floor(q.x),
+    y = Math.floor(q.y),
+    { x: toX, y: toY } = g.aim;
+  const vector = ballVector(toX - x, toY - y, ft.passing[p.v]);
+  const zSpeed = ft.arcSpeed[ft.loft[p.v] & 15] * 256;
+  const f = (g.flight = {
+    x,
+    y,
+    toX,
+    toY,
+    ...vector,
+    n: 0,
+    setup: 3,
+    a,
+    z: 0,
+    vz: zSpeed,
+    gravity: Math.floor(zSpeed / Math.max(1, vector.t >> 1)),
+    span: Math.max(Math.abs(toX - x), Math.abs(toY - y)),
+    readAt: Math.max(1, vector.t >> 2),
+  });
+  const [bx, by] = ft.blockCenter[((g.aim.first.angle + 128 + 16) & 255) >> 5];
+  for (const d of defenders()) {
+    if (d.fall || d.lock || d.dive || d.wind) continue;
+    if (overlap({ x: x + bx, y: y + by }, d, 24, 24) && q.near?.includes(d)) {
+      d.blockJump = true;
+      d.canTip = g.random[2] < ft.avoidBlock[p.avoid];
+    }
+  }
+  q.arm = 20;
+  g.send = null;
+  tone("throw");
+}
+const ballGap = (f, a) =>
+  Math.max(
+    Math.abs(f.toX - Math.floor(a.x)),
+    Math.abs(f.toY - Math.floor(a.y)),
+  );
+function assignPass(f) {
+  // The game samples the field one quarter into flight. Only the three
+  // closest eligible defenders break off. Ties go to the earlier slot.
+  const limit = Math.min(255, (f.span >> 1) + (f.span >> 2));
+  const distance = (a) => ballGap(f, a);
+  let group = defenders()
+    .filter(
+      (d) =>
+        !d.lock &&
+        !d.fall &&
+        !d.dive &&
+        !d.wind &&
+        !d.blockJump &&
+        distance(d) < limit,
+    )
+    .sort((a, b) => distance(a) - distance(b))
+    .slice(0, 3);
+  group.push(f.a);
+  group.sort((a, b) => distance(a) - distance(b));
+  const sector = f.angle >> 5;
+  group.forEach((a, i) => {
+    const [dx, dy] = ft.arrival[sector * 4 + i];
+    a.airRead = { priority: i, x: f.toX + dx, y: f.toY + dy };
+  });
+  f.group = group;
+}
+function trackPass(a) {
+  const f = g.flight,
+    read = a.airRead,
+    left = f.t - f.n,
+    gap = ballGap(f, a);
+  const remaining = Math.max(Math.abs(f.toX - f.x), Math.abs(f.toY - f.y));
+  if (
+    !a.reach &&
+    !a.jump &&
+    remaining >= 60 &&
+    remaining < 76 &&
+    Math.abs(a.x - f.x - f.vx / 64) < 10 &&
+    Math.abs(a.y - f.y - f.vy / 64) < 8
+  )
+    a.jump = 1;
+  if (a.jump) {
+    a.jump++;
+    return;
+  }
+  if (!a.reach && (left === 22 || left === 23) && gap >= 32 && gap < 58) {
+    a.reach = 1;
+    a.leap = heading(read.x - a.x, read.y - a.y);
+  }
+  if (a.reach) {
+    const s = ft.catchDive[a.reach++ - 1];
+    if (s < 128) a.diveSpeed = s;
+    moveAngle(a, a.leap, a.diveSpeed);
+  } else toward(a, read.x, read.y);
+}
+function jumpHeight(a) {
+  const n = a.jump || 0;
+  return n < 1
+    ? 0
+    : n <= 4
+      ? [0, 3, 5, 6, 7][n]
+      : n <= 17
+        ? 7
+        : n <= 20
+          ? [6, 4, 2][n - 18]
+          : 0;
+}
+// The same arc continues through first ground contact into the dead-ball hops.
+function passPath(f, label) {
+  const blocked = label === "PASS BLOCKED!",
+    tipped = label === "PASS TIPPED!";
+  let x = f.x,
+    y = f.y,
+    z = 6 + (f.z >> 8);
+  const speed = Math.hypot(f.vx, f.vy) || 1;
+  const ux = f.vx / speed,
+    uy = f.vy / speed;
+  const side = y < 22 ? 1 : y > 138 ? -1 : Math.floor(x + y + f.n) % 2 ? 1 : -1;
+  const forward = blocked ? -0.86 : tipped ? 0.53 : 1.62;
+  let vx = ux * forward,
+    vy = uy * forward * 0.58 + side * (blocked ? 0.46 : tipped ? 0.77 : 0.12);
+  let vz = blocked ? 1.28 : tipped ? 1.83 : -0.94;
+  let spin = 2,
+    rate = blocked ? -0.65 : tipped ? 0.58 : 0.38;
+  const frames = [];
+  let hops = 0;
+  for (let n = 0; n <= 96; n++) {
+    let touch = 0;
+    if (n) {
+      x += vx;
+      y += vy;
+      z += vz;
+      vz -= 0.125;
+      spin += rate;
+      if (z <= 0) {
+        z = 0;
+        touch = ++hops;
+        // An oblong ball kicks sideways off its point, then skips and settles.
+        vz = [0, 1.46, 0.94, 0.52, 0][hops];
+        vx = vx * 0.65 + side * Math.sin(spin) * 0.24;
+        vy = vy * 0.48 + side * [0, 0.61, -0.48, 0.23, 0][hops];
+        rate *= 0.73;
+      }
+    }
+    frames.push({
+      x,
+      y,
+      z,
+      pose: hops === 4 ? 2 : Math.round(spin) & 7,
+      touch,
+    });
+    if (hops === 4) break;
+  }
+  return frames;
+}
+function missedPass(f) {
+  g.passBounce = passPath(f, "INCOMPLETE");
+  g.flight = null;
+  return endOfPlay(g.snapX, "INCOMPLETE");
+}
+function clearPassReads() {
+  for (const a of g.actors) {
+    a.jump = a.reach = a.decision = 0;
+    a.airRead = null;
+    a.blockJump = false;
+  }
+}
+function tipPass(f, label) {
+  const path = passPath(f, label),
+    ground = path.findIndex((b) => b.touch);
+  const landing = path[ground],
+    pursuit = new Set();
+  clearPassReads();
+  // Break toward the descending ball, a few frames ahead of its shadow.
+  const aim = path[ground - 3];
+  for (const group of [offPlayers().slice(1, 6), defenders()]) {
+    const free = group.filter((a) => canCover(a) && dist(a, aim) < ground + 9);
+    free.sort((a, b) => dist(a, aim) - dist(b, aim));
+    for (const a of free.slice(0, 3)) pursuit.add(a);
+  }
+  g.flight = {
+    ...f,
+    n: 0,
+    t: ground,
+    toX: landing.x,
+    toY: landing.y,
+    pose: 2,
+    tip: { label, path, aim, pursuit, tried: new Set() },
+  };
+  tone("tip");
+}
+function pursueTip(a) {
+  const { n, tip } = g.flight;
+  if (tip.pursuit.has(a) && n >= 3 + stagger(a))
+    toward(a, tip.aim.x, tip.aim.y);
+}
+function advanceTip(f) {
+  const { path, label, tried } = f.tip,
+    b = path[++f.n];
+  f.x = b.x;
+  f.y = b.y;
+  f.z = Math.round((b.z - 6) * 256);
+  f.pose = b.pose;
+  const inBounds = (a) => a.y >= 0 && a.y <= 160 && a.x >= -80 && a.x <= 880;
+  if (b.touch || !inBounds(b)) {
+    g.passBounce = path.slice(f.n);
+    g.flight = null;
+    if (b.touch) tone("ground");
+    return endOfPlay(g.snapX, label);
+  }
+  if (b.z > 13 || b.z >= path[f.n - 1].z) return;
+  const candidates = [];
+  for (const a of g.actors) {
+    if (
+      (!a.def && (a.k < 1 || a.k > 5)) ||
+      !canCover(a) ||
+      !inBounds(a) ||
+      tried.has(a)
+    )
+      continue;
+    const gap = dist(a, b);
+    if (gap > 6) continue;
+    const hands = a.def ? a.p.v : a.p.w;
+    candidates.push({ a, gap, hands, priority: gap - hands * 0.16 });
+  }
+  candidates.sort((a, b) => a.priority - b.priority);
+  for (const { a, gap, hands } of candidates) {
+    // One attempt per player. A bobble can fall through to another player.
+    tried.add(a);
+    if (
+      randomRoll() >= clamp((a.def ? 110 : 159) + hands * 7 - gap * 10, 40, 245)
+    )
+      continue;
+    if (a.def) return interception(a);
+    g.flight = null;
+    return completePass(a);
+  }
+}
+function advancePass() {
+  const f = g.flight;
+  if (f.tip) return advanceTip(f);
+  if (f.setup) {
+    f.setup--;
+    return;
+  }
+  f.n++;
+  f.x += f.vx / 256;
+  f.y += f.vy / 256;
+  // Height is in 8.8 pixels. Vertical speed has eight more fractional bits.
+  f.vz -= f.gravity;
+  f.z = Math.max(0, f.z + Math.trunc(f.vz / 256));
+  if (f.n === f.readAt) assignPass(f);
+  for (let a of g.actors) {
+    if (a.blockJump) a.jump = f.n;
+    if (
+      (a.jump === 5 || a.jump === 9) &&
+      Math.abs(a.x - f.x) < 10 &&
+      Math.abs(a.y - jumpHeight(a) - (f.y - (f.z >> 8) + 10)) < 10
+    ) {
+      if (a.blockJump) {
+        if (a.canTip) {
+          return tipPass(f, "PASS BLOCKED!");
+        }
+      } else if (a.def && !a.attemptedTip) {
+        a.attemptedTip = true;
+        const score = catchRoll(f.a, a, false);
+        if (score < 3) {
+          g.flight = null;
+          return interception(a);
+        }
+        if (score < 15) {
+          return tipPass(f, "PASS TIPPED!");
+        }
+      } else if (a === f.a) return receive(true);
+    }
+    if (a.blockJump && f.n >= 24) {
+      a.blockJump = false;
+      a.jump = 0;
+    }
+  }
+  if (f.n >= f.t) receive();
+}
+function interception(d) {
+  startTurnoverReturn(d, g.targets[g.target].k, false);
+  tone("interception");
+}
+function startTurnoverReturn(d, chosen, fumble) {
+  g.stats[g.off].turnovers++;
+  // The former coverage unit becomes the return team at its current locations.
+  // Keep slot numbers stable within each unit as the roles switch.
+  g.actors = [...defenders(), ...offPlayers()];
+  Object.assign(g, {
+    off: d.i,
+    chosen,
+    carrier: d,
+    qb: null,
+    runner: d,
+    returning: true,
+    pickReturn: !fumble,
+    fumbleReturn: fumble,
+    returnAt: g.live,
+    spot: d.x,
+    snapX: d.x,
+    touchback: yard(d.x, d.i) <= 0,
+    exchange: 0,
+    open: true,
+    broken: false,
+    pass: false,
+    completed: false,
+    blitz: false,
+    pending: false,
+    release: 0,
+    flight: null,
+    grab: null,
+    transfer: null,
+    send: null,
+  });
+  for (const a of g.actors) {
+    a.def = a.i !== g.off;
+    a.max = sprintCap(a.p, a.def);
+    a.start = a.p.rs;
+    a.partner = a.choice = a.focus = a.assignment = a.task = a.airRead = null;
+    a.lock = a.arm = a.wind = a.dive = a.decision = a.jump = a.reach = 0;
+    a.blockJump = a.cut = false;
+    a.seek = a.mask = 0xffe0;
+    a.touching = [];
+    a.near = [];
+    a.contacts = [];
+    a.hx = a.x;
+    a.hy = a.y;
+  }
+  d.fall = d.tumble = 0;
+  d.f = dir(g.off);
+  if (fumble && playing(1 - g.off)) switchCoverage(true);
+}
+function catchRoll(a, d, inReach = true) {
+  const value =
+    ft.qbControl[g.qb.p.w] +
+    (inReach ? ft.hands[a.p.w] : 0) -
+    (d ? ft.intercept[d.p.v] : 0);
+  return (((d ? randomRoll() : g.random[2]) | 128) * Math.max(0, value)) >> 8;
+}
+function receive(jumping = false) {
+  let f = g.flight,
+    a = f.a,
+    x = jumping ? f.x : f.toX,
+    y = jumping ? f.y : f.toY;
+  const close = (r, limit) =>
+    Math.abs(r.x - x) < limit && Math.abs(r.y - y) < limit;
+  const near = (f.group || []).filter(
+    (d) => d.def && !d.fall && !d.lock && !d.dive && close(d, d.reach ? 6 : 7),
+  );
+  const reached = jumping || close(a, a.reach ? 6 : 10);
+  g.flight = null;
+  clearPassReads();
+  if (y < 0 || y > 160 || x < -80 || x > 880) return missedPass(f);
+  if (!reached) {
+    for (const d of near)
+      if (catchRoll(a, d, false) < 14) return interception(d);
+    return missedPass(f);
+  }
+  if (!near.length && catchRoll(a) < 79) return missedPass(f);
+  for (const d of near) {
+    const r = catchRoll(a, d);
+    if (r < 51) return interception(d);
+    if (r < 80) return missedPass(f);
+  }
+  completePass(a);
+}
+function completePass(a) {
+  a.touching = [];
+  g.carrier = a;
+  g.pass = false;
+  g.completed = true;
+  g.stats[g.off].completions++;
+  tone("catch");
+  if (yard(a.x, g.off) >= 100) return endOfPlay(a.x, "");
+}
+function updateContacts(off, def) {
+  for (let a of g.actors) {
+    a.dx = a.dy = 0;
+    if (a.fall) {
+      a.fall--;
+      if (a.tumble > 0) {
+        let [vx, vy] = unit(a.recoil);
+        a.x += (vx * a.tumble) / 12288;
+        a.y = clamp(a.y + (vy * a.tumble) / 12288, 1, 159);
+        a.tumble--;
+      }
+    }
+  }
+  for (const o of off) if (o.partner) stepBlock(o);
+  if (g.grab) {
+    let m = g.grab;
+    if (++m.t >= 65) {
+      const win = playing(g.off)
+        ? m.manual
+          ? m.power > m.defTaps
+          : m.power >= 2
+        : m.manual
+          ? m.defTaps < 2
+          : false;
+      if (win) {
+        knock(m.a, g.carrier, 65);
+        g.grab = null;
+        tone("catch");
+      } else tackle();
+    }
+  }
+}
+function followBall(x) {
+  // Scroll only when the ball leaves the allowed area on screen.
+  const left = g.off ? (g.returning ? 128 : 64) : 16;
+  const right = g.off ? 240 : g.returning ? 128 : 192;
+  const goal = clamp(g.cam, x - right, x - left);
+  // Ease into the return window when possession changes downfield.
+  g.cam = clamp(g.cam + clamp(goal - g.cam, -5, 5), -136, 680);
+}
+function live() {
+  g.live++;
+  g.time = Math.max(0, g.time - 3);
+  if (g.loose) return advanceFumble();
+  let off = offPlayers(),
+    def = defenders(),
+    s = dir(g.off);
+  updateContacts(off, def);
+  if (mode !== "live" || g.loose) return;
+  if (g.transfer && ++g.transfer.n >= g.transfer.t) possession(g.transfer.b);
+  if (kickReturn()) planReturn(off, def);
+  for (let a of off)
+    if (!a.fall && !a.lock && (!g.scramble || a === g.carrier)) offense(a);
+  if (g.scramble) screenScramble(off, def, false);
+  if (g.runPlan) moveRunBlockers(off, def);
+  if (passPocket()) setPocket(off, def);
+  if (
+    g.pass &&
+    !g.flight &&
+    g.open &&
+    g.carrier === g.qb &&
+    s * (g.qb.x - g.snapX) > 0
+  ) {
+    g.pass = false;
+    g.broken = true;
+    g.completed = true;
+    g.release = 0;
+    g.pending = false;
+    g.scramble = true;
+    screenScramble(off, def, true);
+  }
+  for (let a of def) if (!a.fall && !a.lock && g.grab?.a !== a) defense(a, a.k);
+  let c = g.carrier,
+    x = c.x;
+  if ((g.pickReturn || g.fumbleReturn) && yard(x, g.off) > 0)
+    g.touchback = false;
+  if (!g.flight && !g.transfer && yard(x, g.off) >= 100)
+    return endOfPlay(x, "");
+  contacts(off, def);
+  if (mode !== "live" || g.loose) return;
+  if (g.carryMove?.n >= 15) {
+    if (g.carryMove.kind === "dive") {
+      tone("ground");
+      return endOfPlay(x, "");
+    }
+    g.carryMove = null;
+  }
+  if (g.release) {
+    if (g.release === 5) aimPass();
+    if (!--g.release) releasePass();
+  }
+  if (mode !== "live") return;
+  if (g.flight) {
+    let f = g.flight;
+    advancePass();
+    x = f.x;
+  } else if (c.y < 0 || c.y > 160 || yard(x, g.off) < -9 || g.live > 1600)
+    endOfPlay(x, "OUT OF BOUNDS");
+  followBall(g.flight ? x : g.carrier.x);
+}
+
+function endOfPlay(x, label) {
+  let i = g.off,
+    y = yard(x, i),
+    gain = Math.round(((x - g.spot) * dir(i)) / 8);
+  if (!g.returning) {
+    const yards = Math.min(gain, 100 - yard(g.snapX, i));
+    g.stats[i].yards += yards;
+    if (!g.thrown && !g.pass) g.stats[i].rushing += yards;
+    g.stats[i].longest = Math.max(g.stats[i].longest, yards);
+  }
+  if (y >= 100) {
+    g.score[i] += 6;
+    return dead("TOUCHDOWN!", () => kick(i, "pat"));
+  }
+  if (y <= 0) {
+    if ((g.pickReturn || g.fumbleReturn) && g.touchback)
+      return dead("TOUCHBACK", () => drive(i, coord(20, i)));
+    g.score[1 - i] += 2;
+    return dead("SAFETY!", () => kick(i, "kickoff"));
+  }
+  const hash = /^(INCOMPLETE|PASS BLOCKED!|PASS TIPPED!)$/.test(label)
+    ? g.hash
+    : clamp(Math.floor(g.carrier.y), 72, 88);
+  if (g.returning)
+    return dead("RETURN  " + gain + " YDS", () => drive(i, x, hash));
+  if (!label || label === "SACK!") g.time = Math.max(0, g.time - 60 * 5);
+  let spot = clamp(Math.round(x / 8) * 8, 8, 792);
+  if ((spot - g.line) * dir(i) >= 0) {
+    g.stats[i].downs++;
+    return dead("FIRST DOWN!  +" + gain, () => drive(i, spot, hash), {
+      gain,
+      goal: yard(spot, i) >= 90,
+    });
+  }
+  if (g.down === 4)
+    return dead("TURNOVER ON DOWNS", () => drive(1 - i, spot, hash));
+  g.hash = hash;
+  g.spot = spot;
+  g.down++;
+  dead(label || (gain > 0 ? "+" : "") + gain + " YARDS", call);
+}
+function dead(msg, next, firstDown = null) {
+  g.firstDown = firstDown;
+  g.msg = msg;
+  g.next = next;
+  phase("dead");
+  if (msg === "TOUCHDOWN!") {
+    tone(g.completed && g.thrown && !g.pickReturn ? "passCrowd" : "runCrowd");
+    tone("touchdown");
+  } else if (!g.carrier && goalKick() && g.good) tone("goodCrowd");
+  else {
+    tone("whistle");
+  }
+  if (g.carrier && !g.passBounce) g.carrier.fall = 20;
+  if (
+    firstDown?.gain >= 25 ||
+    (msg.startsWith("RETURN") &&
+      g.carrier &&
+      (g.carrier.x - g.snapX) * dir(g.off) >= 200)
+  )
+    tone(g.completed ? "passCrowd" : "runCrowd");
+}
+function halftimeLine() {
+  const lines = [];
+  const [a, b] = g.score;
+  for (let i = 0; i < 2; i++) {
+    const team = club(i).abbr,
+      s = g.stats[i],
+      yards = Math.round(s.rushing);
+    if (s.turnovers >= 2)
+      lines.push([
+        team + " HAS GIVEN IT AWAY",
+        s.turnovers + " TIMES!",
+        "THE OTHER TEAM",
+        "SAYS THANKS.",
+      ]);
+    if (yards >= 50)
+      lines.push([
+        team + " HAS " + yards,
+        "RUSHING YARDS!",
+        "HAVE THEY TRIED",
+        "USING LINEBACKERS?",
+      ]);
+    if (s.completions >= 3 && s.completions * 4 >= s.passes * 3)
+      lines.push([
+        team + " HAS COMPLETED",
+        s.completions + " OF " + s.passes + " PASSES!",
+        "SOMEBODY COVER",
+        "SOMEBODY!",
+      ]);
+    if (s.longest >= 30)
+      lines.push([
+        team + " BROKE OFF A",
+        Math.round(s.longest) + "-YARD PLAY!",
+        "I GOT TIRED",
+        "JUST WATCHING.",
+      ]);
+  }
+  if (a + b === 0)
+    return [
+      "ZERO TO ZERO",
+      "AT THE HALF.",
+      "HAS ANYONE TRIED",
+      "THE END ZONE?",
+    ];
+  if (Math.abs(a - b) >= 21)
+    lines.push([
+      club(+(b > a)).abbr + " LEADS BY",
+      Math.abs(a - b) + " POINTS!",
+      "IS IT TOO EARLY",
+      "TO START THE BUS?",
+    ]);
+  if (lines.length) return lines[pick(lines.length)];
+  if (a === b)
+    return [
+      "ALL TIED UP AT",
+      a + " APIECE!",
+      "GOOD THING WE KEPT",
+      "THE SECOND HALF.",
+    ];
+  const lead = Math.abs(a - b);
+  return [
+    club(+(b > a)).abbr + " LEADS BY",
+    lead + (lead === 1 ? " POINT!" : " POINTS!"),
+    ...(lead <= 8
+      ? ["BLINK AND YOU MIGHT", "MISS THE LEAD CHANGE."]
+      : ["TIME TO DUST OFF", "THE TRICK PLAYS."]),
+  ];
+}
+function proceed() {
+  let next = g.next;
+  if (g.time <= 0 && g.msg !== "TOUCHDOWN!") {
+    if (g.q === 4 || g.q === 5) {
+      if (g.score[0] !== g.score[1] || g.q === 5) {
+        if (g.score[0] !== g.score[1])
+          g.series[Number(g.score[1] > g.score[0])]++;
+        phase("final");
+        tone("start");
+        return;
+      }
+    }
+    g.points.forEach((scores, i) => {
+      scores[g.q - 1] =
+        g.score[i] - scores.slice(0, g.q - 1).reduce((a, b) => a + b, 0);
+    });
+    g.q++;
+    g.time = g.period;
+    if (g.q === 3 || g.q === 5) next = () => kick(0, "kickoff");
+    g.next = next;
+    phase("break");
+    if (g.q === 3) {
+      held.clear();
+      g.halfShow = { confetti: !!pick(2), line: halftimeLine() };
+      tone("flyover");
+    }
+    return;
+  }
+  next();
+}
+function step() {
+  ticks++;
+  if (overlay || !g || mode === "menu" || mode === "list") return;
+  g.frame++;
+  advanceRandom();
+  g.age++;
+  switch (mode) {
+    case "call":
+      keys.forEach((pad, i) => {
+        if (g.callWait[i])
+          g.callWait[i] = pad.some((k) => held.has(k))
+            ? releaseTicks
+            : g.callWait[i] - 1;
+      });
+      break;
+    case "kick":
+      g.meter = 1 - Math.abs(1 - (g.age % 100) / 50);
+      if (!playing(g.kicker) && g.age > 68) launch();
+      break;
+    case "airKick":
+      if (goalKick()) {
+        if (g.age === goalContact) tone("kick");
+        if (g.age >= postStart + postFrames) land();
+      } else advanceKick();
+      break;
+    case "ready":
+      beforeSnap();
+      if (!playing(g.off) && g.age >= g.snapAt) snap();
+      break;
+    case "live":
+      live();
+      break;
+    case "dead":
+      if (g.passBounce?.[g.age]?.touch === 1) tone("ground");
+      if (g.passBounce?.[g.age]?.touch === 2) tone("bounce");
+      if (g.age > 103) proceed();
+      break;
+    case "break":
+      if (g.q === 3 && g.age === 252)
+        tone(g.halfShow.confetti ? "goodCrowd" : "popcorn");
+      if (g.age >= (g.q === 3 ? 600 : 221)) g.next();
+      break;
+  }
+  observePlay?.(false);
+}

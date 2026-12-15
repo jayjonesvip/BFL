@@ -1,0 +1,317 @@
+// A single source at a time, with independent cursors for the game and sound test.
+function createMusicPlayer() {
+  const score = bflScore,
+    songs = score.songs,
+    panel = $("#music-panel");
+  const select = $("#track"),
+    level = $("#music-level"),
+    fieldMode = $("#field-mode");
+  const preview = $("#listen"),
+    enable = $("#music-enabled"),
+    readout = $("#music-state");
+  const cache = new Map();
+  let gameCue = { id: null, offset: 0 },
+    testCue = { id: 59, offset: 0 },
+    testing = false;
+  let active = null,
+    previousMode = "",
+    oldGame,
+    previousPeriod = -1;
+  const groups = [
+    ["Stadium", [59, 32, 44, 45, 47]],
+    ["On the field", [66, 67, 64, 65, 62, 63, 60, 61]],
+    ["Game events", [33, 53, 38, 39, 36, 40, 41, 54, 55, 34, 35, 37]],
+  ];
+  for (const [title, list] of groups) {
+    const group = document.createElement("optgroup");
+    group.label = title;
+    for (const id of list) group.append(new Option(songs[id].name, String(id)));
+    select.append(group);
+  }
+  const saved = (key, def) => {
+    try {
+      return localStorage.getItem("bfl.audio." + key) ?? def;
+    } catch {
+      return def;
+    }
+  };
+  const save = (key, value) => {
+    try {
+      localStorage.setItem("bfl.audio." + key, value);
+    } catch {}
+  };
+  level.value = saved("level", "42");
+  const fxLevel = $("#effects-level"),
+    buffers = new Map(),
+    channels = new Map();
+  fxLevel.value = saved("effects", "62");
+  fxLevel.oninput = () => {
+    save("effects", fxLevel.value);
+    updatePanel();
+  };
+  function stopEffect(channel) {
+    const item = channels.get(channel);
+    if (!item) return;
+    channels.delete(channel);
+    const now = ac.currentTime;
+    item.gain.gain.setTargetAtTime(0, now, 0.003);
+    item.src.stop(now + 0.016);
+  }
+  function effect(name) {
+    const fx = score.effects[name];
+    if (!fx || !Number(fxLevel.value) || panel.open) return;
+    const voice = !!fx.bits,
+      crowd = name.endsWith("Crowd");
+    const channel = voice
+      ? "voice"
+      : crowd && name !== "monsterCrowd"
+        ? "crowd"
+        : name;
+    if (
+      name !== "interception" &&
+      channels.get(channel)?.name === name &&
+      ac.currentTime - channels.get(channel).time < 0.06
+    )
+      return;
+    stopEffect(channel);
+    if (!buffers.has(name)) {
+      const pcm = renderEffect(score, name);
+      const buffer = ac.createBuffer(1, pcm.length, musicRate);
+      buffer.copyToChannel(pcm, 0);
+      buffers.set(name, buffer);
+    }
+    const src = ac.createBufferSource(),
+      gain = ac.createGain();
+    src.buffer = buffers.get(name);
+    const time = ac.currentTime;
+    const scale =
+      {
+        touchdown: 0.78,
+        hit: 0.58,
+        whistle: 0.49,
+        tip: 0.65,
+        ground: 0.52,
+        select: 0.72,
+      }[name] ?? (voice ? 1.35 : crowd ? 0.65 : 1);
+    const volume = (scale * fxLevel.value) / 100;
+    gain.gain.setValueAtTime(volume, time);
+    if (crowd) gain.gain.setTargetAtTime(0, time + 1.05, 0.38);
+    src.connect(gain).connect(ac.destination);
+    channels.set(channel, { src, gain, time, name });
+    src.onended = () => {
+      if (channels.get(channel)?.src === src) channels.delete(channel);
+    };
+    src.start(time);
+  }
+  enable.checked = saved("enabled", "true") === "true";
+  const field = saved("field", "66");
+  if (["60", "62", "64", "66"].includes(field)) fieldMode.value = field;
+  const fieldTrack = () => Number(fieldMode.value) + g.off;
+  function prepare(id) {
+    if (cache.has(id)) return cache.get(id);
+    const { pcm, loop } = renderSong(score, id);
+    const buffer = ac.createBuffer(1, pcm.length, musicRate);
+    buffer.copyToChannel(pcm, 0);
+    const record = { buffer, loop: loop < 0 ? -1 : loop / musicRate };
+    cache.set(id, record);
+    if (cache.size > 8) cache.delete([...cache.keys()].find((k) => k !== 36));
+    return record;
+  }
+  function stop() {
+    if (!active) return;
+    const { src, gain, start, cue, record } = active,
+      now = ac.currentTime;
+    let offset = now - start;
+    if (record.loop >= 0 && offset >= record.buffer.duration) {
+      offset =
+        record.loop +
+        ((offset - record.loop) % (record.buffer.duration - record.loop));
+    }
+    cue.offset = Math.max(0, offset);
+    src.onended = null;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(0, now, 0.005);
+    src.stop(now + 0.028);
+    active = null;
+  }
+  function play(cue) {
+    if (active?.cue === cue) return;
+    stop();
+    if (!cue?.id || cue.finished || !ac) return;
+    const record = prepare(cue.id),
+      src = ac.createBufferSource(),
+      gain = ac.createGain();
+    src.buffer = record.buffer;
+    if (record.loop >= 0) {
+      src.loop = true;
+      src.loopStart = record.loop;
+      src.loopEnd = record.buffer.duration;
+    }
+    const now = ac.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(level.value / 100, now + 0.012);
+    src.connect(gain).connect(ac.destination);
+    active = { cue, src, gain, record, start: now - cue.offset };
+    src.onended = () => {
+      if (active?.src !== src) return;
+      active = null;
+      cue.finished = true;
+      cue.offset = 0;
+      if (cue === testCue) {
+        testing = false;
+        updatePanel();
+      }
+    };
+    src.start(now, cue.offset);
+  }
+  function setCue(id) {
+    gameCue = { id, offset: 0 };
+  }
+  function followGame() {
+    const changed = g !== oldGame || mode !== previousMode;
+    const turnover =
+      mode === "live" &&
+      (g.loose
+        ? gameCue.id !== 55
+        : g.pickReturn || g.fumbleReturn
+          ? gameCue.id !== 36
+          : gameCue.id === 55);
+    if (!changed && !turnover && !(mode === "break" && g.q !== previousPeriod))
+      return;
+    if (!g) {
+      if (oldGame || !previousMode) setCue(59);
+    } else if (mode === "kick") {
+      if (g.kind === "kickoff") setCue(32);
+      else if (g.kind !== "pat") setCue(null);
+    } else if (mode === "airKick" && g.kind !== "kickoff") setCue(fieldTrack());
+    else if (mode === "live") {
+      if (g.loose) setCue(55);
+      else if (g.pickReturn || g.fumbleReturn) setCue(36);
+      else setCue(fieldTrack());
+    } else if (mode === "dead") {
+      const m = g.msg;
+      if (m === "TOUCHDOWN!")
+        setCue(g.completed && g.thrown && !g.pickReturn ? 53 : 33);
+      else if (m.startsWith("FIRST DOWN")) setCue(38 + g.off);
+      else if (m.startsWith("SACK")) setCue(54);
+      else if (m.startsWith("FUMBLE")) setCue(55);
+      else if (m === "SAFETY!") setCue(34);
+      else if (m === "TOUCHBACK") setCue(35);
+      else if (m === "TURNOVER ON DOWNS") setCue(37);
+      else if (!g.carrier && goalKick()) setCue(g.good ? 40 : 41);
+      else setCue(null);
+    } else if (mode === "break") setCue(g.q === 3 ? 45 : 44);
+    else if (mode === "final") setCue(47);
+    else if (mode === "ready" && gameCue.id === 32) setCue(null);
+    previousMode = mode;
+    oldGame = g;
+
+    previousPeriod = g?.q;
+  }
+  function sync() {
+    if (!sound || overlay || document.hidden || panel.open || (!g && oldGame))
+      for (const key of channels.keys()) stopEffect(key);
+    if (previousMode === "break" && previousPeriod === 3 && mode !== "break") {
+      for (const key of ["flyover", "popcorn", "crowd"]) stopEffect(key);
+    }
+    followGame();
+    if (!sound || !ac || document.hidden || Number(level.value) === 0) {
+      stop();
+      return;
+    }
+    // Keep return audio ready before a pass goes up.
+    if (enable.checked && mode === "call" && !cache.has(36)) prepare(36);
+    if (panel.open) play(testing ? testCue : null);
+    else play(!overlay && enable.checked ? gameCue : null);
+  }
+  function updatePanel() {
+    $("#effects-label").textContent = fxLevel.value + "%";
+    $("#level-label").textContent = level.value + "%";
+    preview.textContent = testing ? "Pause" : "Play";
+    const song = songs[Number(select.value)];
+    const seconds = Math.round(song.frames / musicHz);
+    const time =
+      Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    readout.textContent = !sound
+      ? "Sound is off. Turn it on below."
+      : Number(level.value) === 0
+        ? "Volume is at zero"
+        : (testing ? "Playing" : "Selected") +
+          "  ·  " +
+          time +
+          (song.loop >= 0 ? "  ·  Loops" : "");
+    $("#unmute").hidden = sound;
+  }
+  function startTest(restart) {
+    if (!sound) {
+      updatePanel();
+      return;
+    }
+    unlock();
+    if (restart || testCue.finished)
+      testCue = { id: Number(select.value), offset: 0 };
+    testing = !testing;
+    sync();
+    updatePanel();
+  }
+  $("#music").onclick = () => {
+    held.clear();
+    unlock();
+    testing = false;
+    testCue = { id: gameCue.id || 59, offset: 0 };
+    select.value = String(testCue.id);
+    panel.showModal();
+    sync();
+    updatePanel();
+  };
+  preview.onclick = () => startTest(false);
+  select.onchange = () => {
+    testing = false;
+    testCue = { id: Number(select.value), offset: 0 };
+    startTest(true);
+  };
+  for (const [id, step] of [
+    ["#track-prev", -1],
+    ["#track-next", 1],
+  ]) {
+    $(id).onclick = () => {
+      select.selectedIndex =
+        (select.selectedIndex + step + select.length) % select.length;
+      select.onchange();
+    };
+  }
+  level.oninput = () => {
+    save("level", level.value);
+    unlock();
+    if (active)
+      active.gain.gain.setTargetAtTime(level.value / 100, ac.currentTime, 0.01);
+    sync();
+    updatePanel();
+  };
+  fieldMode.onchange = () => {
+    save("field", fieldMode.value);
+    if (gameCue.id >= 60 && gameCue.id <= 67 && g) setCue(fieldTrack());
+  };
+  enable.onchange = () => {
+    save("enabled", String(enable.checked));
+    sync();
+  };
+  $("#unmute").onclick = () => {
+    $("#audio").click();
+    updatePanel();
+  };
+  function closePanel() {
+    panel.close();
+    testing = false;
+    held.clear();
+    sync();
+    canvas.focus();
+  }
+  $("#music-close").onclick = closePanel;
+  panel.oncancel = (e) => {
+    e.preventDefault();
+    closePanel();
+  };
+  document.addEventListener("visibilitychange", sync);
+  return { sync, effect, open: () => panel.open };
+}

@@ -1,0 +1,13 @@
+{
+  "name": "browser-football-league",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "npm run build && node verify.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "pngjs": "7.0.0"
+  }
+}

@@ -1,0 +1,97 @@
+const { chromium } = require("playwright-core"),
+  assert = require("node:assert/strict");
+(async () => {
+  let browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await browser.newPage(),
+      ev = (s) => p.evaluate(s),
+      errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
+    await p.goto(
+      require("url").pathToFileURL(
+        require("path").resolve("BFL - Browser Football League.html"),
+      ).href,
+    );
+    await ev("document.fonts.ready");
+    const setup = "newGame();drive(1,400);g.calls=[3,6];lineup();render()";
+    await ev(setup);
+    await ev("for(let j=0;j<89;j++)step()");
+    assert.equal(await ev("mode"), "ready");
+    await p.keyboard.press("x");
+    await ev("for(let j=0;j<89;j++)step()");
+    assert.equal(await ev("mode"), "ready");
+    await p.keyboard.press("z");
+    await ev("for(let j=0;j<89;j++)step()");
+    assert.equal(await ev("mode"), "ready");
+    await ev("step()");
+    assert.equal(await ev("mode"), "live");
+    await ev(setup);
+    await ev("for(let j=0;j<88;j++)step();render()");
+    const pos = await ev(
+      "(()=>{let a=defenders()[9];return [(a.x-fieldCam()+fieldPad())/viewWidth(),(a.y+39)/224]})()",
+    );
+    let box = await p.locator("canvas").boundingBox();
+    await p.mouse.click(
+      box.x + box.width * pos[0],
+      box.y + box.height * pos[1],
+    );
+    assert.deepEqual(await ev("[g.chosen,g.snapAt]"), [9, 178]);
+    const result = await p.evaluate(() => {
+      let contacts = 0;
+      for (const side of [0, 1])
+        for (let k = 4; k < 8; k++) {
+          newGame();
+          drive(side, 400);
+          g.calls = side ? [2, k] : [k, 2];
+          lineup();
+          snap();
+          const q = g.qb,
+            s = dir(side);
+          g.open = true;
+          g.live = 80;
+          g.exchange = 0;
+          g.carrier = q;
+          g.transfer = null;
+          q.x = g.snapX - 5 * s;
+          q.y = 80;
+          for (let a of defenders()) {
+            a.x = g.snapX + s * 98;
+            a.y = 8 + a.k * 13;
+          }
+          held.add(side ? "ArrowLeft" : "ArrowRight");
+          step();
+          if (g.scramble) throw Error("early transition");
+          q.x = g.snapX + 3 * s;
+          step();
+          if (!g.scramble || g.pass) throw Error("scramble not detected");
+          const o = offPlayers()[3],
+            d = defenders()[8];
+          o.x = g.snapX + 25 * s;
+          o.y = 63;
+          d.x = g.snapX + 31 * s;
+          d.y = 63;
+          step();
+          if (!o.partner || o.partner !== d)
+            throw Error("receiver failed to block " + side + " " + k);
+          contacts++;
+          const marks = offPlayers()
+            .filter((a) => !a.lock)
+            .map((a) => a.focus)
+            .filter(Boolean);
+          if (new Set(marks).size !== marks.length)
+            throw Error("duplicate target");
+          kick(side, "kickoff");
+          if (g.scramble) throw Error("stale scramble");
+        }
+      return contacts;
+    });
+    assert.equal(result, 8);
+    assert.deepEqual(errors, []);
+    console.log(
+      "CPU timer, keyboard and click selection, pocket transition and receiver blocks on both sides passed",
+    );
+  } finally {
+    await browser.close();
+  }
+})();
