@@ -95,6 +95,8 @@ function createReplay() {
       rival: g.rival,
       carryMove: g.carryMove && { ...g.carryMove },
       truckReady: g.truckReady,
+      hitReady: g.hitReady,
+      hitStick: g.hitStick && { player: ref(g.hitStick.player) },
       truckHit: g.truckHit,
       open: g.open,
       loose: g.loose && { ...g.loose },
@@ -165,7 +167,8 @@ function createReplay() {
     if (first) mark(mode === "live" || goalKick() ? "Snap" : "Kick");
     if (state.carryMove && !prev?.carryMove)
       mark(state.carryMove.kind === "dive" ? "Dive" : "Truck");
-    if (state.truckHit && state.truckHit !== prev?.truckHit) mark("Truck hit");
+    if (state.hitStick && !prev?.hitStick) mark("Hit stick");
+    if (state.truckHit && state.truckHit !== prev?.truckHit) mark(state.hitStick ? "Block broken" : "Truck hit");
     if (state.flight && !prev?.flight) mark("Throw");
     if (state.flight?.tip && !prev?.flight?.tip) mark("Tip");
     if (pickReturn && !prev?.pickReturn) mark("Pick");

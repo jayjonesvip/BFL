@@ -84,14 +84,16 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Offense | On passing plays, **Z** cycles eligible receivers before or after the snap. The pink brackets mark your target. Before the snap, your target’s route appears in pink and the other eligible receivers’ routes appear in faded blue. Press **X** to snap and **X** again to throw to that receiver. Cross the line of scrimmage to run behind downfield blocks. |
 | Running plays | Before the snap, the orange arrow shows the intended runner’s path. On reverses, faded blue shows the first back’s path to the exchange. Press **X** to snap. |
 | Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
-| Defense | Choose a coverage with **1–8** or click a diagram. **X** cycles defenders, **C** selects the nearest available defender. You can also click a free defender. **Z** dives during the play. |
+| Defense | Choose a coverage, then cycle defenders with **X** or **Z** before the snap. Your choice locks at the snap. **X** dives and **Z** delivers a hit stick. Tap **X** to shed a block or finish a tackle. |
 | Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |
-| Special teams | Use **X** for power on punts or aim for the center on field goals and extra points. |
+| Special teams | Use **X** for power on punts or aim for the center on field goals and extra points. While covering a kickoff or punt, **X** cycles defenders and **Z** selects the one nearest the landing spot. Your choice locks when the return starts. |
 | Game | **Esc** pauses, **H** opens help and **R** opens replay after a play. |
 
 On offense, the fourth-down prompt highlights **Punt** on your side of midfield, **Field Goal** for attempts within your kicker’s range, and **Go for It** everywhere else, including midfield.
 
 **Last-second kicks.** With under 10 seconds left and the ball in your kicker’s range, you can kick on any down. **Before the Half** appears in the second quarter at any score. **For the Win** appears in the fourth quarter when you trail by 1–3 points. Down three, a field goal ties it and a touchdown puts you ahead. Field Goal is highlighted. Choose **Go for It** or press Esc to call a play, then use **Kick Options** to bring the prompt back.
+
+Aim the hit stick with the arrows or D-pad, or release the direction to charge toward the runner’s current position. You can knock through one blocker. A miss leaves your defender down briefly.
 
 Release the controls after the whistle so your next input counts as a fresh play call. When you defend, the CPU waits 1.5 seconds after lineup or a pre-snap switch. On tipped passes and live fumbles, players chase the ball automatically. Take over with the arrows after a recovery.
 

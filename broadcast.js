@@ -446,17 +446,18 @@ function modal() {
     const rows = [
       ["MOVE", touch ? "D-PAD" : "ARROW KEYS"],
       ["SNAP / THROW / KICK / TRUCK", "X"],
-      ["CYCLE RECEIVER / DIVE", "Z"],
-      ["SWITCH DEFENDER", "X"],
-      touch ? ["SELECT DEFENDER", "TAP PLAYER"] : ["NEAREST DEFENDER", "C"],
-      ["BREAK FREE / TACKLE", "TAP X"],
+      ["CYCLE RECEIVER / RUNNER DIVE", "Z"],
+      ["SWITCH BEFORE SNAP", "X OR Z"],
+      ["KICK IN AIR   CYCLE / NEAREST", "X / Z"],
+      ["DEFENSE   DIVE / HIT STICK", "X / Z"],
+      ["BREAK FREE / SHED / TACKLE", "TAP X"],
       touch
         ? ["PLAY OR COVERAGE", "TAP CARD"]
         : ["TOP / BOTTOM ROW", "DIR + X / Z"],
     ];
     rows.forEach(([label, key], j) => {
-      const v = y - 65 + j * 16;
-      rect(x - 129, v - 7, 258, 15, j % 2 ? "#102840" : "#142f45");
+      const v = y - 65 + j * 14;
+      rect(x - 129, v - 6, 258, 13, j % 2 ? "#102840" : "#142f45");
       lettering(label, x - 120, v, 6.7, white, "left", 151);
       lettering(key, x + 85, v, 7, yellow, "center", 78);
     });

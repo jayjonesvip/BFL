@@ -194,6 +194,7 @@ function poseIndex(a, stance, moving, frame) {
     if (a.stance === 3 && g.age < puntContact + 4)
       return g.age < 5 ? 43 : 36 + ((g.age >> 2) % 6);
   }
+  if (g.hitStick?.player === a) return 36 + frame;
   if (a === g.carrier && g.carryMove)
     return g.carryMove.kind === "dive" ? 46 : 36 + frame;
   if (a.fall) return 47;
@@ -255,8 +256,8 @@ function drawAthlete(a, x, y, stance, moving, frame) {
   rect(-4, 0, 9, 4, "#03243150");
   rect(-5, 1, 11, 1.5, "#042c3380");
   rect(-3, 2, 7, 1, "#06262570");
-  if (a === g.carrier && g.carryMove) {
-    if (g.carryMove.kind === "dive")
+  if (g.hitStick?.player === a || (a === g.carrier && g.carryMove)) {
+    if (g.carryMove?.kind === "dive")
       ctx.translate(0, -4 * Math.sin((Math.PI * g.carryMove.n) / 15));
     else {
       ctx.translate(0, 1);

@@ -321,16 +321,21 @@ function defendingPlay() {
     playing(1 - g.off)
   );
 }
+function defenseActions(d) {
+  if (mode === "airKick") return ["SWITCH", "NEAREST"];
+  if (g.grab) return [g.grab.a === d ? "TACKLE" : "", ""];
+  if (d.lock) return ["SHED", ""];
+  if (g.flight || g.loose || g.hitStick || !canCover(d)) return ["", ""];
+  return ["DIVE", canHitStick(d) ? "HIT STICK" : ""];
+}
 function coverageBar(d) {
   const pad = fieldPad();
-  const key = "X";
-  const action = g.grab
-    ? g.grab.a === d
-      ? "TAP " + key
-      : ""
-    : d.lock
-      ? "TAP " + key
-      : key + " SWITCH";
+  const [x, z] = defenseActions(d);
+  const action = x === "TACKLE" || x === "SHED"
+    ? "TAP X " + x
+    : x
+      ? "X " + x + (z ? "   Z " + z : "")
+      : g.hitStick ? "HIT STICK" : "";
   const name = last(d.p);
   rect(-pad, 212, 36, 12, "#143546");
   rect(-pad, 212, 1, 12, sky);
@@ -342,6 +347,7 @@ function defenderClicks(cam) {
   for (const player of defenders()) {
     if (!canCover(player)) continue;
     hit(player.x - cam - 7, 47 + player.y - 16, 15, 19, () => {
+      if (mode !== "ready" && mode !== "airKick") return;
       g.chosen = player.k;
       if (mode === "ready") g.snapAt = g.age + 90;
       g.coverageCycle = [];
@@ -474,13 +480,13 @@ function onField() {
     if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, sky);
     if (stance && playing(1 - g.off))
       lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
-    const switching = coveringKick() || defendingPlay();
-    if (switching || (stance && playing(1 - g.off))) defenderClicks(cam);
+    const defending = coveringKick() || defendingPlay();
+    if (stance && playing(1 - g.off)) defenderClicks(cam);
     if (f?.tip) {
       rect(-pad, 209, viewWidth(), 15, black);
       rect(90, 209, 76, 15, yellow);
       lettering("LIVE TIP!", 128, 216, 8, black, "center");
-      if (switching) coverageBar(d);
+      if (defending) coverageBar(d);
       else lettering("RUN AFTER CATCH", 4 - pad, 216, 6.5, white);
       return;
     }
@@ -492,7 +498,7 @@ function onField() {
       rect(-pad, 209, 44, 15, "#163244");
       rect(-pad, 209, 1, 15, targetColor);
       txt("TO " + last(target.p), 4 - pad, 213, targetColor);
-      if (switching) {
+      if (defending) {
         const name = last(d.p);
         txt(name.slice(0, pad < 30 ? 9 : 13), 131 + pad, 213, sky, "right");
       }
@@ -511,7 +517,7 @@ function onField() {
       );
       return;
     }
-    if (switching) return coverageBar(d);
+    if (defending) return coverageBar(d);
     const previewRun = stance && playing(g.off) && !g.pass;
     if (previewRun) {
       routePointer(g.runner, cam, runInk);
@@ -524,11 +530,11 @@ function onField() {
     let hint = stance
       ? playing(g.off)
         ? key + " SNAP"
-        : key + " SWITCH"
+        : "X/Z SWITCH"
       : g.grab || (d?.lock && playing(d.i))
         ? "TAP " + key
         : !playing(g.off)
-          ? "Z" + " DIVE"
+          ? "X DIVE   Z HIT STICK"
           : g.carryMove
             ? g.carryMove.kind === "dive"
               ? "DIVE"
@@ -835,7 +841,7 @@ function render() {
                   : !g.open && !g.returning && !g.completed
                     ? "Hold arrows to run after the exchange"
                     : "Arrows to run  ·  X truck  ·  Z dive"
-          : "Arrows to pursue  ·  Z to dive",
+          : "Arrows to pursue",
       kick:
         game && playing(g.kicker)
           ? goalKick()
@@ -860,31 +866,17 @@ function render() {
         : "Enter for a new match",
     }[mode] || "H for controls   ·   Esc to pause";
   if (coveringKick() || defendingPlay()) {
-    const d = defenders()[g.chosen],
-      key = "X",
-      nearest = "C";
-    const defenseHint =
-      g.grab && g.grab.a !== d
-        ? "Tackle in progress"
-        : g.grab
-          ? "Tap " + key + " to tackle"
-          : d.lock
-            ? "Tap " +
-              key +
-              " to shed the block  ·  " +
-              nearest +
-              " for nearest defender"
-            : key +
-              " to switch  ·  " +
-              nearest +
-              (g.flight ? " nearest the catch" : " nearest defender") +
-              (mode === "live" && !g.flight ? "  ·  " + "Z" + " to dive" : "");
-    hint = defenseHint;
+    const [x, z] = defenseActions(defenders()[g.chosen]);
+    if (x === "SWITCH") hint = "X to cycle  ·  Z for nearest to the landing spot";
+    else if (x === "TACKLE") hint = "Tap X to tackle";
+    else if (x === "SHED") hint = "Tap X to shed the block";
+    else if (x === "DIVE") hint = "X to dive" + (z ? "  ·  Z for hit stick" : "");
+    else if (g.grab) hint = "Tackle in progress";
   }
   if (mode === "live" && g.flight?.tip)
     hint = playing(g.off)
       ? "Live tip · Hold arrows to run after the catch"
-      : "Live tip · C for nearest defender · Arrows to pursue";
+      : "Live tip · Arrows to pursue";
   if (mode === "live" && g.loose)
     hint = "Loose ball · Hold arrows to run if your team recovers";
   if (kickPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
@@ -1217,12 +1209,6 @@ function press(code) {
     }
   }
   if (mode === "live" && g.loose) return;
-  if (coveringKick() || defendingPlay()) {
-    if (code === "KeyC") {
-      if (switchCoverage(true)) tone("tap");
-      return;
-    }
-  }
   {
     const i = 0;
     let idx = keys[i].indexOf(code);
@@ -1241,8 +1227,8 @@ function press(code) {
         if (n >= 0) choose(i, (n % 4) + (B ? 4 : 0));
       }
     } else if (mode === "kick" && i === g.kicker && A) launch();
-    else if (mode === "airKick" && coveringKick() && i === g.kicker && A) {
-      if (switchCoverage()) tone("tap");
+    else if (mode === "airKick" && coveringKick() && i === g.kicker && (A || B)) {
+      if (switchCoverage(B)) tone("tap");
     } else if (mode === "ready") {
       if (i === g.off && A) snap();
       else if (i === g.off && B) cycleReceiver();
@@ -1258,13 +1244,12 @@ function press(code) {
         else if (A) throwBall();
         else if (B) cycleReceiver();
       } else {
-        let d = defenders()[g.chosen];
-        if (A && g.grab?.a === d) g.grab.defTaps++;
-        else if (A && d.lock) {
-          shed(d);
-        } else if (A && (coveringKick() || defendingPlay())) {
-          if (switchCoverage()) tone("tap");
-        } else if (B) dive(d);
+        const d = defenders()[g.chosen];
+        const [x, z] = defenseActions(d);
+        if (A && x === "TACKLE") g.grab.defTaps++;
+        else if (A && x === "SHED") shed(d);
+        else if (A && x === "DIVE") dive(d);
+        else if (B && z) startHitStick(d);
       }
     }
   }
@@ -1315,7 +1300,6 @@ window.addEventListener("keydown", (e) => {
   if (
     [
       ...keys.flat(),
-      "KeyC",
       "KeyS",
       "Space",
       "Enter",
@@ -1402,11 +1386,10 @@ function showActions() {
     if (g.off) z = "SWITCH";
     else if (g.pass) z = "TARGET";
   } else if (mode === "kick" && !g.kicker) x = "KICK";
-  else if (mode === "airKick" && coveringKick()) x = "SWITCH";
+  else if (mode === "airKick" && coveringKick()) [x, z] = defenseActions(defenders()[g.chosen]);
   else if (mode === "live" && !g.loose) {
     if (g.off) {
-      x = g.grab ? "TACKLE" : defenders()[g.chosen]?.lock ? "SHED" : "SWITCH";
-      z = "DIVE";
+      [x, z] = defenseActions(defenders()[g.chosen]);
     } else if (g.grab) x = "BREAK";
     else if (!g.pass) {
       x = "TRUCK";

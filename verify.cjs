@@ -26,6 +26,7 @@ for (const name of [
   "effects-test",
   "fumble-test",
   "runner-test",
+  "hit-stick-test",
   "presnap-test",
   "pocket-test",
   "return-test",

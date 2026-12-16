@@ -43,6 +43,8 @@ function phase(next) {
   if (g) {
     g.carryMove = null;
     g.truckReady = 0;
+    g.hitStick = null;
+    g.hitReady = 0;
     g.truckHit = null;
   }
   if (g && next !== "live" && next !== "dead") {
@@ -430,17 +432,15 @@ function canCover(d) {
     !d.reach
   );
 }
-// Cycle through free defenders on quick taps. A change of possession or
-// a new throw starts a fresh search, even if the last tap was very recent.
+// Allow selection during kick flight and automatic assignment on a turnover.
 function switchCoverage(nearest = false) {
   const target =
-    g.loose || g.kickBall || g.flight || g.transfer?.b || g.carrier;
+    g.kickBall || g.carrier;
   if (!target || g.grab) return false;
   const distance = (d) => {
     if (g.kickBall?.style === "ONSIDE")
       return Math.hypot(d.x - g.land, d.y - (80 + g.kickBall.wing * 38));
     if (g.kickBall) return Math.hypot(d.hx - g.land, d.hy - 80);
-    if (g.flight) return Math.hypot(d.x - target.toX, d.y - target.toY);
     return dist(d, target);
   };
   const available = defenders().filter(
@@ -1920,8 +1920,32 @@ function offense(a) {
   if (task === "block" || task === "protect") protect(a);
 }
 
+// Commit to one heading for a short burst. With no direction held, aim at
+// the runner's current spot so a cut can still make the defender miss.
+function canHitStick(d) {
+  return mode === "live" && d && playing(d.i) && d === defenders()[g.chosen] &&
+    canCover(d) && g.carrier && !g.grab && !g.loose && !g.flight &&
+    !g.hitStick && g.live >= g.hitReady;
+}
+function startHitStick(d) {
+  if (!canHitStick(d)) return;
+  let [x, y] = vector(d.i);
+  if (!x && !y) {
+    const target = g.transfer?.b || g.carrier;
+    x = target.x - d.x;
+    y = target.y - d.y;
+  }
+  g.hitStick = { player: d, angle: heading(x, y), n: 0, beatBlock: false };
+  g.hitReady = g.live + 65;
+  tone("dive");
+}
+function chargingInto(d, other) {
+  if (!d || g.hitStick?.player !== d) return false;
+  const [x, y] = unit(g.hitStick.angle);
+  return x * (other.x - d.x) + y * (other.y - d.y) >= 0;
+}
 function dive(a) {
-  if (!a || a.fall || a.lock || a.wind || a.dive || g.grab || g.flight) return;
+  if (!a || a.fall || a.lock || a.wind || a.dive || g.grab || g.flight || g.hitStick?.player === a) return;
   a.leap = heading(g.carrier.x - a.x, g.carrier.y - a.y);
   a.wind = 7;
   a.diveSpeed = 64;
@@ -1997,6 +2021,12 @@ function spy(a, c) {
 function defense(a, k) {
   let manual = playing(a.i) && k === g.chosen,
     c = g.carrier;
+  const charge = g.hitStick;
+  if (charge?.player === a) {
+    charge.n++;
+    moveAngle(a, charge.angle, a.max + (charge.n <= 8 ? 10 : 1));
+    return;
+  }
   if (a.wind) {
     if (!--a.wind) a.dive = 1;
     return;
@@ -2062,6 +2092,7 @@ function defense(a, k) {
 // A grappling pair shares one outcome and clock. Neither player can
 // acquire a second partner while the first block is being resolved.
 function knock(a, from, t) {
+  if (g.hitStick?.player === a) g.hitStick = null;
   a.fall = t;
   a.wind = 0;
   a.dive = 0;
@@ -2083,6 +2114,16 @@ function separate(a, winner) {
   if (winner.def && playing(winner.i) && winner.k === g.chosen) tone("hit");
 }
 function clash(o, d) {
+  if (g.hitStick?.player === d) {
+    if (!g.hitStick.beatBlock && chargingInto(d, o)) {
+      g.hitStick.beatBlock = true;
+      knock(o, d, 45);
+      g.truckHit = { x: o.x, y: o.y, t: ticks };
+      tone("bigHit");
+      return;
+    }
+    g.hitStick = null;
+  }
   const gap = o.hp - d.hp;
   const manual = playing(d.i) && d.k === g.chosen;
   if (o.cut && o.assignment === d.k) {
@@ -2320,6 +2361,10 @@ function contacts(off, def) {
     }
     return tackle(d);
   }
+  // A fast shoulder charge can cross the runner between contact scans.
+  const hitter = g.hitStick?.player;
+  if (hitter && overlap(c, hitter, 8, 6) && chargingInto(hitter, c))
+    return tackle(hitter);
   // A diving tackler also checks the ball carrier directly on each dive tick.
   const diver = def.find(
     (d) => d.dive && !d.fall && !d.lock && overlap(c, d, 8, 6),
@@ -2340,6 +2385,7 @@ function contacts(off, def) {
     return;
   }
   if (manual && !playing(g.off) && d.hp - c.hp >= 32) return tackle(d);
+  g.hitStick = null;
   g.grab = { a: d, t: 0, power: 0, defTaps: 0, manual };
   tone("hit");
 }
@@ -2357,7 +2403,8 @@ function tackle(defender = g.grab?.a) {
       (defender?.dx || 0) - c.dx,
       (defender?.dy || 0) - c.dy,
     );
-    const hard = !!defender?.dive || (g.pass && c === g.qb) || speed >= 1.6;
+    const hard = chargingInto(defender, c) || !!defender?.dive ||
+      (g.pass && c === g.qb) || speed >= 1.6;
     // Only velocity into the runner counts. Glancing contact and pileups don't qualify.
     const closing =
       defender && len
@@ -2406,6 +2453,7 @@ function checkInjury(c) {
   };
 }
 function startFumble(defender) {
+  g.hitStick = null;
   g.scramble = false;
   g.carryMove = null;
   const c = g.carrier,
@@ -2898,6 +2946,8 @@ function startTurnoverReturn(d, chosen, fumble) {
   g.actors = [...defenders(), ...offPlayers()];
   Object.assign(g, {
     off: d.i,
+    hitStick: null,
+    hitReady: 0,
     chosen,
     carrier: d,
     qb: null,
@@ -3063,6 +3113,11 @@ function live() {
     return endOfPlay(x, "");
   contacts(off, def);
   if (mode !== "live" || g.loose) return;
+  if (g.hitStick?.n >= 14) {
+    const { player, beatBlock } = g.hitStick;
+    if (!beatBlock) player.fall = 18;
+    g.hitStick = null;
+  }
   if (g.carryMove?.n >= 15) {
     if (g.carryMove.kind === "dive") {
       tone("ground");

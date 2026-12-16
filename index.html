@@ -1541,6 +1541,8 @@ function phase(next) {
   if (g) {
     g.carryMove = null;
     g.truckReady = 0;
+    g.hitStick = null;
+    g.hitReady = 0;
     g.truckHit = null;
   }
   if (g && next !== "live" && next !== "dead") {
@@ -1928,17 +1930,15 @@ function canCover(d) {
     !d.reach
   );
 }
-// Cycle through free defenders on quick taps. A change of possession or
-// a new throw starts a fresh search, even if the last tap was very recent.
+// Allow selection during kick flight and automatic assignment on a turnover.
 function switchCoverage(nearest = false) {
   const target =
-    g.loose || g.kickBall || g.flight || g.transfer?.b || g.carrier;
+    g.kickBall || g.carrier;
   if (!target || g.grab) return false;
   const distance = (d) => {
     if (g.kickBall?.style === "ONSIDE")
       return Math.hypot(d.x - g.land, d.y - (80 + g.kickBall.wing * 38));
     if (g.kickBall) return Math.hypot(d.hx - g.land, d.hy - 80);
-    if (g.flight) return Math.hypot(d.x - target.toX, d.y - target.toY);
     return dist(d, target);
   };
   const available = defenders().filter(
@@ -3418,8 +3418,32 @@ function offense(a) {
   if (task === "block" || task === "protect") protect(a);
 }
 
+// Commit to one heading for a short burst. With no direction held, aim at
+// the runner's current spot so a cut can still make the defender miss.
+function canHitStick(d) {
+  return mode === "live" && d && playing(d.i) && d === defenders()[g.chosen] &&
+    canCover(d) && g.carrier && !g.grab && !g.loose && !g.flight &&
+    !g.hitStick && g.live >= g.hitReady;
+}
+function startHitStick(d) {
+  if (!canHitStick(d)) return;
+  let [x, y] = vector(d.i);
+  if (!x && !y) {
+    const target = g.transfer?.b || g.carrier;
+    x = target.x - d.x;
+    y = target.y - d.y;
+  }
+  g.hitStick = { player: d, angle: heading(x, y), n: 0, beatBlock: false };
+  g.hitReady = g.live + 65;
+  tone("dive");
+}
+function chargingInto(d, other) {
+  if (!d || g.hitStick?.player !== d) return false;
+  const [x, y] = unit(g.hitStick.angle);
+  return x * (other.x - d.x) + y * (other.y - d.y) >= 0;
+}
 function dive(a) {
-  if (!a || a.fall || a.lock || a.wind || a.dive || g.grab || g.flight) return;
+  if (!a || a.fall || a.lock || a.wind || a.dive || g.grab || g.flight || g.hitStick?.player === a) return;
   a.leap = heading(g.carrier.x - a.x, g.carrier.y - a.y);
   a.wind = 7;
   a.diveSpeed = 64;
@@ -3495,6 +3519,12 @@ function spy(a, c) {
 function defense(a, k) {
   let manual = playing(a.i) && k === g.chosen,
     c = g.carrier;
+  const charge = g.hitStick;
+  if (charge?.player === a) {
+    charge.n++;
+    moveAngle(a, charge.angle, a.max + (charge.n <= 8 ? 10 : 1));
+    return;
+  }
   if (a.wind) {
     if (!--a.wind) a.dive = 1;
     return;
@@ -3560,6 +3590,7 @@ function defense(a, k) {
 // A grappling pair shares one outcome and clock. Neither player can
 // acquire a second partner while the first block is being resolved.
 function knock(a, from, t) {
+  if (g.hitStick?.player === a) g.hitStick = null;
   a.fall = t;
   a.wind = 0;
   a.dive = 0;
@@ -3581,6 +3612,16 @@ function separate(a, winner) {
   if (winner.def && playing(winner.i) && winner.k === g.chosen) tone("hit");
 }
 function clash(o, d) {
+  if (g.hitStick?.player === d) {
+    if (!g.hitStick.beatBlock && chargingInto(d, o)) {
+      g.hitStick.beatBlock = true;
+      knock(o, d, 45);
+      g.truckHit = { x: o.x, y: o.y, t: ticks };
+      tone("bigHit");
+      return;
+    }
+    g.hitStick = null;
+  }
   const gap = o.hp - d.hp;
   const manual = playing(d.i) && d.k === g.chosen;
   if (o.cut && o.assignment === d.k) {
@@ -3818,6 +3859,10 @@ function contacts(off, def) {
     }
     return tackle(d);
   }
+  // A fast shoulder charge can cross the runner between contact scans.
+  const hitter = g.hitStick?.player;
+  if (hitter && overlap(c, hitter, 8, 6) && chargingInto(hitter, c))
+    return tackle(hitter);
   // A diving tackler also checks the ball carrier directly on each dive tick.
   const diver = def.find(
     (d) => d.dive && !d.fall && !d.lock && overlap(c, d, 8, 6),
@@ -3838,6 +3883,7 @@ function contacts(off, def) {
     return;
   }
   if (manual && !playing(g.off) && d.hp - c.hp >= 32) return tackle(d);
+  g.hitStick = null;
   g.grab = { a: d, t: 0, power: 0, defTaps: 0, manual };
   tone("hit");
 }
@@ -3855,7 +3901,8 @@ function tackle(defender = g.grab?.a) {
       (defender?.dx || 0) - c.dx,
       (defender?.dy || 0) - c.dy,
     );
-    const hard = !!defender?.dive || (g.pass && c === g.qb) || speed >= 1.6;
+    const hard = chargingInto(defender, c) || !!defender?.dive ||
+      (g.pass && c === g.qb) || speed >= 1.6;
     // Only velocity into the runner counts. Glancing contact and pileups don't qualify.
     const closing =
       defender && len
@@ -3904,6 +3951,7 @@ function checkInjury(c) {
   };
 }
 function startFumble(defender) {
+  g.hitStick = null;
   g.scramble = false;
   g.carryMove = null;
   const c = g.carrier,
@@ -4396,6 +4444,8 @@ function startTurnoverReturn(d, chosen, fumble) {
   g.actors = [...defenders(), ...offPlayers()];
   Object.assign(g, {
     off: d.i,
+    hitStick: null,
+    hitReady: 0,
     chosen,
     carrier: d,
     qb: null,
@@ -4561,6 +4611,11 @@ function live() {
     return endOfPlay(x, "");
   contacts(off, def);
   if (mode !== "live" || g.loose) return;
+  if (g.hitStick?.n >= 14) {
+    const { player, beatBlock } = g.hitStick;
+    if (!beatBlock) player.fall = 18;
+    g.hitStick = null;
+  }
   if (g.carryMove?.n >= 15) {
     if (g.carryMove.kind === "dive") {
       tone("ground");
@@ -5750,6 +5805,8 @@ function createReplay() {
       rival: g.rival,
       carryMove: g.carryMove && { ...g.carryMove },
       truckReady: g.truckReady,
+      hitReady: g.hitReady,
+      hitStick: g.hitStick && { player: ref(g.hitStick.player) },
       truckHit: g.truckHit,
       open: g.open,
       loose: g.loose && { ...g.loose },
@@ -5820,7 +5877,8 @@ function createReplay() {
     if (first) mark(mode === "live" || goalKick() ? "Snap" : "Kick");
     if (state.carryMove && !prev?.carryMove)
       mark(state.carryMove.kind === "dive" ? "Dive" : "Truck");
-    if (state.truckHit && state.truckHit !== prev?.truckHit) mark("Truck hit");
+    if (state.hitStick && !prev?.hitStick) mark("Hit stick");
+    if (state.truckHit && state.truckHit !== prev?.truckHit) mark(state.hitStick ? "Block broken" : "Truck hit");
     if (state.flight && !prev?.flight) mark("Throw");
     if (state.flight?.tip && !prev?.flight?.tip) mark("Tip");
     if (pickReturn && !prev?.pickReturn) mark("Pick");
@@ -6181,6 +6239,7 @@ function poseIndex(a, stance, moving, frame) {
     if (a.stance === 3 && g.age < puntContact + 4)
       return g.age < 5 ? 43 : 36 + ((g.age >> 2) % 6);
   }
+  if (g.hitStick?.player === a) return 36 + frame;
   if (a === g.carrier && g.carryMove)
     return g.carryMove.kind === "dive" ? 46 : 36 + frame;
   if (a.fall) return 47;
@@ -6242,8 +6301,8 @@ function drawAthlete(a, x, y, stance, moving, frame) {
   rect(-4, 0, 9, 4, "#03243150");
   rect(-5, 1, 11, 1.5, "#042c3380");
   rect(-3, 2, 7, 1, "#06262570");
-  if (a === g.carrier && g.carryMove) {
-    if (g.carryMove.kind === "dive")
+  if (g.hitStick?.player === a || (a === g.carrier && g.carryMove)) {
+    if (g.carryMove?.kind === "dive")
       ctx.translate(0, -4 * Math.sin((Math.PI * g.carryMove.n) / 15));
     else {
       ctx.translate(0, 1);
@@ -9799,17 +9858,18 @@ function modal() {
     const rows = [
       ["MOVE", touch ? "D-PAD" : "ARROW KEYS"],
       ["SNAP / THROW / KICK / TRUCK", "X"],
-      ["CYCLE RECEIVER / DIVE", "Z"],
-      ["SWITCH DEFENDER", "X"],
-      touch ? ["SELECT DEFENDER", "TAP PLAYER"] : ["NEAREST DEFENDER", "C"],
-      ["BREAK FREE / TACKLE", "TAP X"],
+      ["CYCLE RECEIVER / RUNNER DIVE", "Z"],
+      ["SWITCH BEFORE SNAP", "X OR Z"],
+      ["KICK IN AIR   CYCLE / NEAREST", "X / Z"],
+      ["DEFENSE   DIVE / HIT STICK", "X / Z"],
+      ["BREAK FREE / SHED / TACKLE", "TAP X"],
       touch
         ? ["PLAY OR COVERAGE", "TAP CARD"]
         : ["TOP / BOTTOM ROW", "DIR + X / Z"],
     ];
     rows.forEach(([label, key], j) => {
-      const v = y - 65 + j * 16;
-      rect(x - 129, v - 7, 258, 15, j % 2 ? "#102840" : "#142f45");
+      const v = y - 65 + j * 14;
+      rect(x - 129, v - 6, 258, 13, j % 2 ? "#102840" : "#142f45");
       lettering(label, x - 120, v, 6.7, white, "left", 151);
       lettering(key, x + 85, v, 7, yellow, "center", 78);
     });
@@ -12590,10 +12650,11 @@ function openGuide() {
     ["Fourth down", touch ? "Tap an option" : "P / F / Esc"],
     ["Snap / throw / kick", "X"],
     ["Cycle receiver", "Z"],
-    ["Dive", "Z"],
-    ["Truck / tackle", "Tap X"],
-    ["Switch defender", "X"],
-    ["Nearest defender", touch ? "Tap player" : "C"],
+    ["Runner dive / truck", "Z / X"],
+    ["Switch before snap", "X or Z"],
+    ["Kick in air", "X cycle / Z nearest"],
+    ["Defender dive / hit stick", "X / Z"],
+    ["Escape / shed / tackle", "Tap X"],
     ["Pause", touch ? "Gear" : "Esc"],
     ["Replay", touch ? "Gear → Replay" : "R"],
   ]) {
@@ -12975,16 +13036,21 @@ function defendingPlay() {
     playing(1 - g.off)
   );
 }
+function defenseActions(d) {
+  if (mode === "airKick") return ["SWITCH", "NEAREST"];
+  if (g.grab) return [g.grab.a === d ? "TACKLE" : "", ""];
+  if (d.lock) return ["SHED", ""];
+  if (g.flight || g.loose || g.hitStick || !canCover(d)) return ["", ""];
+  return ["DIVE", canHitStick(d) ? "HIT STICK" : ""];
+}
 function coverageBar(d) {
   const pad = fieldPad();
-  const key = "X";
-  const action = g.grab
-    ? g.grab.a === d
-      ? "TAP " + key
-      : ""
-    : d.lock
-      ? "TAP " + key
-      : key + " SWITCH";
+  const [x, z] = defenseActions(d);
+  const action = x === "TACKLE" || x === "SHED"
+    ? "TAP X " + x
+    : x
+      ? "X " + x + (z ? "   Z " + z : "")
+      : g.hitStick ? "HIT STICK" : "";
   const name = last(d.p);
   rect(-pad, 212, 36, 12, "#143546");
   rect(-pad, 212, 1, 12, sky);
@@ -12996,6 +13062,7 @@ function defenderClicks(cam) {
   for (const player of defenders()) {
     if (!canCover(player)) continue;
     hit(player.x - cam - 7, 47 + player.y - 16, 15, 19, () => {
+      if (mode !== "ready" && mode !== "airKick") return;
       g.chosen = player.k;
       if (mode === "ready") g.snapAt = g.age + 90;
       g.coverageCycle = [];
@@ -13128,13 +13195,13 @@ function onField() {
     if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, sky);
     if (stance && playing(1 - g.off))
       lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
-    const switching = coveringKick() || defendingPlay();
-    if (switching || (stance && playing(1 - g.off))) defenderClicks(cam);
+    const defending = coveringKick() || defendingPlay();
+    if (stance && playing(1 - g.off)) defenderClicks(cam);
     if (f?.tip) {
       rect(-pad, 209, viewWidth(), 15, black);
       rect(90, 209, 76, 15, yellow);
       lettering("LIVE TIP!", 128, 216, 8, black, "center");
-      if (switching) coverageBar(d);
+      if (defending) coverageBar(d);
       else lettering("RUN AFTER CATCH", 4 - pad, 216, 6.5, white);
       return;
     }
@@ -13146,7 +13213,7 @@ function onField() {
       rect(-pad, 209, 44, 15, "#163244");
       rect(-pad, 209, 1, 15, targetColor);
       txt("TO " + last(target.p), 4 - pad, 213, targetColor);
-      if (switching) {
+      if (defending) {
         const name = last(d.p);
         txt(name.slice(0, pad < 30 ? 9 : 13), 131 + pad, 213, sky, "right");
       }
@@ -13165,7 +13232,7 @@ function onField() {
       );
       return;
     }
-    if (switching) return coverageBar(d);
+    if (defending) return coverageBar(d);
     const previewRun = stance && playing(g.off) && !g.pass;
     if (previewRun) {
       routePointer(g.runner, cam, runInk);
@@ -13178,11 +13245,11 @@ function onField() {
     let hint = stance
       ? playing(g.off)
         ? key + " SNAP"
-        : key + " SWITCH"
+        : "X/Z SWITCH"
       : g.grab || (d?.lock && playing(d.i))
         ? "TAP " + key
         : !playing(g.off)
-          ? "Z" + " DIVE"
+          ? "X DIVE   Z HIT STICK"
           : g.carryMove
             ? g.carryMove.kind === "dive"
               ? "DIVE"
@@ -13489,7 +13556,7 @@ function render() {
                   : !g.open && !g.returning && !g.completed
                     ? "Hold arrows to run after the exchange"
                     : "Arrows to run  ·  X truck  ·  Z dive"
-          : "Arrows to pursue  ·  Z to dive",
+          : "Arrows to pursue",
       kick:
         game && playing(g.kicker)
           ? goalKick()
@@ -13514,31 +13581,17 @@ function render() {
         : "Enter for a new match",
     }[mode] || "H for controls   ·   Esc to pause";
   if (coveringKick() || defendingPlay()) {
-    const d = defenders()[g.chosen],
-      key = "X",
-      nearest = "C";
-    const defenseHint =
-      g.grab && g.grab.a !== d
-        ? "Tackle in progress"
-        : g.grab
-          ? "Tap " + key + " to tackle"
-          : d.lock
-            ? "Tap " +
-              key +
-              " to shed the block  ·  " +
-              nearest +
-              " for nearest defender"
-            : key +
-              " to switch  ·  " +
-              nearest +
-              (g.flight ? " nearest the catch" : " nearest defender") +
-              (mode === "live" && !g.flight ? "  ·  " + "Z" + " to dive" : "");
-    hint = defenseHint;
+    const [x, z] = defenseActions(defenders()[g.chosen]);
+    if (x === "SWITCH") hint = "X to cycle  ·  Z for nearest to the landing spot";
+    else if (x === "TACKLE") hint = "Tap X to tackle";
+    else if (x === "SHED") hint = "Tap X to shed the block";
+    else if (x === "DIVE") hint = "X to dive" + (z ? "  ·  Z for hit stick" : "");
+    else if (g.grab) hint = "Tackle in progress";
   }
   if (mode === "live" && g.flight?.tip)
     hint = playing(g.off)
       ? "Live tip · Hold arrows to run after the catch"
-      : "Live tip · C for nearest defender · Arrows to pursue";
+      : "Live tip · Arrows to pursue";
   if (mode === "live" && g.loose)
     hint = "Loose ball · Hold arrows to run if your team recovers";
   if (kickPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
@@ -13871,12 +13924,6 @@ function press(code) {
     }
   }
   if (mode === "live" && g.loose) return;
-  if (coveringKick() || defendingPlay()) {
-    if (code === "KeyC") {
-      if (switchCoverage(true)) tone("tap");
-      return;
-    }
-  }
   {
     const i = 0;
     let idx = keys[i].indexOf(code);
@@ -13895,8 +13942,8 @@ function press(code) {
         if (n >= 0) choose(i, (n % 4) + (B ? 4 : 0));
       }
     } else if (mode === "kick" && i === g.kicker && A) launch();
-    else if (mode === "airKick" && coveringKick() && i === g.kicker && A) {
-      if (switchCoverage()) tone("tap");
+    else if (mode === "airKick" && coveringKick() && i === g.kicker && (A || B)) {
+      if (switchCoverage(B)) tone("tap");
     } else if (mode === "ready") {
       if (i === g.off && A) snap();
       else if (i === g.off && B) cycleReceiver();
@@ -13912,13 +13959,12 @@ function press(code) {
         else if (A) throwBall();
         else if (B) cycleReceiver();
       } else {
-        let d = defenders()[g.chosen];
-        if (A && g.grab?.a === d) g.grab.defTaps++;
-        else if (A && d.lock) {
-          shed(d);
-        } else if (A && (coveringKick() || defendingPlay())) {
-          if (switchCoverage()) tone("tap");
-        } else if (B) dive(d);
+        const d = defenders()[g.chosen];
+        const [x, z] = defenseActions(d);
+        if (A && x === "TACKLE") g.grab.defTaps++;
+        else if (A && x === "SHED") shed(d);
+        else if (A && x === "DIVE") dive(d);
+        else if (B && z) startHitStick(d);
       }
     }
   }
@@ -13969,7 +14015,6 @@ window.addEventListener("keydown", (e) => {
   if (
     [
       ...keys.flat(),
-      "KeyC",
       "KeyS",
       "Space",
       "Enter",
@@ -14056,11 +14101,10 @@ function showActions() {
     if (g.off) z = "SWITCH";
     else if (g.pass) z = "TARGET";
   } else if (mode === "kick" && !g.kicker) x = "KICK";
-  else if (mode === "airKick" && coveringKick()) x = "SWITCH";
+  else if (mode === "airKick" && coveringKick()) [x, z] = defenseActions(defenders()[g.chosen]);
   else if (mode === "live" && !g.loose) {
     if (g.off) {
-      x = g.grab ? "TACKLE" : defenders()[g.chosen]?.lock ? "SHED" : "SWITCH";
-      z = "DIVE";
+      [x, z] = defenseActions(defenders()[g.chosen]);
     } else if (g.grab) x = "BREAK";
     else if (!g.pass) {
       x = "TRUCK";
