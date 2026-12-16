@@ -3,6 +3,7 @@ for (const name of [
   "check",
   "playbook-test",
   "coverage-test",
+  "separation-test",
   "first-down-test",
   "turnover-test",
   "broadcast-test",

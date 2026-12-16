@@ -1223,11 +1223,11 @@ function walk(a, x, y) {
   if (x || y) moveAngle(a, heading(x, y));
   else if (!a.def) a.f = dir(a.i);
 }
-function toward(a, x, y) {
+function toward(a, x, y, speed) {
   const dx = x - a.x,
     dy = y - a.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 1.6) return true;
-  walk(a, dx, dy);
+  moveAngle(a, heading(dx, dy), speed);
   return false;
 }
 function plan(id, cpu, preview = false) {
@@ -1624,6 +1624,7 @@ function possession(a) {
 // Resolve one assigned movement at a time. Relative breaks are measured
 // from where the player reached the previous mark, including fast cuts.
 function progress(a) {
+  let repeated = false;
   for (let count = 0; count < 22; count++) {
     let step = a.route[a.step];
     if (!step) return "hold";
@@ -1759,6 +1760,11 @@ function progress(a) {
         if (u === "last" && a.route[a.step - 1]?.[0] === "move") {
           a.step--;
           a.goal = null;
+          // Carry momentum through consecutive segments of a continuous route.
+          if (g.pass && !repeated && a.route[a.step][3] === "relative") {
+            repeated = true;
+            continue;
+          }
           return "hold";
         }
         return "hold";
@@ -2335,10 +2341,12 @@ function cover(a, loose) {
     toward(a, a.landX, a.landY);
     return;
   }
-  // Match stride while shadowing, retaining the defender's own sprint
-  // rating for user movement, breaking on the throw and chasing the catch.
-  const pace = Math.min(a.v, a.max, r.max);
-  moveAngle(a, a.watch, a.ease ? pace - (pace >> 4) : pace);
+  // Man coverage uses the same speed scale as the receiver. The faster
+  // pursuit table is reserved for tackling after the catch.
+  const pace = Math.min(a.v, sprintCap(a.p, false));
+  const cushion = (a.x - r.x) * dir(g.off);
+  const throttle = a.ease && cushion > 0 ? Math.min(pace, r.max) - 1 : pace;
+  moveAngle(a, a.watch, throttle);
 }
 function spy(a, c) {
   if (a.decision <= g.live) {
@@ -3036,7 +3044,14 @@ function trackPass(a) {
     const s = ft.catchDive[a.reach++ - 1];
     if (s < 128) a.diveSpeed = s;
     moveAngle(a, a.leap, a.diveSpeed);
-  } else toward(a, read.x, read.y);
+  } else {
+    // Reading the throw must not give a beaten corner a pursuit speed boost.
+    const speed =
+      a.def && a.duty?.role === "man" && a.mark === f.a.k
+        ? Math.min(a.v, sprintCap(a.p, false))
+        : undefined;
+    toward(a, read.x, read.y, speed);
+  }
 }
 function jumpHeight(a) {
   const n = a.jump || 0;
