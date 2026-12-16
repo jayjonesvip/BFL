@@ -8,7 +8,7 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
-Pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+Pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
 ## Overtime and injuries
 

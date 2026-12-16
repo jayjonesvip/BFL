@@ -9247,11 +9247,36 @@ function goMenu() {
   held.clear();
   menuCursor = 0;
 }
+// A deliberate home pick is the default. Shuffle and CPU changes are temporary.
+const homeTeamKey = "bfl.homeTeam";
+function restoreHomeTeam() {
+  try {
+    const abbr = localStorage.getItem(homeTeamKey);
+    const home = teams.findIndex((team) => team.abbr === abbr);
+    if (home < 0) return;
+    if (selected[1] === home) selected[1] = selected[0];
+    selected[0] = home;
+  } catch {
+    // Storage may be disabled. Keep the standard matchup.
+  }
+}
+function setTeam(i, team) {
+  selected[i] = team;
+  if (i === 0) {
+    try {
+      localStorage.setItem(homeTeamKey, teams[team].abbr);
+    } catch {
+      // The selection still applies to this session.
+    }
+  }
+}
 function change(i, delta) {
   side = i;
+  let team = selected[i];
   do {
-    selected[i] = (selected[i] + teams.length + delta) % teams.length;
-  } while (selected[i] === selected[1 - i]);
+    team = (team + teams.length + delta) % teams.length;
+  } while (team === selected[1 - i]);
+  setTeam(i, team);
   tone("tap");
 }
 function listOpen(i) {
@@ -9262,7 +9287,7 @@ function listOpen(i) {
 }
 function selectTeam(n) {
   if (n === selected[1 - side]) return;
-  selected[side] = n;
+  setTeam(side, n);
   mode = "menu";
   tone("tap");
 }
@@ -10646,6 +10671,7 @@ function updateOrientation() {
 }
 touchLandscape.addEventListener("change", updateOrientation);
 if (touchLandscape.matches) updateOrientation();
+restoreHomeTeam();
 installType();
 render();
 requestAnimationFrame(frame);

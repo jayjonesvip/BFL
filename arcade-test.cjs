@@ -161,6 +161,20 @@ const url = require("url").pathToFileURL(
     ]);
     await p.setViewportSize({ width: 390, height: 820 });
     await p.reload();
+    // Shuffle does not set a favorite. Deliberate home picks do.
+    assert.deepEqual(await ev("selected"), [11, 24]);
+    await key("ArrowRight");
+    await p.reload();
+    assert.deepEqual(await ev("selected"), [12, 24]);
+    await ev("change(1,1);listOpen(0);selectTeam(24);render()");
+    await p.reload();
+    assert.deepEqual(await ev("selected"), [24, 11]);
+    await ev("shuffleTeams();change(1,-1);render()");
+    await p.reload();
+    assert.deepEqual(await ev("selected"), [24, 11]);
+    await ev('localStorage.setItem("bfl.homeTeam","unknown")');
+    await p.reload();
+    assert.deepEqual(await ev("selected"), [11, 24]);
     await key("o");
     assert.equal(await ev("mode"), "menu");
     await click(280, 210);
