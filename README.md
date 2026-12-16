@@ -6,19 +6,30 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 ## Getting started
 
-Choose **Start Game** or press **Enter** to select teams. Use **Home** or **Esc** at team selection to return to the title screen.
+Choose **Exhibition** or press **Enter** for a standalone game with any two teams. You can play an exhibition at any point in a season, even against a team you already defeated. Use **Home** or **Esc** at team selection to return to the title screen.
 
-**Your record** counts wins and losses in completed games against the CPU, including overtime. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
+**Your record** counts wins and losses in completed games against the CPU, including overtime, in both modes. Each result shows its mode and season games include the season and game numbers. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
 
 Choose either team's **Players** button for passing, rushing, receiving, tackles and interceptions by jersey number. Passing yards include yards after the catch. Team net passing yards also account for sacks. Returns do not count as rushes.
 
-Older saves retain whichever details were recorded at the time. Leaving an unfinished game has no effect. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
+Older saves retain whichever details were recorded at the time. Unfinished games do not count toward your record. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
+
+## Road to Glory
+
+Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
+
+- **Save & Exit** in the pause menu returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
+- **Season Stats** tracks your players and winning streaks across completed season games. Exhibition results never change these totals or your next opponent.
+- The CPU progresses from Rookie to Pro at 8 wins, All-Pro at 16, Elite at 24 and Championship at 30. Higher tiers make more situational play calls, check coverage when choosing receivers and react faster to running lanes. Player ratings stay the same.
+- Beat all 31 opponents to earn a championship in the **Trophy Case**. Finishing 31–0 earns a perfect season designation. Tap a trophy to review that season’s player stats. Start another season from the completed board.
+
+Progress and trophies are local to this browser and site. The offline copy and GitHub Pages have separate saves.
 
 ## Play offline
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
-Pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+In Exhibition, pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
 ## Overtime and injuries
 
@@ -90,7 +101,7 @@ npm test
 The build uses `template.html` and writes two identical files. GitHub Pages serves `index.html` from the root of `main`. **BFL - Browser Football League.html** is the offline download. Rebuild and commit both files after editing the source.
 
 - `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
-- `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record.
+- `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record. `season.js` manages season progress and checkpoints. `season-board.js` draws the season board, matchup reveal and championship.
 - `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.
 

@@ -422,7 +422,7 @@ function modal() {
     ribbon(x - 100, top + 3, 200, 31, "#14354c");
     badge(ctx, x - 76, top + 18, 33);
     lettering(
-      exit ? "END THIS GAME?" : "GAME PAUSED",
+      exit ? (g.road ? "EXIT TO SEASON?" : "END THIS GAME?") : "GAME PAUSED",
       x + 12,
       top + 18,
       10,
@@ -431,7 +431,7 @@ function modal() {
     );
     actionButton("RESUME", x - 92, top + 41, 184, 32, pause, true);
     if (exit) {
-      actionButton("CONFIRM EXIT", x - 92, top + 81, 184, 32, goMenu);
+      actionButton("CONFIRM EXIT", x - 92, top + 81, 184, 32, g.road ? () => leaveRoad(false) : goMenu);
       return;
     }
     actionButton("CONTROLS", x - 92, top + 79, 89, 28, help);
@@ -445,7 +445,7 @@ function modal() {
     );
     if (saved) actionButton("REPLAY", x - 92, top + 113, 184, 27, replay.open);
     actionButton(
-      "TEAM SELECT",
+      g.road ? "SAVE & EXIT" : "TEAM SELECT",
       x - 92,
       top + (saved ? 146 : 113),
       184,
@@ -526,7 +526,8 @@ function matchReport(final) {
     ["LONGEST PLAY", (s) => s.longest],
     ["TURNOVERS", (s) => s.turnovers],
   ];
-  if (final) rows.unshift(["SERIES WINS", (_, i) => g.series[i]]);
+  if (final && g.road) rows.unshift(["SEASON WINS", (_, i) => i ? "—" : (g.road.wins + Number(!win)) + " / 31"]);
+  else if (final) rows.unshift(["SERIES WINS", (_, i) => g.series[i]]);
   else
     rows.unshift([
       "SCORING",
@@ -567,6 +568,14 @@ function matchReport(final) {
         "center",
         w - 30,
       );
+    if (g.road) {
+      const won = g.score[0] > g.score[1];
+      const champ = won && g.road.wins === 30;
+      lettering(champ ? "BFL CHAMPIONS" : won ? "OPPONENT DEFEATED" : "REMATCH REQUIRED", 128, 182, 7, sky, "center");
+      actionButton(champ ? "LIFT TROPHY" : "SEASON BOARD", 12, 190, 139, 25, () => leaveRoad(false), true);
+      actionButton("HOME", 157, 190, 87, 25, () => leaveRoad(true));
+      return;
+    }
     actionButton("REMATCH", 6, 190, 78, 25, rematch, true);
     actionButton("NEXT RIVAL", 89, 190, 92, 25, nextOpponent);
     actionButton("MENU", 186, 190, 64, 25, goMenu);

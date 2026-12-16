@@ -802,25 +802,25 @@ summary:hover .match-line {
 .player-lines table + table {
   border-top: 1px solid #29465e;
 }
-.past-game table {
+:is(.past-game,.season-details) table {
   width: 100%;
   table-layout: fixed;
   border-spacing: 0;
   text-align: center;
   line-height: 1.3;
 }
-.past-game th,
-.past-game td {
+:is(.past-game,.season-details) th,
+:is(.past-game,.season-details) td {
   padding: 6px 1px;
   font-weight: 400;
 }
-.past-game th {
+:is(.past-game,.season-details) th {
   font-size: clamp(12px, 3.8cqw, 15px);
   color: #c3dcec;
   text-transform: uppercase;
   letter-spacing: 0.045em;
 }
-.past-game thead th {
+:is(.past-game,.season-details) thead th {
   background: #06182b;
   color: var(--mint);
   padding: 8px 0;
@@ -828,10 +828,10 @@ summary:hover .match-line {
 .team-totals th:nth-child(2) {
   width: 54%;
 }
-.past-game tbody tr:nth-child(odd) {
+:is(.past-game,.season-details) tbody tr:nth-child(odd) {
   background: #112d44;
 }
-.past-game td {
+:is(.past-game,.season-details) td {
   font-size: clamp(15px, 4.3cqw, 19px);
 }
 @media (max-width: 370px) {
@@ -848,3 +848,66 @@ summary:hover .match-line {
     margin-inline: -9px;
   }
 }
+
+/* Road to Glory */
+#titleActions #roadBtn {
+  justify-content:space-between;
+  min-height:clamp(52px,7.8dvh,74px);
+  padding-inline:6%;
+  font-size:clamp(21px,3.1dvh,32px);
+  background:linear-gradient(145deg,#16465a,#0c293e);
+  border-color:#50cbbb;
+}
+#seasonLabel {font-size:clamp(14px,2dvh,19px); color:var(--mint)}
+#titleActions #trophyBtn {min-height:clamp(40px,5.4dvh,52px); color:var(--amber);font-size:clamp(16px,2.3dvh,22px)}
+#trophyBtn svg{stroke:currentColor;width:1.1em;height:1.1em}
+#mast {gap:clamp(16px,3.5dvh,40px);padding:2dvh 0 3dvh}
+#titleActions {gap:clamp(10px,1.7dvh,18px)}
+@media(max-height:660px){
+ #mast{width:min(85vw,64dvh);min-width:min(88vw,320px);gap:14px}
+ #titleActions .record{min-height:40px}
+ #titleActions #roadBtn{min-height:44px}
+ #titleActions #startBtn{min-height:49px}
+ .tools button{min-height:38px}
+}
+.game-mode {display:block;background:#0c263d;color:var(--mint);text-transform:uppercase;text-align:center;letter-spacing:.09em;font-size:13px;padding:5px}
+#road,#roadPanel {
+  padding:0;
+  color:var(--paper);
+  font-family:var(--type);
+  border:1px solid #355874;
+  background:#061426;
+  max-height:99dvh;
+  max-width:100vw;
+  border-radius:8px;
+}
+#road{width:min(99vw,calc((100dvh - 92px)*1.37142),1180px)}
+@media(max-aspect-ratio:9/10){
+  #road{width:min(100vw,calc((100dvh - 92px)*.54545))}
+}
+#road::backdrop,#roadPanel::backdrop{background:#020b19e8;backdrop-filter:blur(6px)}
+#roadStage{position:relative}
+#roadStage canvas{width:100%;aspect-ratio:auto;box-shadow:none;outline:none}
+#roadStage button{position:absolute;border:0;box-shadow:none;background:none;min-height:0;padding:0}
+#roadStage button:hover{box-shadow:0 0 10px #ffe79780}
+#roadStage button:focus-visible{outline-offset:0}
+#roadNav{display:flex;justify-content:center;padding:8px;gap:6px;background:#0c2338}
+#roadNav button{font-size:clamp(13px,3.6vw,17px);min-height:40px;padding:6px 3px;flex:1;max-width:240px}
+#roadStatus:not(:empty){padding:1px 0 6px;text-align:center;font-size:15px;color:var(--mint)}
+#roadPanel{width:min(94vw,496px);max-height:90dvh}
+#roadPanel header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-left:4px solid var(--mint);background:#163952;text-transform:uppercase;font-size:22px}
+#roadDone{background:var(--amber);color:var(--ink);font-size:16px}
+#roadDetails{padding:14px;color:var(--paper);font-size:17px;line-height:1.5}
+.roadRow{display:flex;align-items:center;gap:16px;background:linear-gradient(110deg,#1d3851,#102536);padding:14px 12px;border:1px solid #375775;border-radius:6px;margin-bottom:10px;font-size:clamp(17px,4.8vw,23px);color:var(--amber)}
+.roadRow img{width:16%;image-rendering:pixelated}
+.roadRow small{display:block;font-size:clamp(13px,3.6vw,16px);color:var(--mint)}
+#roadDetails .player-lines{container-type:inline-size}
+
+#roadDetails summary{cursor:pointer;list-style:none}
+#roadDetails summary::-webkit-details-marker{display:none}
+#roadDetails summary svg{stroke:var(--amber);fill:#ffc34822;stroke-width:1.7;flex-shrink:0;width:28px;height:28px;margin-left:auto}
+#roadDetails summary .roadRow{gap:10px;padding:12px 10px}
+#roadDetails summary small{font-size:clamp(12px,3.3vw,15px)}
+#roadDetails details[open] .roadRow{border-color:var(--amber)}
+#roadDetails details .player-lines{margin-bottom:14px}
+#roadDetails:has(details)::before{content:"Select a season for player stats";display:block;margin:0 0 10px;color:#c1dcef;font-size:15px}

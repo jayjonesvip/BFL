@@ -1,0 +1,282 @@
+// The season and its completed games share one atomic local record. Checkpoints
+// are small, separate saves so a new down never rewrites the entire history.
+const roadTeams = teams.map((t) => t.abbr);
+const roadLevels = ["Rookie", "Pro", "All-Pro", "Elite", "Championship"];
+const roadTier = (wins) => [8, 16, 24, 30].filter((n) => wins >= n).length;
+const roadLimit = roadTeams.length - 1;
+let roadRecord, roadBoard, exhibitionChoices, roadSave;
+const season = () => roadRecord().road?.current;
+const roadIndex = (id) => roadTeams.indexOf(id);
+function readRoad(value) {
+  if (!value || !Array.isArray(value.trophies)) return;
+  const s = value.current;
+  const valid =
+    s &&
+    roadTeams.includes(s.team) &&
+    Array.isArray(s.wins) &&
+    s.wins.every((id) => roadTeams.includes(id) && id !== s.team) &&
+    new Set(s.wins).size === s.wins.length &&
+    (s.opponent == null ||
+      (roadTeams.includes(s.opponent) &&
+        s.opponent !== s.team &&
+        !s.wins.includes(s.opponent))) &&
+    [1, 2, 5].includes(s.minutes) &&
+    Number.isInteger(s.losses) &&
+    s.losses >= 0 &&
+    Number.isInteger(s.number) &&
+    s.players;
+  return {
+    current: valid ? s : null,
+    trophies: value.trophies.filter((t) => t && roadTeams.includes(t.team)),
+  };
+}
+function refreshRoad() {
+  const s = season(),
+    n = roadRecord().road?.trophies.length || 0;
+  $("#seasonLabel").textContent = !s
+    ? "New season"
+    : s.team +
+      " · " +
+      (s.wins.length === roadLimit
+        ? "Champions"
+        : s.wins.length + " / " + roadLimit);
+  $("#trophyBtn").textContent = "Trophy case" + (n ? " · " + n : "");
+  $("#trophyBtn").prepend($(".record svg").cloneNode(true));
+  if ($("#road").open) roadBoard.open();
+}
+function startSeason(index) {
+  const record = roadRecord(),
+    last = season();
+  if (last && last.wins.length < roadLimit) return;
+  record.road ??= { trophies: [] };
+  record.road.current = {
+    number: record.road.trophies.length + 1,
+    team: roadTeams[index],
+    minutes: quarters,
+    wins: [],
+    losses: 0,
+    opponent: null,
+    streak: 0,
+    best: 0,
+    players: {},
+    retry: false,
+  };
+  storeRecord(record);
+  refreshRoad();
+}
+function finishRoad(record, match, result) {
+  const s = season(),
+    game = match.road;
+  result.season = game.number;
+  result.round = game.round;
+  // Another tab may already have recorded this round.
+  if (!s || !sameRound(s, game)) return;
+  const won = result.score[0] > result.score[1];
+  if (won) {
+    s.wins.push(s.opponent);
+    s.opponent = null;
+    s.best = Math.max(s.best, ++s.streak);
+  } else {
+    s.losses++;
+    s.streak = 0;
+  }
+  s.retry = !won;
+  for (const [num, line] of Object.entries(result.playerStats[0])) {
+    const total = (s.players[num] ??= { pos: line.pos });
+    for (const [stat, n] of Object.entries(line))
+      if (typeof n === "number") total[stat] = (total[stat] || 0) + n;
+  }
+  if (s.wins.length === roadLimit) {
+    record.road.trophies.unshift({
+      number: s.number,
+      team: s.team,
+      losses: s.losses,
+      best: s.best,
+      at: result.at,
+      players: s.players,
+    });
+  }
+  roadSave = null;
+  try {
+    localStorage.removeItem("bfl.roadCheckpoint");
+  } catch {}
+  refreshRoad();
+}
+function sameRound(s, game) {
+  return (
+    s.number === game.number &&
+    s.team === game.team &&
+    s.opponent === game.opponent &&
+    s.wins.length + s.losses + 1 === game.round
+  );
+}
+function roadCheckpoint(s) {
+  if (!s?.opponent) return null;
+  try {
+    const raw = readSetting("roadCheckpoint");
+    if (raw) roadSave = JSON.parse(raw);
+  } catch {}
+  return roadSave?.game &&
+    sameRound(s, roadSave.game) &&
+    ["call", "kick"].includes(roadSave.phase) &&
+    roadSave.data?.score?.length === 2 &&
+    roadSave.data?.stats?.length === 2
+    ? roadSave
+    : null;
+}
+function checkpoint() {
+  if (!season() || !sameRound(season(), g.road)) return;
+  const data = {};
+  for (const key of [
+    "period",
+    "q",
+    "time",
+    "score",
+    "points",
+    "stats",
+    "playerStats",
+    "injuryAt",
+    "injury",
+    "monsterUsed",
+    "off",
+    "spot",
+    "line",
+    "down",
+    "hash",
+    "calls",
+    "kind",
+    "kicker",
+    "random",
+    "frame",
+  ])
+    data[key] = g[key];
+  roadSave = { game: g.road, phase: mode, data: structuredClone(data) };
+  saveSetting("roadCheckpoint", JSON.stringify(roadSave));
+}
+function playRoad() {
+  const s = season();
+  if (!s?.opponent) return;
+  unlock();
+  const saved = roadCheckpoint(s);
+  exhibitionChoices = { selected, quarters };
+  selected = [roadIndex(s.team), roadIndex(s.opponent)];
+  quarters = s.minutes;
+  const game = {
+    number: s.number,
+    team: s.team,
+    opponent: s.opponent,
+    wins: s.wins.length,
+    round: s.wins.length + s.losses + 1,
+    tier: roadTier(s.wins.length),
+  };
+  roadBoard.close();
+  newGame([0, 0], null, saved ? null : game);
+  if (saved) {
+    const d = saved.data;
+    Object.assign(g, structuredClone(d));
+    if (saved.phase === "kick") kick(d.kicker, d.kind);
+    else {
+      call();
+      g.calls = d.calls.slice();
+    }
+    g.road = game;
+  }
+  launchMatchup();
+}
+function leaveRoad(home) {
+  const champion = mode === "final" && season()?.wins.length === roadLimit;
+  clearTouchPad();
+  goMenu();
+  selected = exhibitionChoices.selected;
+  quarters = exhibitionChoices.quarters;
+  exhibitionChoices = null;
+  showTitle();
+  if (!home) roadBoard.open(champion);
+}
+function roadPanel(stats) {
+  const s = season(),
+    panel = $("#roadPanel"),
+    body = $("#roadDetails");
+  $("#roadPanelTitle").textContent = stats ? "Season stats" : "Trophy case";
+  body.replaceChildren();
+  function row(team, title, detail) {
+    const item = document.createElement("div"),
+      image = new Image(),
+      label = document.createElement("div"),
+      sub = document.createElement("small");
+    item.className = "roadRow";
+    image.src = helmetArt(roadIndex(team)).toDataURL();
+    image.alt = "";
+    sub.textContent = detail;
+    label.append(title, sub);
+    item.append(image, label);
+    return item;
+  }
+  if (stats && s) {
+    body.append(
+      row(
+        s.team,
+        teams[roadIndex(s.team)].name +
+          " · " +
+          s.wins.length +
+          " W  " +
+          s.losses +
+          " L",
+        "Season " +
+          s.number +
+          " · " +
+          s.minutes +
+          " min qtr · Streak " +
+          s.streak +
+          " · Best " +
+          s.best,
+      ),
+    );
+    const lines = document.createElement("div");
+    lines.className = "player-lines";
+    showPlayerLines(lines, s.team, s.players);
+    body.append(lines);
+  } else {
+    const trophies = roadRecord().road?.trophies || [];
+    if (!trophies.length)
+      body.textContent =
+        "Beat all 31 opponents in Road to Glory to earn your first championship trophy.";
+    for (const t of trophies) {
+      const trophy = document.createElement("details");
+      const heading = document.createElement("summary");
+      const item = row(
+        t.team,
+        teams[roadIndex(t.team)].name + " · " + roadLimit + "–" + t.losses,
+        "Season " +
+          t.number +
+          " · " +
+          (t.losses ? "Champions" : "★ Perfect season") +
+          " · Best " +
+          t.best,
+      );
+      const cup = $(".record svg").cloneNode(true);
+      cup.setAttribute("aria-hidden", "true");
+      item.append(cup);
+      heading.append(item);
+      trophy.append(heading);
+      const lines = document.createElement("div");
+      lines.className = "player-lines";
+      trophy.append(lines);
+      trophy.ontoggle = () => {
+        if (trophy.open) showPlayerLines(lines, t.team, t.players || {});
+      };
+      body.append(trophy);
+    }
+  }
+  panel.showModal();
+}
+function initRoad(record) {
+  roadRecord = record;
+  onRoadCheckpoint = checkpoint;
+  roadBoard = createRoadBoard();
+  $("#roadBtn").onclick = () => roadBoard.open();
+  $("#trophyBtn").onclick = $("#roadCase").onclick = () => roadPanel(false);
+  $("#roadStats").onclick = () => roadPanel(true);
+  $("#roadDone").onclick = () => $("#roadPanel").close();
+  refreshRoad();
+}

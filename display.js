@@ -851,7 +851,7 @@ function render() {
           ? "Tap the screen or press a game key to skip halftime"
           : "Enter to continue",
       dead: "Play complete",
-      final: BFL_DATA.modern
+      final: g?.road ? "Enter season board  ·  Esc home" : BFL_DATA.modern
         ? "Enter rematch  ·  N next rival  ·  Esc menu"
         : "Enter for a new match",
     }[mode] || "H for controls   ·   Esc to pause";
@@ -1160,6 +1160,10 @@ function press(code) {
     return;
   }
   if (BFL_DATA.modern && mode === "final") {
+    if (g.road) {
+      if (start || a || b || esc) leaveRoad(esc);
+      return;
+    }
     if (start || a) rematch();
     else if (code === "KeyN") nextOpponent();
     else if (esc || b) goMenu();
@@ -1263,7 +1267,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (touchLandscape.matches || soundtrack.open() || $("#guide").open || $("#history").open) return;
+  if (touchLandscape.matches || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (
       [
@@ -1386,7 +1390,7 @@ function showActions() {
     }
   } else if (mode === "break") x = "NEXT";
   else if (mode === "final") {
-    x = "REMATCH";
+    x = g.road ? "SEASON" : "REMATCH";
     z = "MENU";
   }
   if (fireButtons[0].dataset.action !== z) fireButtons[0].dataset.action = z;

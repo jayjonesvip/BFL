@@ -49,6 +49,8 @@ for (const [id, content] of Object.entries({
     "halftime.js",
     "title-art.js",
     "history.js",
+    "season.js",
+    "season-board.js",
     "shell.js",
     "display.js",
   ]

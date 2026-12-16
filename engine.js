@@ -130,12 +130,15 @@ function specialCall(i, kind) {
   g.advanceAt = (i === 1 ? g.lockAt : Math.max(g.age, g.lockAt)) + 24;
   tone("select");
 }
-function newGame(series = [0, 0], rival = null) {
+// Road tiers change decisions only. Exhibition keeps the original CPU.
+let onRoadCheckpoint = null;
+function newGame(series = [0, 0], rival = null, road = null) {
   const period = quarters * 3600;
   g = {
     period,
     series,
     rival,
+    road,
     random: [pick(256), pick(256), pick(256)],
     frame: 0,
     q: 1,
@@ -227,6 +230,7 @@ function kick(kicker, kind) {
     g.switchTarget = null;
   }
   phase("kick");
+  if (g.road) onRoadCheckpoint?.();
 }
 function launch() {
   const power = playing(g.kicker)
@@ -668,7 +672,9 @@ function call() {
         specialCall(i, "punt");
       }
     }
-    g.calls[i] = g.rival
+    g.calls[i] = g.road && pick(4) < g.road.tier
+      ? roadPlay(need)
+      : g.rival
       ? rivalOffense(need)
       : pick(4) +
         (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
@@ -682,6 +688,7 @@ function call() {
       : 0,
   );
   phase("call");
+  if (g.road) onRoadCheckpoint?.();
 }
 function choose(i, n) {
   if (
@@ -945,12 +952,23 @@ const coverages = [
     ],
   },
 ];
+function roadPlay(need) {
+  const hurry = g.q === 4 && g.time <= 3600 && g.score[1] <= g.score[0];
+  const short = need <= 3 || yard(g.spot, 1) >= 96;
+  const pass = hurry ? 0.92 : short ? 0.25 : g.down >= 3 ? 0.9 : 0.56;
+  return pick(4) + (Math.random() < pass ? 4 : 0);
+}
 function autoCoverage() {
   if (g.rival?.style.blitz && pick(100) < 53) return 7;
   if (g.rival?.style.safe && pick(100) < 55) return 2 + pick(3);
   const need = Math.abs(g.line - g.spot) / 8;
   const short = need <= 3 || yard(g.spot, g.off) >= 92,
     long = g.down >= 3 && need >= 7;
+  if (g.road && pick(5) < g.road.tier) {
+    // Use down and distance, never the player's current call.
+    const choices = short ? [6, 7, 0, 6, 5] : long ? [4, 3, 1, 4, 2] : [0, 1, 2, 3, 5];
+    return choices[pick(choices.length)];
+  }
   const pool = short
     ? [6, 6, 7, 7, 0, 2, 5, 6]
     : long
@@ -1396,7 +1414,7 @@ function cpuRun(a) {
       a.choice = h;
     }
   }
-  a.decision = g.live + 6 + pick(5);
+  a.decision = g.live + 6 + pick(5) - (g.road?.tier || 0);
   moveAngle(a, a.choice);
 }
 function cpuPass(a) {
@@ -1419,7 +1437,15 @@ function cpuPass(a) {
     }
   }
   const bias = g.rival?.style.deep;
-  if (bias && g.targets.length && pick(100) < 78) {
+  if (g.road && pick(5) < g.road.tier && g.targets.length) {
+    const value = (r) => {
+      const depth = (r.x - g.snapX) * dir(g.off);
+      const space = Math.min(38, ...defenders().filter((d) => !d.fall).map((d) => dist(d, r)));
+      return space * 2 + Math.min(depth, 120) * 0.3 +
+        (g.down >= 3 && (r.x - g.line) * dir(g.off) >= 0 ? 18 : 0);
+    };
+    g.target = g.targets.reduce((best, r, j) => value(r) > value(g.targets[best]) ? j : best, 0);
+  } else if (bias && g.targets.length && pick(100) < 78) {
     // Prefer depth or checkdowns, with a penalty for tight coverage.
     const score = (r) =>
       bias * (r.x - g.snapX) * dir(g.off) +

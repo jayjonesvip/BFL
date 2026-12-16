@@ -45,6 +45,7 @@ function loadRecord() {
       return {
         wins: saved.wins,
         losses: saved.losses,
+        road: readRoad(saved.road),
         games: Array.isArray(saved.games)
           ? saved.games.filter(validResult)
           : [],
@@ -199,6 +200,8 @@ function historyCard(game, expanded) {
   });
   card.querySelector("time").dateTime = date.toISOString();
   card.querySelector(".result").textContent = win ? "WIN" : "LOSS";
+  card.querySelector(".game-mode").textContent =
+    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Exhibition";
   card.querySelector(".length").textContent =
     minutes + " MIN QTR" + (ot ? " · OT" : "");
   const sides = card.querySelectorAll(".club");
@@ -241,6 +244,7 @@ function installRecord() {
     more = $("#older-games");
   let record = loadRecord(),
     shown = 0;
+  initRoad(() => record);
   const counted = new WeakSet();
   function addPage() {
     const end = Math.min(record.games.length, shown + 10);
@@ -284,6 +288,7 @@ function installRecord() {
       stats: match.stats.map((s) => ({ ...s })),
       playerStats: structuredClone(match.playerStats),
     };
+    if (match.road) finishRoad(record, match, result);
     record.games.unshift(result);
     record[result.score[0] > result.score[1] ? "wins" : "losses"]++;
     storeRecord(record);
@@ -292,6 +297,7 @@ function installRecord() {
   window.addEventListener("storage", (event) => {
     if (event.key === "bfl.record" || event.key === null) {
       record = loadRecord();
+      refreshRoad();
       showRecord(record);
       if (dialog.open) fillHistory();
     }

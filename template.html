@@ -238,7 +238,9 @@ __SHELL__
   </h1>
   <div id="titleActions">
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
-    <button id="startBtn"><i></i>Start Game<i></i></button>
+    <button id="startBtn"><i></i>Exhibition<i></i></button>
+    <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
+    <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
@@ -255,6 +257,7 @@ __SHELL__
   <details class="past-game">
     <summary>
       <span class="match-line"><span class="result"></span><time></time><span class="length"></span></span>
+      <span class="game-mode"></span>
       <span class="match-teams">
         <span class="club"><img alt=""><span></span><b></b></span>
         <span class="club"><img alt=""><span></span><b></b></span>
@@ -308,6 +311,21 @@ __SHELL__
 <button id="replay-exit">Back to game</button>
 </div></section>
 </main>
+<dialog id="road" aria-label="Road to Glory">
+  <div id="roadStage">
+    <button id="roadBack"></button><button id="roadAction"></button>
+  </div>
+  <div id="roadNav">
+    <button id="roadHome">Home</button>
+    <button id="roadStats">Season stats</button>
+    <button id="roadCase">Trophy case</button>
+  </div>
+  <div id="roadStatus" aria-live="polite"></div>
+</dialog>
+<dialog id="roadPanel" aria-labelledby="roadPanelTitle">
+  <header><span id="roadPanelTitle"></span><button id="roadDone">Done</button></header>
+  <div id="roadDetails" class="season-details"></div>
+</dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
 <div class="row"><h2 id="music-title">SETTINGS</h2><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>

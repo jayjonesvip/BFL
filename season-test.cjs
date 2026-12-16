@@ -1,0 +1,187 @@
+const { chromium } = require("playwright-core"),
+  assert = require("node:assert/strict");
+const url =
+  process.argv[2] ||
+  require("node:url").pathToFileURL(require("node:path").resolve("index.html"))
+    .href;
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.setDefaultTimeout(9000);
+    const ev = (expr) => p.evaluate(expr),
+      click = (id) => p.locator("#" + id).click();
+    const action = async (label) => {
+      await p.waitForFunction(
+        (label) =>
+          document.querySelector("#roadAction").getAttribute("aria-label") ===
+          label,
+        label,
+      );
+      await click("roadAction");
+    };
+    const finish = async (win, yds) =>
+      ev(
+        `g.playerStats[0]={12:{pos:"QB",passYards:${yds},attempts:1,completions:1}};g.q=5;g.time=0;g.score=${win ? "[20,17]" : "[17,20]"};dead('END',call);proceed();onGameFinished(g);render()`,
+      );
+    await p.goto(url);
+    await ev("setQuarterLength(2)");
+    await click("roadBtn");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#roadAction").getAttribute("aria-label") ===
+        "START SEASON",
+    );
+    const b = await p.locator("#roadStage canvas").boundingBox();
+    await p.touchscreen.tap(b.x + b.width * 0.13, b.y + b.height * 0.23);
+    await click("roadAction");
+    assert.equal(await ev("season().team"), "BUF");
+    await action("DRAW OPPONENT");
+    const opponent = await ev("season().opponent");
+    assert(opponent && opponent !== "BUF");
+    await action("KICK OFF");
+    assert.deepEqual(await ev("[g.road.team,club(1).abbr,g.period]"), [
+      "BUF",
+      opponent,
+      7200,
+    ]);
+    await ev(
+      "drive(0,320);g.q=3;g.time=1234;g.score=[10,14];g.down=3;g.stats[0].rushing=19;call();pause();render()",
+    );
+    // Exit via the actual pause actions.
+    await ev("hits.at(-1).act();render();hits.at(-1).act();render()");
+    await click("roadHome");
+    const snap = await ev("JSON.stringify(season())");
+    await click("startBtn");
+    assert.deepEqual(await ev("selected"), [11, 24]);
+    await ev("setQuarterLength(1);newGame()");
+    await finish(true, 999);
+    assert.equal(await ev("JSON.stringify(season())"), snap);
+    await p.reload();
+    await click("roadBtn");
+    await action("RESUME GAME");
+    assert.deepEqual(
+      await ev(
+        "[g.q,g.time,g.down,g.score,g.spot,g.stats[0].rushing,g.period,club(1).abbr,mode]",
+      ),
+      [3, 1234, 3, [10, 14], 320, 19, 7200, opponent, "call"],
+    );
+    await finish(false, 25);
+    await p.keyboard.press("Enter");
+    await action("RETRY GAME");
+    assert.deepEqual(await ev("[club(1).abbr,g.road.round,g.score]"), [
+      opponent,
+      2,
+      [0, 0],
+    ]);
+    await finish(true, 32);
+    await p.keyboard.press("Enter");
+    await click("roadStats");
+    assert.deepEqual(
+      await ev(
+        "[season().wins,season().losses,season().players[12].passYards,season().streak]",
+      ),
+      [[opponent], 1, 57, 1],
+    );
+    assert.match(await p.locator("#roadDetails").textContent(), /57/);
+    await click("roadDone");
+    await click("roadHome");
+    await p.click(".record");
+    assert.deepEqual(await p.locator(".game-mode").allTextContents(), [
+      "Road to Glory · S1 · Game 2",
+      "Road to Glory · S1 · Game 1",
+      "Exhibition",
+    ]);
+    await click("close-history");
+    await click("roadBtn");
+    await action("DRAW OPPONENT");
+    const next = await ev("season().opponent");
+    assert.notEqual(next, opponent);
+    await p.reload();
+    await click("roadBtn");
+    await action("KICK OFF");
+    assert.equal(await ev("club(1).abbr"), next);
+    await ev("kick(0,'punt');leaveRoad(false)");
+    await p.reload();
+    await click("roadBtn");
+    await action("RESUME GAME");
+    assert.deepEqual(await ev("[mode,g.kind,g.kicker]"), ["kick", "punt", 0]);
+    await finish(true, 2);
+    await p.keyboard.press("Enter");
+    // Advance through every remaining draw and a perfect second season.
+    const complete = () =>
+      p.evaluate(async () => {
+        const tiers = [];
+        while (season().wins.length < roadLimit) {
+          await roadBoard.open();
+          $("#roadAction").click();
+          if (
+            !season().opponent ||
+            season().wins.includes(season().opponent) ||
+            season().opponent === season().team
+          )
+            throw Error("ineligible opponent");
+          await roadBoard.open(); // returning to the board must retain the draw
+          $("#roadAction").click();
+          tiers.push(g.road.tier);
+          drive(1, 440);
+          g.calls[0] = 3;
+          lineup();
+          snap();
+          for (let n = 0; n < 90 && mode === "live"; n++) step();
+          g.injury = null;
+          g.q = 4;
+          g.time = 0;
+          g.score = [14, 7];
+          dead("END", call);
+          proceed();
+          leaveRoad(false);
+        }
+        return tiers;
+      });
+    const tiers = await complete();
+    assert.deepEqual(tiers, [
+      ...Array(6).fill(0),
+      ...Array(8).fill(1),
+      ...Array(8).fill(2),
+      ...Array(6).fill(3),
+      4,
+    ]);
+    assert.equal(await ev("new Set(season().wins).size"), 31);
+    await action("SEASON BOARD");
+    await action("NEW SEASON");
+    await action("START SEASON");
+    assert.deepEqual(
+      await ev("[quarters,season().number,season().wins,season().players]"),
+      [1, 2, [], {}],
+    );
+    assert.equal((await complete()).length, 31);
+    await p.reload();
+    await click("trophyBtn");
+    assert.equal(await p.locator(".roadRow").count(), 2);
+    await p.locator("#roadDetails summary").last().click();
+    await p.waitForSelector("#roadDetails .player-lines table");
+    assert.match(
+      await p.locator(".roadRow").first().textContent(),
+      /Perfect season/,
+    );
+    assert.deepEqual(
+      await ev(
+        "[loadRecord().wins,loadRecord().losses,loadRecord().games.length]",
+      ),
+      [63, 1, 64],
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      "Season draw, checkpoint, exhibition isolation, retries, history, tiers, all 31 opponents and both championships passed",
+    );
+  } finally {
+    await browser.close();
+  }
+})();

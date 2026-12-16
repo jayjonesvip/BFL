@@ -1016,25 +1016,25 @@ summary:hover .match-line {
 .player-lines table + table {
   border-top: 1px solid #29465e;
 }
-.past-game table {
+:is(.past-game,.season-details) table {
   width: 100%;
   table-layout: fixed;
   border-spacing: 0;
   text-align: center;
   line-height: 1.3;
 }
-.past-game th,
-.past-game td {
+:is(.past-game,.season-details) th,
+:is(.past-game,.season-details) td {
   padding: 6px 1px;
   font-weight: 400;
 }
-.past-game th {
+:is(.past-game,.season-details) th {
   font-size: clamp(12px, 3.8cqw, 15px);
   color: #c3dcec;
   text-transform: uppercase;
   letter-spacing: 0.045em;
 }
-.past-game thead th {
+:is(.past-game,.season-details) thead th {
   background: #06182b;
   color: var(--mint);
   padding: 8px 0;
@@ -1042,10 +1042,10 @@ summary:hover .match-line {
 .team-totals th:nth-child(2) {
   width: 54%;
 }
-.past-game tbody tr:nth-child(odd) {
+:is(.past-game,.season-details) tbody tr:nth-child(odd) {
   background: #112d44;
 }
-.past-game td {
+:is(.past-game,.season-details) td {
   font-size: clamp(15px, 4.3cqw, 19px);
 }
 @media (max-width: 370px) {
@@ -1062,6 +1062,69 @@ summary:hover .match-line {
     margin-inline: -9px;
   }
 }
+
+/* Road to Glory */
+#titleActions #roadBtn {
+  justify-content:space-between;
+  min-height:clamp(52px,7.8dvh,74px);
+  padding-inline:6%;
+  font-size:clamp(21px,3.1dvh,32px);
+  background:linear-gradient(145deg,#16465a,#0c293e);
+  border-color:#50cbbb;
+}
+#seasonLabel {font-size:clamp(14px,2dvh,19px); color:var(--mint)}
+#titleActions #trophyBtn {min-height:clamp(40px,5.4dvh,52px); color:var(--amber);font-size:clamp(16px,2.3dvh,22px)}
+#trophyBtn svg{stroke:currentColor;width:1.1em;height:1.1em}
+#mast {gap:clamp(16px,3.5dvh,40px);padding:2dvh 0 3dvh}
+#titleActions {gap:clamp(10px,1.7dvh,18px)}
+@media(max-height:660px){
+ #mast{width:min(85vw,64dvh);min-width:min(88vw,320px);gap:14px}
+ #titleActions .record{min-height:40px}
+ #titleActions #roadBtn{min-height:44px}
+ #titleActions #startBtn{min-height:49px}
+ .tools button{min-height:38px}
+}
+.game-mode {display:block;background:#0c263d;color:var(--mint);text-transform:uppercase;text-align:center;letter-spacing:.09em;font-size:13px;padding:5px}
+#road,#roadPanel {
+  padding:0;
+  color:var(--paper);
+  font-family:var(--type);
+  border:1px solid #355874;
+  background:#061426;
+  max-height:99dvh;
+  max-width:100vw;
+  border-radius:8px;
+}
+#road{width:min(99vw,calc((100dvh - 92px)*1.37142),1180px)}
+@media(max-aspect-ratio:9/10){
+  #road{width:min(100vw,calc((100dvh - 92px)*.54545))}
+}
+#road::backdrop,#roadPanel::backdrop{background:#020b19e8;backdrop-filter:blur(6px)}
+#roadStage{position:relative}
+#roadStage canvas{width:100%;aspect-ratio:auto;box-shadow:none;outline:none}
+#roadStage button{position:absolute;border:0;box-shadow:none;background:none;min-height:0;padding:0}
+#roadStage button:hover{box-shadow:0 0 10px #ffe79780}
+#roadStage button:focus-visible{outline-offset:0}
+#roadNav{display:flex;justify-content:center;padding:8px;gap:6px;background:#0c2338}
+#roadNav button{font-size:clamp(13px,3.6vw,17px);min-height:40px;padding:6px 3px;flex:1;max-width:240px}
+#roadStatus:not(:empty){padding:1px 0 6px;text-align:center;font-size:15px;color:var(--mint)}
+#roadPanel{width:min(94vw,496px);max-height:90dvh}
+#roadPanel header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-left:4px solid var(--mint);background:#163952;text-transform:uppercase;font-size:22px}
+#roadDone{background:var(--amber);color:var(--ink);font-size:16px}
+#roadDetails{padding:14px;color:var(--paper);font-size:17px;line-height:1.5}
+.roadRow{display:flex;align-items:center;gap:16px;background:linear-gradient(110deg,#1d3851,#102536);padding:14px 12px;border:1px solid #375775;border-radius:6px;margin-bottom:10px;font-size:clamp(17px,4.8vw,23px);color:var(--amber)}
+.roadRow img{width:16%;image-rendering:pixelated}
+.roadRow small{display:block;font-size:clamp(13px,3.6vw,16px);color:var(--mint)}
+#roadDetails .player-lines{container-type:inline-size}
+
+#roadDetails summary{cursor:pointer;list-style:none}
+#roadDetails summary::-webkit-details-marker{display:none}
+#roadDetails summary svg{stroke:var(--amber);fill:#ffc34822;stroke-width:1.7;flex-shrink:0;width:28px;height:28px;margin-left:auto}
+#roadDetails summary .roadRow{gap:10px;padding:12px 10px}
+#roadDetails summary small{font-size:clamp(12px,3.3vw,15px)}
+#roadDetails details[open] .roadRow{border-color:var(--amber)}
+#roadDetails details .player-lines{margin-bottom:14px}
+#roadDetails:has(details)::before{content:"Select a season for player stats";display:block;margin:0 0 10px;color:#c1dcef;font-size:15px}
 
 </style><!-- Anton
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
@@ -1278,7 +1341,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </h1>
   <div id="titleActions">
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
-    <button id="startBtn"><i></i>Start Game<i></i></button>
+    <button id="startBtn"><i></i>Exhibition<i></i></button>
+    <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
+    <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
@@ -1295,6 +1360,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <details class="past-game">
     <summary>
       <span class="match-line"><span class="result"></span><time></time><span class="length"></span></span>
+      <span class="game-mode"></span>
       <span class="match-teams">
         <span class="club"><img alt=""><span></span><b></b></span>
         <span class="club"><img alt=""><span></span><b></b></span>
@@ -1348,6 +1414,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button id="replay-exit">Back to game</button>
 </div></section>
 </main>
+<dialog id="road" aria-label="Road to Glory">
+  <div id="roadStage">
+    <button id="roadBack"></button><button id="roadAction"></button>
+  </div>
+  <div id="roadNav">
+    <button id="roadHome">Home</button>
+    <button id="roadStats">Season stats</button>
+    <button id="roadCase">Trophy case</button>
+  </div>
+  <div id="roadStatus" aria-live="polite"></div>
+</dialog>
+<dialog id="roadPanel" aria-labelledby="roadPanelTitle">
+  <header><span id="roadPanelTitle"></span><button id="roadDone">Done</button></header>
+  <div id="roadDetails" class="season-details"></div>
+</dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
 <div class="row"><h2 id="music-title">SETTINGS</h2><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
@@ -1512,12 +1593,15 @@ function specialCall(i, kind) {
   g.advanceAt = (i === 1 ? g.lockAt : Math.max(g.age, g.lockAt)) + 24;
   tone("select");
 }
-function newGame(series = [0, 0], rival = null) {
+// Road tiers change decisions only. Exhibition keeps the original CPU.
+let onRoadCheckpoint = null;
+function newGame(series = [0, 0], rival = null, road = null) {
   const period = quarters * 3600;
   g = {
     period,
     series,
     rival,
+    road,
     random: [pick(256), pick(256), pick(256)],
     frame: 0,
     q: 1,
@@ -1609,6 +1693,7 @@ function kick(kicker, kind) {
     g.switchTarget = null;
   }
   phase("kick");
+  if (g.road) onRoadCheckpoint?.();
 }
 function launch() {
   const power = playing(g.kicker)
@@ -2050,7 +2135,9 @@ function call() {
         specialCall(i, "punt");
       }
     }
-    g.calls[i] = g.rival
+    g.calls[i] = g.road && pick(4) < g.road.tier
+      ? roadPlay(need)
+      : g.rival
       ? rivalOffense(need)
       : pick(4) +
         (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
@@ -2064,6 +2151,7 @@ function call() {
       : 0,
   );
   phase("call");
+  if (g.road) onRoadCheckpoint?.();
 }
 function choose(i, n) {
   if (
@@ -2327,12 +2415,23 @@ const coverages = [
     ],
   },
 ];
+function roadPlay(need) {
+  const hurry = g.q === 4 && g.time <= 3600 && g.score[1] <= g.score[0];
+  const short = need <= 3 || yard(g.spot, 1) >= 96;
+  const pass = hurry ? 0.92 : short ? 0.25 : g.down >= 3 ? 0.9 : 0.56;
+  return pick(4) + (Math.random() < pass ? 4 : 0);
+}
 function autoCoverage() {
   if (g.rival?.style.blitz && pick(100) < 53) return 7;
   if (g.rival?.style.safe && pick(100) < 55) return 2 + pick(3);
   const need = Math.abs(g.line - g.spot) / 8;
   const short = need <= 3 || yard(g.spot, g.off) >= 92,
     long = g.down >= 3 && need >= 7;
+  if (g.road && pick(5) < g.road.tier) {
+    // Use down and distance, never the player's current call.
+    const choices = short ? [6, 7, 0, 6, 5] : long ? [4, 3, 1, 4, 2] : [0, 1, 2, 3, 5];
+    return choices[pick(choices.length)];
+  }
   const pool = short
     ? [6, 6, 7, 7, 0, 2, 5, 6]
     : long
@@ -2778,7 +2877,7 @@ function cpuRun(a) {
       a.choice = h;
     }
   }
-  a.decision = g.live + 6 + pick(5);
+  a.decision = g.live + 6 + pick(5) - (g.road?.tier || 0);
   moveAngle(a, a.choice);
 }
 function cpuPass(a) {
@@ -2801,7 +2900,15 @@ function cpuPass(a) {
     }
   }
   const bias = g.rival?.style.deep;
-  if (bias && g.targets.length && pick(100) < 78) {
+  if (g.road && pick(5) < g.road.tier && g.targets.length) {
+    const value = (r) => {
+      const depth = (r.x - g.snapX) * dir(g.off);
+      const space = Math.min(38, ...defenders().filter((d) => !d.fall).map((d) => dist(d, r)));
+      return space * 2 + Math.min(depth, 120) * 0.3 +
+        (g.down >= 3 && (r.x - g.line) * dir(g.off) >= 0 ? 18 : 0);
+    };
+    g.target = g.targets.reduce((best, r, j) => value(r) > value(g.targets[best]) ? j : best, 0);
+  } else if (bias && g.targets.length && pick(100) < 78) {
     // Prefer depth or checkdowns, with a penalty for tight coverage.
     const score = (r) =>
       bias * (r.x - g.snapX) * dir(g.off) +
@@ -9493,7 +9600,7 @@ function modal() {
     ribbon(x - 100, top + 3, 200, 31, "#14354c");
     badge(ctx, x - 76, top + 18, 33);
     lettering(
-      exit ? "END THIS GAME?" : "GAME PAUSED",
+      exit ? (g.road ? "EXIT TO SEASON?" : "END THIS GAME?") : "GAME PAUSED",
       x + 12,
       top + 18,
       10,
@@ -9502,7 +9609,7 @@ function modal() {
     );
     actionButton("RESUME", x - 92, top + 41, 184, 32, pause, true);
     if (exit) {
-      actionButton("CONFIRM EXIT", x - 92, top + 81, 184, 32, goMenu);
+      actionButton("CONFIRM EXIT", x - 92, top + 81, 184, 32, g.road ? () => leaveRoad(false) : goMenu);
       return;
     }
     actionButton("CONTROLS", x - 92, top + 79, 89, 28, help);
@@ -9516,7 +9623,7 @@ function modal() {
     );
     if (saved) actionButton("REPLAY", x - 92, top + 113, 184, 27, replay.open);
     actionButton(
-      "TEAM SELECT",
+      g.road ? "SAVE & EXIT" : "TEAM SELECT",
       x - 92,
       top + (saved ? 146 : 113),
       184,
@@ -9597,7 +9704,8 @@ function matchReport(final) {
     ["LONGEST PLAY", (s) => s.longest],
     ["TURNOVERS", (s) => s.turnovers],
   ];
-  if (final) rows.unshift(["SERIES WINS", (_, i) => g.series[i]]);
+  if (final && g.road) rows.unshift(["SEASON WINS", (_, i) => i ? "—" : (g.road.wins + Number(!win)) + " / 31"]);
+  else if (final) rows.unshift(["SERIES WINS", (_, i) => g.series[i]]);
   else
     rows.unshift([
       "SCORING",
@@ -9638,6 +9746,14 @@ function matchReport(final) {
         "center",
         w - 30,
       );
+    if (g.road) {
+      const won = g.score[0] > g.score[1];
+      const champ = won && g.road.wins === 30;
+      lettering(champ ? "BFL CHAMPIONS" : won ? "OPPONENT DEFEATED" : "REMATCH REQUIRED", 128, 182, 7, sky, "center");
+      actionButton(champ ? "LIFT TROPHY" : "SEASON BOARD", 12, 190, 139, 25, () => leaveRoad(false), true);
+      actionButton("HOME", 157, 190, 87, 25, () => leaveRoad(true));
+      return;
+    }
     actionButton("REMATCH", 6, 190, 78, 25, rematch, true);
     actionButton("NEXT RIVAL", 89, 190, 92, 25, nextOpponent);
     actionButton("MENU", 186, 190, 64, 25, goMenu);
@@ -10452,6 +10568,7 @@ function loadRecord() {
       return {
         wins: saved.wins,
         losses: saved.losses,
+        road: readRoad(saved.road),
         games: Array.isArray(saved.games)
           ? saved.games.filter(validResult)
           : [],
@@ -10606,6 +10723,8 @@ function historyCard(game, expanded) {
   });
   card.querySelector("time").dateTime = date.toISOString();
   card.querySelector(".result").textContent = win ? "WIN" : "LOSS";
+  card.querySelector(".game-mode").textContent =
+    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Exhibition";
   card.querySelector(".length").textContent =
     minutes + " MIN QTR" + (ot ? " · OT" : "");
   const sides = card.querySelectorAll(".club");
@@ -10648,6 +10767,7 @@ function installRecord() {
     more = $("#older-games");
   let record = loadRecord(),
     shown = 0;
+  initRoad(() => record);
   const counted = new WeakSet();
   function addPage() {
     const end = Math.min(record.games.length, shown + 10);
@@ -10691,6 +10811,7 @@ function installRecord() {
       stats: match.stats.map((s) => ({ ...s })),
       playerStats: structuredClone(match.playerStats),
     };
+    if (match.road) finishRoad(record, match, result);
     record.games.unshift(result);
     record[result.score[0] > result.score[1] ? "wins" : "losses"]++;
     storeRecord(record);
@@ -10699,10 +10820,1429 @@ function installRecord() {
   window.addEventListener("storage", (event) => {
     if (event.key === "bfl.record" || event.key === null) {
       record = loadRecord();
+      refreshRoad();
       showRecord(record);
       if (dialog.open) fillHistory();
     }
   });
+}
+
+// The season and its completed games share one atomic local record. Checkpoints
+// are small, separate saves so a new down never rewrites the entire history.
+const roadTeams = teams.map((t) => t.abbr);
+const roadLevels = ["Rookie", "Pro", "All-Pro", "Elite", "Championship"];
+const roadTier = (wins) => [8, 16, 24, 30].filter((n) => wins >= n).length;
+const roadLimit = roadTeams.length - 1;
+let roadRecord, roadBoard, exhibitionChoices, roadSave;
+const season = () => roadRecord().road?.current;
+const roadIndex = (id) => roadTeams.indexOf(id);
+function readRoad(value) {
+  if (!value || !Array.isArray(value.trophies)) return;
+  const s = value.current;
+  const valid =
+    s &&
+    roadTeams.includes(s.team) &&
+    Array.isArray(s.wins) &&
+    s.wins.every((id) => roadTeams.includes(id) && id !== s.team) &&
+    new Set(s.wins).size === s.wins.length &&
+    (s.opponent == null ||
+      (roadTeams.includes(s.opponent) &&
+        s.opponent !== s.team &&
+        !s.wins.includes(s.opponent))) &&
+    [1, 2, 5].includes(s.minutes) &&
+    Number.isInteger(s.losses) &&
+    s.losses >= 0 &&
+    Number.isInteger(s.number) &&
+    s.players;
+  return {
+    current: valid ? s : null,
+    trophies: value.trophies.filter((t) => t && roadTeams.includes(t.team)),
+  };
+}
+function refreshRoad() {
+  const s = season(),
+    n = roadRecord().road?.trophies.length || 0;
+  $("#seasonLabel").textContent = !s
+    ? "New season"
+    : s.team +
+      " · " +
+      (s.wins.length === roadLimit
+        ? "Champions"
+        : s.wins.length + " / " + roadLimit);
+  $("#trophyBtn").textContent = "Trophy case" + (n ? " · " + n : "");
+  $("#trophyBtn").prepend($(".record svg").cloneNode(true));
+  if ($("#road").open) roadBoard.open();
+}
+function startSeason(index) {
+  const record = roadRecord(),
+    last = season();
+  if (last && last.wins.length < roadLimit) return;
+  record.road ??= { trophies: [] };
+  record.road.current = {
+    number: record.road.trophies.length + 1,
+    team: roadTeams[index],
+    minutes: quarters,
+    wins: [],
+    losses: 0,
+    opponent: null,
+    streak: 0,
+    best: 0,
+    players: {},
+    retry: false,
+  };
+  storeRecord(record);
+  refreshRoad();
+}
+function finishRoad(record, match, result) {
+  const s = season(),
+    game = match.road;
+  result.season = game.number;
+  result.round = game.round;
+  // Another tab may already have recorded this round.
+  if (!s || !sameRound(s, game)) return;
+  const won = result.score[0] > result.score[1];
+  if (won) {
+    s.wins.push(s.opponent);
+    s.opponent = null;
+    s.best = Math.max(s.best, ++s.streak);
+  } else {
+    s.losses++;
+    s.streak = 0;
+  }
+  s.retry = !won;
+  for (const [num, line] of Object.entries(result.playerStats[0])) {
+    const total = (s.players[num] ??= { pos: line.pos });
+    for (const [stat, n] of Object.entries(line))
+      if (typeof n === "number") total[stat] = (total[stat] || 0) + n;
+  }
+  if (s.wins.length === roadLimit) {
+    record.road.trophies.unshift({
+      number: s.number,
+      team: s.team,
+      losses: s.losses,
+      best: s.best,
+      at: result.at,
+      players: s.players,
+    });
+  }
+  roadSave = null;
+  try {
+    localStorage.removeItem("bfl.roadCheckpoint");
+  } catch {}
+  refreshRoad();
+}
+function sameRound(s, game) {
+  return (
+    s.number === game.number &&
+    s.team === game.team &&
+    s.opponent === game.opponent &&
+    s.wins.length + s.losses + 1 === game.round
+  );
+}
+function roadCheckpoint(s) {
+  if (!s?.opponent) return null;
+  try {
+    const raw = readSetting("roadCheckpoint");
+    if (raw) roadSave = JSON.parse(raw);
+  } catch {}
+  return roadSave?.game &&
+    sameRound(s, roadSave.game) &&
+    ["call", "kick"].includes(roadSave.phase) &&
+    roadSave.data?.score?.length === 2 &&
+    roadSave.data?.stats?.length === 2
+    ? roadSave
+    : null;
+}
+function checkpoint() {
+  if (!season() || !sameRound(season(), g.road)) return;
+  const data = {};
+  for (const key of [
+    "period",
+    "q",
+    "time",
+    "score",
+    "points",
+    "stats",
+    "playerStats",
+    "injuryAt",
+    "injury",
+    "monsterUsed",
+    "off",
+    "spot",
+    "line",
+    "down",
+    "hash",
+    "calls",
+    "kind",
+    "kicker",
+    "random",
+    "frame",
+  ])
+    data[key] = g[key];
+  roadSave = { game: g.road, phase: mode, data: structuredClone(data) };
+  saveSetting("roadCheckpoint", JSON.stringify(roadSave));
+}
+function playRoad() {
+  const s = season();
+  if (!s?.opponent) return;
+  unlock();
+  const saved = roadCheckpoint(s);
+  exhibitionChoices = { selected, quarters };
+  selected = [roadIndex(s.team), roadIndex(s.opponent)];
+  quarters = s.minutes;
+  const game = {
+    number: s.number,
+    team: s.team,
+    opponent: s.opponent,
+    wins: s.wins.length,
+    round: s.wins.length + s.losses + 1,
+    tier: roadTier(s.wins.length),
+  };
+  roadBoard.close();
+  newGame([0, 0], null, saved ? null : game);
+  if (saved) {
+    const d = saved.data;
+    Object.assign(g, structuredClone(d));
+    if (saved.phase === "kick") kick(d.kicker, d.kind);
+    else {
+      call();
+      g.calls = d.calls.slice();
+    }
+    g.road = game;
+  }
+  launchMatchup();
+}
+function leaveRoad(home) {
+  const champion = mode === "final" && season()?.wins.length === roadLimit;
+  clearTouchPad();
+  goMenu();
+  selected = exhibitionChoices.selected;
+  quarters = exhibitionChoices.quarters;
+  exhibitionChoices = null;
+  showTitle();
+  if (!home) roadBoard.open(champion);
+}
+function roadPanel(stats) {
+  const s = season(),
+    panel = $("#roadPanel"),
+    body = $("#roadDetails");
+  $("#roadPanelTitle").textContent = stats ? "Season stats" : "Trophy case";
+  body.replaceChildren();
+  function row(team, title, detail) {
+    const item = document.createElement("div"),
+      image = new Image(),
+      label = document.createElement("div"),
+      sub = document.createElement("small");
+    item.className = "roadRow";
+    image.src = helmetArt(roadIndex(team)).toDataURL();
+    image.alt = "";
+    sub.textContent = detail;
+    label.append(title, sub);
+    item.append(image, label);
+    return item;
+  }
+  if (stats && s) {
+    body.append(
+      row(
+        s.team,
+        teams[roadIndex(s.team)].name +
+          " · " +
+          s.wins.length +
+          " W  " +
+          s.losses +
+          " L",
+        "Season " +
+          s.number +
+          " · " +
+          s.minutes +
+          " min qtr · Streak " +
+          s.streak +
+          " · Best " +
+          s.best,
+      ),
+    );
+    const lines = document.createElement("div");
+    lines.className = "player-lines";
+    showPlayerLines(lines, s.team, s.players);
+    body.append(lines);
+  } else {
+    const trophies = roadRecord().road?.trophies || [];
+    if (!trophies.length)
+      body.textContent =
+        "Beat all 31 opponents in Road to Glory to earn your first championship trophy.";
+    for (const t of trophies) {
+      const trophy = document.createElement("details");
+      const heading = document.createElement("summary");
+      const item = row(
+        t.team,
+        teams[roadIndex(t.team)].name + " · " + roadLimit + "–" + t.losses,
+        "Season " +
+          t.number +
+          " · " +
+          (t.losses ? "Champions" : "★ Perfect season") +
+          " · Best " +
+          t.best,
+      );
+      const cup = $(".record svg").cloneNode(true);
+      cup.setAttribute("aria-hidden", "true");
+      item.append(cup);
+      heading.append(item);
+      trophy.append(heading);
+      const lines = document.createElement("div");
+      lines.className = "player-lines";
+      trophy.append(lines);
+      trophy.ontoggle = () => {
+        if (trophy.open) showPlayerLines(lines, t.team, t.players || {});
+      };
+      body.append(trophy);
+    }
+  }
+  panel.showModal();
+}
+function initRoad(record) {
+  roadRecord = record;
+  onRoadCheckpoint = checkpoint;
+  roadBoard = createRoadBoard();
+  $("#roadBtn").onclick = () => roadBoard.open();
+  $("#trophyBtn").onclick = $("#roadCase").onclick = () => roadPanel(false);
+  $("#roadStats").onclick = () => roadPanel(true);
+  $("#roadDone").onclick = () => $("#roadPanel").close();
+  refreshRoad();
+}
+
+// Draw the season board on a separate surface so it never changes the field camera.
+function createRoadBoard() {
+  const dialog = $("#road"),
+    stage = $("#roadStage"),
+    cv = document.createElement("canvas"),
+    ctx = cv.getContext("2d"),
+    draw = $("#roadAction"),
+    back = $("#roadBack"),
+    statusText = $("#roadStatus");
+  let YOU,
+    beaten,
+    opponent,
+    picking,
+    champ,
+    number,
+    s,
+    noticeTime,
+    milestone,
+    save,
+    frameId,
+    portrait,
+    images;
+  const narrow = matchMedia("(max-aspect-ratio: 9/10)");
+  function helmet(i, x, y, w, flip = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(helmetArt(i), -w / 2, 0, w, w);
+    ctx.restore();
+  }
+  const gold = "#ffcc54",
+    sun = "#ffec97",
+    mint = "#53f0d4",
+    red = "#ff604f",
+    navy = "#071729",
+    ink = "#041123";
+  const R = Math.round,
+    min = Math.min,
+    max = Math.max,
+    clamp = (x) => min(1, max(0, x)),
+    ease = (x) => 1 - (1 - clamp(x)) ** 3;
+  let W,
+    H,
+    C,
+    mobile,
+    bg,
+    wideBg,
+    base,
+    begin = null,
+    mode = "board",
+    order = [],
+    bus = null;
+  const times = [0];
+  for (let j = 1; j < 24; j++)
+    times.push(times[j - 1] + 68 + Math.round(410 * (j / 23) ** 5));
+  const stop = times.at(-1),
+    switchAt = stop + 790,
+    done = switchAt + 1080;
+  function rect(x, y, w, h, col) {
+    ctx.fillStyle = col;
+    ctx.fillRect(R(x), R(y), R(w), R(h));
+  }
+  function grad(y, h, a, b) {
+    let g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    return g;
+  }
+  function poly(col, ...v) {
+    ctx.beginPath();
+    for (let i = 0; i < v.length; i += 2) ctx.lineTo(R(v[i]), R(v[i + 1]));
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.fill();
+  }
+  function box(x, y, w, h, bg, border, line = 2, r = 6) {
+    const paint = (z, c) =>
+      poly(
+        c,
+        x + r + z,
+        y + z,
+        x + w - r - z,
+        y + z,
+        x + w - z,
+        y + r + z,
+        x + w - z,
+        y + h - r - z,
+        x + w - r - z,
+        y + h - z,
+        x + r + z,
+        y + h - z,
+        x + z,
+        y + h - r - z,
+        x + z,
+        y + r + z,
+      );
+    if (border) paint(0, border);
+    paint(border ? line : 0, bg);
+  }
+  function txt(
+    s,
+    x,
+    y,
+    size,
+    color = white,
+    align = "center",
+    cap = 800,
+    jersey = false,
+    slant = 0,
+  ) {
+    ctx.save();
+    ctx.translate(R(x), R(y));
+    ctx.transform(1, 0, -slant, 1, 0, 0);
+    ctx.font = size + "px " + (jersey ? '"Jersey 10"' : "Anton");
+    ctx.textAlign = align;
+    ctx.textBaseline = "alphabetic";
+    const m = ctx.measureText(s);
+    ctx.fillStyle = color;
+    ctx.fillText(
+      s,
+      0,
+      R((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2),
+      cap,
+    );
+    ctx.restore();
+  }
+  function star(x, y, s, col) {
+    [
+      "0001000",
+      "0001000",
+      "1111111",
+      "0111110",
+      "0011100",
+      "0110110",
+      "0100010",
+    ].forEach((row, j) =>
+      [...row].forEach((v, i) => {
+        if (+v) rect(x + (i - 3) * s, y + (j - 3) * s, s, s, col);
+      }),
+    );
+  }
+  function trophy(x, y, s) {
+    const art = [
+      "   fffffffff   ",
+      "   yyyyyyyyy   ",
+      "yyywywyyyyooyyy",
+      "y  wywyyyyooy y",
+      "y  wywyyyyooy y",
+      " y wywyyyyooy y",
+      "  yywyyyyoooyy ",
+      "    ywyyyoo    ",
+      "     yyooo     ",
+      "      yyo      ",
+      "      yyo      ",
+      "     fyyyo     ",
+      "    yyyoooo    ",
+      "   nnnnnnnnn   ",
+      "   nngggggnn   ",
+      "  nnnnnnnnnnn  ",
+    ];
+    art.forEach((row, j) =>
+      [...row].forEach((v, i) => {
+        if (v !== " ")
+          rect(
+            x + (i - 7) * s,
+            y + (j - 8) * s,
+            s,
+            s,
+            {
+              f: "#fff7c9",
+              y: gold,
+              o: "#e68526",
+              w: "#fff392",
+              n: "#031121",
+              g: "#d48131",
+            }[v],
+          );
+      }),
+    );
+  }
+  function glint(x, y, n) {
+    if (n < 1) return;
+    rect(x - n, y, 2 * n + 2, 2, white);
+    rect(x, y - n, 2, 2 * n + 2, white);
+    rect(x - 1, y - 1, 4, 4, white);
+  }
+  function lights(y, w) {
+    for (let d of [-1, 1])
+      for (let j = 0; j < 3; j++) {
+        const x = C + d * (w + j * 17);
+        poly(
+          j === 1 ? gold : mint,
+          x - d * 6,
+          y - 9,
+          x - d * 1,
+          y - 9,
+          x + d * 7,
+          y,
+          x - d * 1,
+          y + 9,
+          x - d * 6,
+          y + 9,
+          x + d * 2,
+          y,
+        );
+      }
+  }
+  function load(src) {
+    return new Promise((ok) => {
+      const im = new Image();
+      im.onload = () => ok(im);
+      im.src = src;
+    });
+  }
+  function head() {
+    const label = "SEASON " + String(number).padStart(2, "0"),
+      record = picking
+        ? "PICK TEAM"
+        : beaten.length + " W   " + s.losses + " L";
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, 125);
+    ctx.clip();
+    ctx.drawImage(wideBg, 0, mobile ? -83 : -114, W, mobile ? 346 : 447);
+    ctx.restore();
+    rect(0, 0, W, 104, grad(0, 104, "#03122bee", "#08162f7c"));
+    rect(0, 74, W, 45, grad(74, 45, "#03122600", navy));
+    const y = mobile ? 60 : 49,
+      sz = mobile ? 40 : 54;
+    if (mobile) {
+      badge(ctx, 42, 21, 69);
+      txt(label + "    •    " + record, W - 18, 21, 15, white, "right");
+    } else {
+      badge(ctx, 82, 47, 112);
+      rect(156, 26, 2, 43, "#90c5e488");
+      txt(label, W - 40, 31, 17, mint, "right");
+      txt(record, W - 40, 61, 27, white, "right");
+      rect(W - 156, 26, 2, 43, "#90c5e488");
+    }
+    const titleX = C + (mobile ? 18 : 25);
+    for (let dy of [5, 0]) {
+      txt(
+        "ROAD TO",
+        titleX - 5,
+        y + dy,
+        sz,
+        dy ? "#03132a" : white,
+        "right",
+        260,
+        false,
+        0.12,
+      );
+      txt(
+        "GLORY",
+        titleX + 6,
+        y + dy,
+        sz,
+        dy ? "#7c3f22" : gold,
+        "left",
+        240,
+        false,
+        0.12,
+      );
+    }
+    lights(y, mobile ? 147 : 202);
+  }
+  function staticBoard() {
+    rect(0, 0, W, H, navy);
+    ctx.drawImage(bg, 0, 0, W, H);
+    rect(0, 0, W, H, grad(0, H, "#02132af7", "#001022ab"));
+    head();
+    const pad = mobile ? 12 : 32,
+      w = W - pad * 2,
+      py = mobile ? 98 : 106;
+    box(pad, py, w, 64, grad(py, 64, "#193d55", "#0c253a"), "#37617c", 2);
+    const tx = pad + (mobile ? 52 : 67),
+      end = W - pad - 18;
+    trophy(pad + (mobile ? 25 : 33), py + 32, mobile ? 2 : 3);
+    if (picking) {
+      txt("CHOOSE YOUR TEAM", tx, py + 20, 20, gold, "left");
+      txt(
+        "Your team stays locked until you beat all 31 opponents.",
+        tx,
+        py + 44,
+        16,
+        white,
+        "left",
+        end - tx,
+      );
+    } else {
+      txt(
+        beaten.length + " / 31 DEFEATED",
+        tx,
+        py + 21,
+        mobile ? 17 : 19,
+        white,
+        "left",
+      );
+      txt(
+        roadLimit - beaten.length + " REMAINING",
+        end,
+        py + 21,
+        mobile ? 16 : 18,
+        mint,
+        "right",
+      );
+      txt(
+        champ ? "CHAMPION" : roadLevels[roadTier(beaten.length)].toUpperCase(),
+        C + 18,
+        py + 21,
+        16,
+        gold,
+        "center",
+        mobile ? 98 : 200,
+      );
+      const step = (end - tx + 3) / roadLimit;
+      for (let j = 0; j < roadLimit; j++) {
+        const x = tx + j * step;
+        rect(x, py + 38, step - 3, 12, j < beaten.length ? gold : "#05192b");
+        rect(x, py + 38, step - 3, 3, j < beaten.length ? sun : "#06101e");
+      }
+    }
+    for (let i = 0; i < teams.length; i++) tile(i, 0);
+    const ky = mobile ? 730 : 566;
+    if (picking) {
+      txt(
+        "SELECT A HELMET   •   " + quarters + " MIN QUARTERS",
+        C,
+        ky,
+        17,
+        mint,
+      );
+      return;
+    }
+    const groups = mobile ? [75, C, W - 75] : [C - 185, C, C + 185];
+    for (const [j, title] of ["YOUR TEAM", "DEFEATED", "NEXT UP"].entries()) {
+      const x = groups[j] - 49;
+      if (j === 0) star(x, ky, 2.6, gold);
+      else if (j === 1) cross(x + 1, ky, 7);
+      else box(x - 9, ky - 9, 18, 18, "#114454", mint, 2, 2);
+      txt(
+        title,
+        x + 19,
+        ky,
+        mobile ? 15 : 16,
+        j === 0 ? gold : j === 1 ? "#ff8a7b" : mint,
+        "left",
+      );
+    }
+  }
+  function cross(x, y, r) {
+    for (let k = -r; k <= r; k += 2)
+      for (const d of [-1, 1]) rect(x + k - 3, y + k * d - 3, 7, 7, "#350f20");
+    for (let k = -r; k <= r; k += 2)
+      for (const d of [-1, 1]) rect(x + k - 2, y + k * d - 2, 5, 5, red);
+  }
+  const pos = (i) => {
+    const cols = mobile ? 4 : 8;
+    return mobile
+      ? [12 + (i % cols) * 115, 174 + Math.floor(i / cols) * 68, 111, 63]
+      : [32 + (i % cols) * 113, 182 + Math.floor(i / cols) * 92, 105, 85];
+  };
+  function tile(i, power) {
+    const [x, y, w, h] = pos(i),
+      cx = x + w / 2,
+      cy = y + h / 2,
+      me = i === YOU,
+      out = beaten.includes(i),
+      color = me ? gold : mint;
+    const a = teams[i].uniforms[0],
+      b = power ? "#1b8a87" : me ? "#614324" : out ? "#102338" : "#21445d",
+      d = power ? "#094455" : me ? "#30281f" : out ? "#081729" : "#0a2237";
+    ctx.save();
+    if (power) {
+      ctx.shadowColor = mint;
+      ctx.shadowBlur = power * 19;
+    }
+    box(x, y + 3, w, h, "#020b1d");
+    box(
+      x,
+      y,
+      w,
+      h,
+      grad(y, h, b, d),
+      me || power ? color : out ? "#253a4d" : "#3a6380",
+      me || power ? 3 : 1,
+      5,
+    );
+    ctx.shadowBlur = 0;
+    if (!out) {
+      rect(x + 5, y + 2, w - 10, 2, me || power ? color : "#a7e4ff33");
+      if (!me && !power) rect(x + 10, y + h - 3, w - 20, 2, shade(a[2], 0.24));
+    }
+    const hx = mobile ? x + 31 : cx,
+      hy = mobile ? y + 8 : y + 5,
+      dim = mobile ? 52 : 58;
+    if (out) ctx.globalAlpha = 0.37;
+    helmet(i, hx, hy, dim);
+    ctx.globalAlpha = 1;
+    txt(
+      teams[i].abbr,
+      mobile ? x + 83 : cx,
+      mobile ? cy : y + 70,
+      mobile ? 20 : 18,
+      me ? gold : power ? mint : out ? "#7990a3" : white,
+      "center",
+      mobile ? 43 : 74,
+    );
+    if (out) cross(hx - 2, hy + dim * 0.42, mobile ? 12 : 16);
+    if (me) star(x + w - 14, y + 12, mobile ? 1.8 : 2.2, gold);
+    if (power) {
+      for (const side of [-1, 1]) {
+        let q = cx + side * (w / 2 - 6);
+        poly(mint, q, cy - 7, q, cy + 7, q - side * 7, cy);
+      }
+    }
+    ctx.restore();
+  }
+  function action(x, y, w, h, label, selected = true, move = 0) {
+    const color = selected ? gold : "#193950";
+    box(x, y + 5, w, h, selected ? "#a25820" : "#030c19");
+    box(
+      x,
+      y,
+      w,
+      h,
+      grad(
+        y,
+        h,
+        selected ? "#ffdd70" : "#22455f",
+        selected ? "#ffb933" : "#102b40",
+      ),
+      selected ? sun : "#426c86",
+      2,
+    );
+    txt(
+      label,
+      x + w / 2,
+      y + h / 2,
+      selected ? (mobile ? 24 : 26) : 20,
+      selected ? navy : white,
+      "center",
+      w - 60,
+    );
+    if (selected)
+      for (const side of [-1, 1])
+        for (let j = 0; j < 2; j++) {
+          const px = x + w / 2 + side * (w / 2 - 20 - j * 10 - move),
+            py = y + h / 2;
+          poly(
+            j ? "#69431e" : "#bc8123",
+            px + side * 3,
+            py - 8,
+            px - side * 3,
+            py - 8,
+            px - side * 10,
+            py,
+            px - side * 3,
+            py + 8,
+            px + side * 3,
+            py + 8,
+            px - side * 4,
+            py,
+          );
+        }
+  }
+  function bar(active, lock, t) {
+    const pad = mobile ? 12 : 32,
+      y = mobile ? 753 : 594;
+    const h = mobile ? 62 : 84,
+      s = mobile ? 57 : 76;
+    box(pad, y, W - 2 * pad, h, grad(y, h, "#102c45", "#06192f"), "#40708e", 2);
+    const tx = pad + s + 15;
+    for (let i = 0; i < 2; i++) {
+      const you = !i,
+        id = you ? YOU : active,
+        ax = you ? tx : W - tx,
+        align = you ? "left" : "right",
+        hx = you ? pad + s / 2 + 9 : W - pad - s / 2 - 9;
+      if (i && (picking || champ)) {
+        txt(
+          picking ? "NEW SEASON" : "SEASON COMPLETE",
+          ax,
+          y + h * 0.31,
+          mobile ? 13 : 15,
+          mint,
+          align,
+        );
+        txt(
+          picking ? "31 OPPONENTS" : s.losses ? "CHAMPIONS" : "PERFECT SEASON",
+          ax,
+          y + h * 0.68,
+          mobile ? 21 : 27,
+          white,
+          align,
+          mobile ? 130 : 180,
+        );
+        trophy(hx, y + h / 2, mobile ? 3 : 4);
+        continue;
+      }
+      if (id >= 0) helmet(id, hx, y + 7, s, !you);
+      else {
+        ctx.save();
+        ctx.globalAlpha = 0.32;
+        ctx.filter = "grayscale(1)";
+        helmet(0, hx, y + 7, s, true);
+        ctx.restore();
+        txt("?", hx + 6, y + h / 2 - 2, 40, white);
+      }
+      txt(
+        you ? "YOUR TEAM" : lock ? "NEXT OPPONENT" : "OPPONENT",
+        ax,
+        y + h * 0.31,
+        mobile ? 13 : 15,
+        you ? gold : mint,
+        align,
+      );
+      txt(
+        id < 0 ? "UNKNOWN" : teams[id].name,
+        ax,
+        y + h * 0.68,
+        mobile ? 21 : 27,
+        white,
+        align,
+        mobile ? 125 : 184,
+      );
+    }
+    if (mobile && !picking && !champ) txt("VS", C, y + h / 2, 22, gold);
+    const w = mobile ? W - 24 : 290,
+      x = C - w / 2,
+      by = mobile ? 826 : y + 15,
+      bh = mobile ? 44 : 54;
+    if (mode === "board")
+      action(x, by, w, bh, actionLabel(), true, 2 * Math.sin(t / 220));
+    else {
+      box(x, by, w, bh, lock ? mint : "#081929", mint, 2);
+      txt(
+        lock
+          ? "MATCHUP SET"
+          : "DRAWING" + ".".repeat(1 + (Math.floor(t / 190) % 3)),
+        C,
+        by + bh / 2,
+        24,
+        lock ? ink : mint,
+      );
+      if (!lock)
+        for (let j = 0; j < 7; j++)
+          for (let d of [-1, 1]) {
+            let l = 6 + 16 * Math.abs(Math.sin(t * 0.008 + j));
+            rect(C + (78 + j * 8) * d, by + (bh - l) / 2, 4, l, mint);
+          }
+    }
+  }
+  function controls(btn, x, y, w, h) {
+    Object.assign(btn.style, {
+      left: (x / W) * 100 + "%",
+      top: (y / H) * 100 + "%",
+      width: (w / W) * 100 + "%",
+      height: (h / H) * 100 + "%",
+    });
+  }
+  function buttons() {
+    const result = mode === "result",
+      busy = mode === "spin";
+    back.hidden = !result;
+    draw.disabled = busy;
+    cv.style.cursor = picking ? "pointer" : "default";
+    draw.setAttribute("aria-label", actionLabel());
+    if (result) {
+      const y = mobile ? 780 : 599;
+      controls(back, C - (mobile ? 219 : 307), y, mobile ? 178 : 223, 58);
+      controls(draw, C - (mobile ? 30 : 68), y, mobile ? 250 : 376, 58);
+    } else
+      controls(
+        draw,
+        mobile ? 12 : 335,
+        mobile ? 826 : 609,
+        mobile ? 456 : 290,
+        mobile ? 44 : 54,
+      );
+  }
+  function showdown(i, u) {
+    ctx.drawImage(bg, 0, 0, W, H);
+    rect(0, 0, W, H, grad(0, H, "#050c23ab", "#05112a18"));
+    let v = ease((u - 55) / 375),
+      a = ease((u - 400) / 250);
+    const top = mobile ? 236 : 148,
+      h = mobile ? 240 : 270,
+      mid = top + h / 2;
+    const home = teams[YOU],
+      other = teams[i],
+      rgb = other.uniforms[0][2];
+    const rnd = seedStream(824);
+    for (let j = 0; j < 45; j++) {
+      const x = rnd() * W,
+        y = rnd() * top;
+      if (Math.abs(x - C) > 170) glint(x, y, max(0, Math.sin(u / 257 + j)) * 3);
+    }
+    badge(ctx, C, mobile ? 65 : 40, 115);
+    txt(
+      "GAME " + (beaten.length + s.losses + 1),
+      C,
+      mobile ? 121 : 77,
+      21,
+      mint,
+    );
+    lights(mobile ? 121 : 77, 64);
+    txt(
+      "NEXT MATCHUP",
+      C,
+      mobile ? 177 : 119,
+      mobile ? 48 : 36,
+      white,
+      "center",
+      W - 60,
+      false,
+      0.09,
+    );
+    for (let side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(C + side * (1 - v) * (C + 120), mid);
+      ctx.scale(side, 1);
+      poly(
+        grad(
+          -h / 2,
+          h,
+          side === 1 ? shade(rgb, 0.08) + "d6" : "#627594ce",
+          side === 1 ? shade(rgb, -0.67) + "ea" : "#041124ed",
+        ),
+        32,
+        -h / 2,
+        C + 40,
+        -h / 2,
+        C + 40,
+        h / 2,
+        -32,
+        h / 2,
+      );
+      for (let j = 0; j < 13; j++) {
+        let x = 46 + ((j * 39 + u * 0.04) % (C + 55));
+        poly(
+          "#ffffff0c",
+          x,
+          -h / 2,
+          x + 12,
+          -h / 2,
+          x - 52,
+          h / 2,
+          x - 64,
+          h / 2,
+        );
+      }
+      rect(32, -h / 2, C, 4, side === 1 ? shade(rgb, 0.65) : "#d3e2f7");
+      rect(
+        -32,
+        h / 2 - 3,
+        C + 44,
+        4,
+        side === 1 ? shade(rgb, 0.65) : "#d3e2f7",
+      );
+      for (let j = 0; j < 32; j++) {
+        const x =
+          45 + ((rnd() * (C + 170) - ((u * 0.65) % 180) + 180) % (C + 120));
+        rect(
+          x,
+          -h / 2 + 10 + rnd() * (h - 20),
+          20 + rnd() * 90,
+          2 + (j % 3),
+          "#ffffff36",
+        );
+      }
+      ctx.restore();
+    }
+    const size = mobile ? 178 : 250;
+    for (let side of [-1, 1]) {
+      const xx =
+        C +
+        side *
+          ((mobile ? 125 : 218) +
+            (1 - v) * (C + 200) -
+            Math.sin(clamp((u - 370) / 170) * Math.PI) * 14);
+      const yy = mid - size * 0.46;
+      ctx.fillStyle = "#04111f88";
+      ctx.beginPath();
+      ctx.ellipse(xx, yy + size * 0.89, size * 0.43, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      helmet(side === 1 ? i : YOU, xx, yy, size, side === 1);
+    }
+    if (a) {
+      const flick = max(0, 1 - (u - 400) / 460);
+      for (let j = 0; j < 46; j++) {
+        const angle = rnd() * 6.28,
+          length = (1 - flick) * (80 + rnd() * 420);
+        ctx.globalAlpha = flick;
+        rect(
+          C + Math.cos(angle) * length,
+          mid + Math.sin(angle) * length,
+          5 + rnd() * 9,
+          5,
+          [white, gold, mint][j % 3],
+        );
+      }
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.translate(C, mid);
+      const size = (mobile ? 0.76 : 1) * (a + 0.23 * Math.sin(a * Math.PI));
+      ctx.scale(size, size);
+      poly("#031321", -40, -59, 61, -59, 39, 58, -61, 58);
+      poly(gold, -47, -64, 65, -64, 62, -56, -50, -56);
+      poly(gold, -63, 56, 48, 56, 45, 64, -66, 64);
+      txt("VS", 0, 1, 68, gold, "center", 92, false, 0.13);
+      ctx.restore();
+    }
+    const y = top + h + (mobile ? 52 : 51);
+    for (let side of [-1, 1]) {
+      ctx.save();
+      ctx.globalAlpha = ease((u - 400) / 330);
+      let x = C + side * W * 0.25;
+      const cap = W * 0.45;
+      box(x - cap / 2, y - 35, cap, 81, "#031325f5", "#305777", 2);
+      txt(
+        side < 0 ? "YOUR TEAM" : "OPPONENT",
+        x,
+        y - 14,
+        mobile ? 16 : 18,
+        side < 0 ? gold : mint,
+      );
+      txt(
+        side < 0 ? home.name : other.name,
+        x,
+        y + 18,
+        mobile ? 26 : 36,
+        white,
+        "center",
+        cap - 20,
+      );
+      ctx.restore();
+    }
+    if (u >= 400 && u < 520)
+      rect(
+        0,
+        0,
+        W,
+        H,
+        "rgba(255,246,210," + 0.48 * (1 - (u - 400) / 120) + ")",
+      );
+    const ay = mobile ? 780 : 599;
+    ctx.save();
+    ctx.globalAlpha = ease((u - 685) / 325);
+    if (mobile) {
+      star(C, 680, 4, gold);
+      star(C - 46, 680, 3, mint);
+      star(C + 46, 680, 3, mint);
+    }
+    action(
+      C - (mobile ? 219 : 307),
+      ay,
+      mobile ? 178 : 223,
+      58,
+      "SEASON BOARD",
+      false,
+    );
+    action(
+      C - (mobile ? 30 : 68),
+      ay,
+      mobile ? 250 : 376,
+      58,
+      "KICK OFF",
+      true,
+      Math.sin(u * 0.006) * 2,
+    );
+    ctx.restore();
+  }
+  function paint(t, elapsed = -1) {
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    if (mode === "champion") return celebration(t);
+    const win = order.at(-1),
+      u = elapsed - switchAt;
+    if (u < 240) {
+      ctx.drawImage(base, 0, 0, W, H);
+      const index = times.findLastIndex((x) => x <= elapsed),
+        id = index < 0 ? opponent : order[index],
+        locked = index < 0 ? id >= 0 : elapsed >= stop;
+      glint(mobile ? 48 : 78, mobile ? 119 : 117, 4 + Math.sin(t * 0.004) * 5);
+      if (id >= 0) {
+        const [x, y, w, h] = pos(id),
+          phase = index < 0 ? t : elapsed - times[index];
+        tile(id, locked ? 1 + 0.25 * Math.cos(phase * 0.018) : 0.72);
+        const q = locked ? 1 + 0.5 * Math.cos(phase * 0.018) : 1;
+        if (locked) {
+          rect(x + 3, y + 3, w - 6, h - 6, "rgba(95,255,222," + 0.22 * q + ")");
+          glint(x + w - 5, y + 4, 8 * q);
+        }
+      }
+      bar(id, locked, t);
+      if (mode === "board" && milestone && t - noticeTime < 2350)
+        banner(t - noticeTime);
+    }
+    const x = ((u + 240) / 480) * (W + H * 0.32 + 360) - 200;
+    if (u >= -240) {
+      ctx.save();
+      if (u < 240) {
+        ctx.beginPath();
+        ctx.moveTo(-1, 0);
+        ctx.lineTo(x + 50, 0);
+        ctx.lineTo(x + 50 - H * 0.32, H);
+        ctx.lineTo(-1, H);
+        ctx.clip();
+      }
+      showdown(win, u);
+      ctx.restore();
+    }
+    if (Math.abs(u) < 240) {
+      for (const [offset, w, c] of [
+        [0, 156, navy],
+        [-22, 23, mint],
+        [113, 21, gold],
+        [161, 8, white],
+      ]) {
+        const k = x + offset;
+        poly(c, k, 0, k + w, 0, k + w - H * 0.32, H, k - H * 0.32, H);
+      }
+    }
+  }
+  function note(t, hz, dur, amp, type = "triangle", to = hz) {
+    const a = ac,
+      o = a.createOscillator(),
+      g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(hz, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.00001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.007);
+    g.gain.exponentialRampToValueAtTime(0.00001, t + dur);
+    o.connect(g).connect(bus);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  function music() {
+    unlock();
+    if (!sound || !ac) return;
+    const t = ac.currentTime;
+    bus?.disconnect();
+    bus = ac.createGain();
+    bus.gain.value = Number($("#effects-level").value) / 100;
+    bus.connect(ac.destination);
+    if (mode === "champion") {
+      [392, 494, 587, 784, 988, 1175, 1568].forEach((hz, j) => {
+        note(t + j * 0.12, hz, 1.6, 0.125, "triangle");
+        note(t + j * 0.12, hz / 2, 1.5, 0.08, "square");
+      });
+      return;
+    }
+    times.forEach((ms, j) => {
+      const at = t + ms / 1000;
+      note(at, 520 + 19 * j, 0.085, 0.058, "square", 460 + 21 * j);
+      note(at, 116, 0.12, 0.145, "triangle", 62);
+    });
+    const lock = t + stop / 1000;
+    for (let j = 0; j < 3; j++)
+      note(lock + j * 0.075, [587, 740, 880][j], 0.48, 0.093, "square");
+    note(lock + 0.55, 105, 0.45, 0.23, "sawtooth", 684);
+    const hit = t + (switchAt + 400) / 1000;
+    note(hit, 180, 0.68, 0.45, "sine", 37);
+    [293.66, 440, 587, 740, 880, 1174.6].forEach((hz, j) => {
+      note(hit + j * 0.07, hz, 0.9, 0.079, "square");
+      note(hit + j * 0.07, hz / 2, 1.3, 0.1, "triangle");
+    });
+  }
+  function actionLabel() {
+    if (mode === "result") return "KICK OFF";
+    if (mode === "champion") return "SEASON BOARD";
+    if (picking) return "START SEASON";
+    if (champ) return "NEW SEASON";
+    if (save) return "RESUME GAME";
+    if (opponent >= 0) return s.retry ? "RETRY GAME" : "KICK OFF";
+    return "DRAW OPPONENT";
+  }
+  function banner(t) {
+    const w = mobile ? 410 : 480,
+      y = H * 0.44 - 55 * max(0, 1 - t / 240) ** 2;
+    ctx.save();
+    ctx.globalAlpha = clamp((2350 - t) / 360);
+    box(C - w / 2, y, w, 91, navy, gold, 3);
+    trophy(C - w / 2 + 42, y + 46, 4);
+    txt(milestone, C + 27, y + 30, 27, gold, "center", w - 110);
+    txt(
+      "WIN STREAK  " + s.streak + "   •   BEST  " + s.best,
+      C + 27,
+      y + 64,
+      18,
+      white,
+    );
+    ctx.restore();
+  }
+  function celebration(t) {
+    const time = t - noticeTime;
+    ctx.drawImage(bg, 0, 0, W, H);
+    rect(0, 0, W, H, "#0313288c");
+    const rnd = seedStream(17);
+    for (let j = 0; j < 155; j++) {
+      const x = (rnd() * W + 20 * Math.sin(time * 0.002 + j)) % W,
+        y = (rnd() * H + 0.001 * time * (60 + rnd() * 160)) % H;
+      rect(
+        x,
+        y,
+        3 + Math.abs(Math.sin(j + time / 100)) * 6,
+        5,
+        [gold, mint, red, white][j % 4],
+      );
+    }
+    badge(ctx, C, 62, 122);
+    txt(
+      s.losses ? "SEASON " + number : "★  PERFECT SEASON  ★",
+      C,
+      124,
+      25,
+      mint,
+    );
+    txt(
+      "BFL CHAMPIONS",
+      C,
+      184,
+      mobile ? 48 : 65,
+      gold,
+      "center",
+      W - 35,
+      false,
+      0.1,
+    );
+    const y = H * 0.51 + 100 * (1 - ease(time / 900));
+    trophy(C - 6, y, 14);
+    glint(C + 60, y - 102, 10 + Math.sin(time * 0.006) * 10);
+    for (const d of [-1, 1])
+      helmet(
+        YOU,
+        C + d * (mobile ? 169 : 242),
+        y - 57,
+        mobile ? 120 : 170,
+        d === 1,
+      );
+    box(C - 210, H - 210, 420, 106, navy, gold);
+    txt(teams[YOU].name, C, H - 174, 36, white, "center", 383);
+    txt(
+      roadLimit + " W    " + s.losses + " L     •     BEST STREAK  " + s.best,
+      C,
+      H - 130,
+      23,
+      mint,
+    );
+    action(C - 145, H - 80, 290, 53, "SEASON BOARD");
+  }
+  function drawOpponent() {
+    if (!s || s !== season() || s.opponent || champ) return;
+    const pool = roadTeams
+      .map((_, i) => i)
+      .filter((i) => i !== YOU && !beaten.includes(i));
+    opponent = pool[pick(pool.length)];
+    s.opponent = roadTeams[opponent];
+    storeRecord(roadRecord());
+    // Only the visual sequence is shuffled. The final pick is already saved.
+    order = [];
+    for (let j = 0; j < times.length - 1; j++) {
+      const choices = pool.filter(
+        (i) => i !== order.at(-1) && (j !== times.length - 2 || i !== opponent),
+      );
+      order.push(
+        choices.length
+          ? choices[pick(choices.length)]
+          : (pool.find((i) => i !== opponent) ?? opponent),
+      );
+    }
+    order.push(opponent);
+    begin = performance.now();
+    mode = "spin";
+    buttons();
+    statusText.textContent = "Drawing opponent";
+    music();
+  }
+  function actionClick() {
+    if (mode === "spin" || !base) return;
+    if (mode === "champion") return open(false);
+    if (picking) return startSeason(YOU);
+    if (champ) return open(false, true);
+    if (opponent >= 0) return playRoad();
+    drawOpponent();
+  }
+  function layout() {
+    mobile = narrow.matches;
+    W = mobile ? 480 : 960;
+    H = mobile ? 880 : 700;
+    C = W / 2;
+    cv.width = W * 2;
+    cv.height = H * 2;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    bg = mobile ? portrait : wideBg;
+    staticBoard();
+    base = document.createElement("canvas");
+    base.width = cv.width;
+    base.height = cv.height;
+    base.getContext("2d").drawImage(cv, 0, 0);
+    buttons();
+    if (mode === "champion") controls(draw, C - 145, H - 80, 290, 53);
+    cv.setAttribute(
+      "aria-label",
+      "Season " +
+        number +
+        ". " +
+        teams[YOU].name +
+        ". " +
+        (picking
+          ? "Choose a helmet with arrow keys."
+          : beaten.length +
+            " defeated." +
+            (opponent >= 0 ? " Next up " + teams[opponent].name : "")),
+    );
+  }
+  function loop(t) {
+    if (!dialog.open) return;
+    const ms = begin === null ? -1 : t - begin;
+    if (ms >= done && mode === "spin") {
+      mode = "result";
+      buttons();
+      statusText.textContent =
+        teams[YOU].name + " versus " + teams[opponent].name;
+      draw.focus({ preventScroll: true });
+    }
+    if (!document.hidden && !$("#roadPanel").open) paint(t, ms);
+    frameId = requestAnimationFrame(loop);
+  }
+  function close() {
+    cancelAnimationFrame(frameId);
+    bus?.disconnect();
+    bus = null;
+    dialog.close();
+    cv.remove();
+    base = null;
+  }
+  async function open(celebrate = false, fresh = false) {
+    cancelAnimationFrame(frameId);
+    bus?.disconnect();
+    bus = null;
+    s = season();
+    number = (roadRecord().road?.trophies.length || 0) + 1;
+    picking = !s || fresh;
+    champ = !picking && s.wins.length === roadLimit;
+    if (!picking) number = s.number;
+    YOU = picking ? selected[0] : roadIndex(s.team);
+    beaten = picking ? [] : s.wins.map(roadIndex);
+    opponent = picking ? -1 : roadIndex(s.opponent);
+    save = roadCheckpoint(s);
+    milestone =
+      !picking && opponent < 0 && [8, 16, 24, 30].includes(beaten.length)
+        ? roadLevels[roadTier(beaten.length)].toUpperCase() + " UNLOCKED"
+        : "";
+    mode = champ && celebrate ? "champion" : "board";
+    begin = null;
+    $("#roadStats").hidden = picking;
+    $("#roadHome").textContent = fresh ? "Back" : "Home";
+    statusText.textContent =
+      save && !picking
+        ? "Saved • " +
+          (save.data.q === 5 ? "OT" : "Q" + save.data.q) +
+          " • " +
+          save.data.score.join(" – ")
+        : "";
+    stage.prepend(cv);
+    if (!dialog.open) dialog.showModal();
+    if (celebrate && champ) music();
+    images ??= Promise.all([
+      load(stadiumBackdrop(960, 700)),
+      load(stadiumBackdrop(480, 880)),
+      document.fonts.load("30px Anton"),
+    ]);
+    [wideBg, portrait] = await images;
+    if (!dialog.open) return;
+    cancelAnimationFrame(frameId);
+    noticeTime = performance.now();
+    layout();
+    loop(noticeTime);
+    draw.focus({ preventScroll: true });
+  }
+  function select(i) {
+    if (!picking || i === YOU) return;
+    YOU = i;
+    layout();
+    draw.setAttribute("aria-label", "Start season with " + teams[i].name);
+  }
+  cv.onclick = (e) => {
+    if (!picking) return;
+    const b = cv.getBoundingClientRect(),
+      x = ((e.clientX - b.left) * W) / b.width,
+      y = ((e.clientY - b.top) * H) / b.height;
+    for (let i = 0; i < teams.length; i++) {
+      const [l, t, w, h] = pos(i);
+      if (x >= l && x < l + w && y >= t && y < t + h) select(i);
+    }
+  };
+  dialog.addEventListener("keydown", (e) => {
+    if (e.repeat && ["Enter", "Space", "KeyX"].includes(e.code)) {
+      e.preventDefault();
+      return;
+    }
+    if (e.code === "KeyX") {
+      e.stopPropagation();
+      e.preventDefault();
+      actionClick();
+    }
+    if (picking && e.code.startsWith("Arrow")) {
+      e.preventDefault();
+      const n = mobile ? 4 : 8;
+      select(
+        (YOU +
+          teams.length +
+          { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.code]) %
+          teams.length,
+      );
+    }
+  });
+  draw.onclick = actionClick;
+  back.setAttribute("aria-label", "Season board");
+  back.onclick = () => open();
+  $("#roadHome").onclick = () => (picking && s ? open() : close());
+  dialog.oncancel = (e) => {
+    e.preventDefault();
+    close();
+  };
+  narrow.addEventListener("change", () => {
+    if (dialog.open && base) layout();
+  });
+  return { open, close };
 }
 
 // Browser preferences stay independent of the per-match and rematch state.
@@ -11667,7 +13207,7 @@ function render() {
           ? "Tap the screen or press a game key to skip halftime"
           : "Enter to continue",
       dead: "Play complete",
-      final: BFL_DATA.modern
+      final: g?.road ? "Enter season board  ·  Esc home" : BFL_DATA.modern
         ? "Enter rematch  ·  N next rival  ·  Esc menu"
         : "Enter for a new match",
     }[mode] || "H for controls   ·   Esc to pause";
@@ -11976,6 +13516,10 @@ function press(code) {
     return;
   }
   if (BFL_DATA.modern && mode === "final") {
+    if (g.road) {
+      if (start || a || b || esc) leaveRoad(esc);
+      return;
+    }
     if (start || a) rematch();
     else if (code === "KeyN") nextOpponent();
     else if (esc || b) goMenu();
@@ -12079,7 +13623,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (touchLandscape.matches || soundtrack.open() || $("#guide").open || $("#history").open) return;
+  if (touchLandscape.matches || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (
       [
@@ -12202,7 +13746,7 @@ function showActions() {
     }
   } else if (mode === "break") x = "NEXT";
   else if (mode === "final") {
-    x = "REMATCH";
+    x = g.road ? "SEASON" : "REMATCH";
     z = "MENU";
   }
   if (fireButtons[0].dataset.action !== z) fireButtons[0].dataset.action = z;
