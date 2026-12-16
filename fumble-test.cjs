@@ -32,6 +32,7 @@ function test() {
       assert.equal(g.off, next);
       assert.equal(g.fumbleReturn, lost);
       assert.equal(g.stats[i].turnovers, +lost);
+      assert.equal(g.stats[i].rushing, lost ? dir(i) : 0);
       const start = winner.x;
       held.add("ArrowRight");
       for (let n = 0; n < 20; n++) step();
@@ -40,6 +41,7 @@ function test() {
       winner.x = coord(101, next);
       step();
       assert.equal(g.score[next], 6);
+      assert.equal(g.stats[next].rushing, lost ? 0 : 50);
       proceed();
       assert.equal(g.kind, "pat");
       assert.equal(g.kicker, next);

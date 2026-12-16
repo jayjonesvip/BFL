@@ -70,6 +70,10 @@ const { chromium } = require("playwright-core"),
     );
     assert.equal(await art.isVisible(), false);
     assert.deepEqual(await visibleNav(), ["pause"]);
+    const totals = () => ev(
+      "Array.from(document.querySelectorAll('#game-stats tbody tr'), row => Array.from(row.cells, c => c.textContent))",
+    );
+    assert.deepEqual(await totals(), [["LV", "0", "0", "0"], ["SF", "0", "0", "0"]]);
     const frame = await ev("g.frame");
     await page.tap("#pause");
     assert.deepEqual(await ev("step();[overlay,g.frame]"), ["pause", frame]);
@@ -127,10 +131,23 @@ const { chromium } = require("playwright-core"),
     await page.tap("#pause");
     await tapMenu(149, 148);
     assert.equal(await ev("overlay"), "replay");
+    assert.equal(await page.locator("#game-stats").isVisible(), false);
     await page.tap("#replay-exit");
-    await ev("drive(0,320);render()");
+    await ev(`
+      newGame();
+      drive(0,320);g.calls=[1,1];lineup();snap();endOfPlay(360,"");
+      drive(1,400);g.calls=[1,5];lineup();snap();g.thrown=true;
+      completePass(g.targets[0]);endOfPlay(280,"");
+      drive(1,400);g.calls=[1,5];lineup();snap();endOfPlay(432,"SACK!");
+      drive(0,320);g.calls=[5,1];lineup();snap();interception(defenders()[0]);
+      endOfPlay(200,"");render();
+    `);
+    assert.deepEqual(await totals(), [["LV", "5", "0", "1"], ["SF", "0", "11", "0"]]);
+    await ev("newGame();drive(0,320);render()");
+    assert.deepEqual(await totals(), [["LV", "0", "0", "0"], ["SF", "0", "0", "0"]]);
     for (const [width, height] of [
       [320, 568],
+      [360, 600],
       [375, 667],
       [392, 714],
       [390, 844],
@@ -142,7 +159,10 @@ const { chromium } = require("playwright-core"),
       assert.equal(field.y, 0);
       const pad = await page.locator("#pad").boundingBox();
       const gear = await page.locator("#pause").boundingBox();
-      assert(pad.y >= field.height + 13);
+      const stats = await page.locator("#game-stats").boundingBox();
+      assert(stats.y >= field.height + 7 && stats.height >= 66);
+      assert(pad.y >= stats.y + stats.height + 7);
+      assert(await ev("Array.from(document.querySelectorAll('#game-stats th')).every(cell => cell.scrollWidth <= cell.clientWidth)"));
       assert(Math.abs(height - gear.y - gear.height - 12) < 1);
       assert(Math.abs(gear.y - pad.y - pad.height - 12) < 1);
       assert(Math.abs(field.width / field.height - 4 / 3) < 0.002);
@@ -168,9 +188,20 @@ const { chromium } = require("playwright-core"),
       );
       await ev("render()");
     }
+    await ev('g.calls=[1,1];lineup();snap();render();held.add("KeyX")');
+    const at = await ev("g.frame");
     await rotate(844, 390);
-    assert.equal(await ev("viewWidth()"), 398);
+    const notice = page.locator("#portrait-only");
+    assert(await notice.isVisible());
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Enter");
+    assert(await notice.isVisible());
+    assert.deepEqual(await ev("frame(200);[g.frame, held.size, overlay]"), [at, 0, "pause"]);
     await rotate(390, 844);
+    assert(!(await notice.isVisible()));
+    assert.equal(await ev("overlay"), "pause");
+    await tapMenu(149, 95);
+    assert.deepEqual(await ev("step();[overlay,g.frame]"), ["", at + 1]);
     assert.equal(await ev("viewWidth()"), 298);
     assert.equal(await ev('localStorage.getItem("bfl.field")'), null);
     assert.deepEqual(errors, []);

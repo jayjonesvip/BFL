@@ -703,6 +703,10 @@ function kickScreen() {
     white,
   );
 }
+// Keep wide desktop touchscreens usable with a keyboard or mouse.
+const touchLandscape = matchMedia(
+  "(orientation:landscape) and (pointer:coarse) and (max-height:680px)",
+);
 const portraitPad = matchMedia(
   "(orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:720px)",
 );
@@ -737,9 +741,37 @@ if (BFL_DATA.modern) {
     } catch {}
   };
 }
+const statRows = Array.from(document.querySelectorAll("#game-stats tbody tr"), (row) => ({
+  row, team: null, rushing: null, passing: null, turnovers: null,
+}));
+function showStats() {
+  for (let i = 0; i < 2; i++) {
+    const view = statRows[i], team = club(i), stats = g.stats[i];
+    const { row } = view, passing = stats.yards - stats.rushing;
+    if (view.team !== team) {
+      view.team = team;
+      row.querySelector("img").src = helmetArt(selected[i]).toDataURL();
+      row.querySelector("span").textContent = team.abbr;
+      row.cells[0].setAttribute("aria-label", team.name);
+      const color = team.uniforms[0][2];
+      row.style.setProperty("--club", shade(color, -0.38));
+      row.style.setProperty("--trim", shade(color, 0.35));
+    }
+    if (view.rushing !== stats.rushing)
+      row.cells[1].textContent = view.rushing = stats.rushing;
+    if (view.passing !== passing)
+      row.cells[2].textContent = view.passing = passing;
+    if (view.turnovers !== stats.turnovers)
+      row.cells[3].textContent = view.turnovers = stats.turnovers;
+  }
+}
 function render() {
+  if (touchLandscape.matches) return;
   soundtrack.sync();
-  if (g && portraitPad.matches) showActions();
+  if (g && portraitPad.matches) {
+    showActions();
+    showStats();
+  }
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
   main.classList.toggle("live", game);
@@ -1225,7 +1257,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (soundtrack.open()) return;
+  if (touchLandscape.matches || soundtrack.open()) return;
   if (overlay === "replay") {
     if (
       [
@@ -1455,6 +1487,7 @@ let previous = 0,
 function frame(t) {
   lag += Math.min(100, t - previous);
   previous = t;
+  if (touchLandscape.matches) lag = 0;
   while (lag >= 1000 / 60) {
     if (overlay === "replay") replay.tick();
     else if (!soundtrack.open()) step();
@@ -1463,6 +1496,23 @@ function frame(t) {
   render();
   requestAnimationFrame(frame);
 }
+const rotationNotice = $("#portrait-only");
+rotationNotice.oncancel = (e) => e.preventDefault();
+function updateOrientation() {
+  clearTouchPad();
+  held.clear();
+  if (touchLandscape.matches) {
+    if (g && !overlay && mode !== "final") overlay = "pause";
+    rotationNotice.showModal();
+    soundtrack.sync();
+  } else {
+    rotationNotice.close();
+    sizeDirty = true;
+    render();
+  }
+}
+touchLandscape.addEventListener("change", updateOrientation);
+if (touchLandscape.matches) updateOrientation();
 installType();
 render();
 requestAnimationFrame(frame);

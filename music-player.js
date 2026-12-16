@@ -237,6 +237,11 @@ function createMusicPlayer() {
     previousPeriod = g?.q;
   }
   function sync() {
+    if (touchLandscape.matches) {
+      for (const key of channels.keys()) stopEffect(key);
+      stop();
+      return;
+    }
     if (!sound || overlay || document.hidden || panel.open || (!g && oldGame))
       for (const key of channels.keys()) stopEffect(key);
     if (previousMode === "break" && previousPeriod === 3 && mode !== "break") {

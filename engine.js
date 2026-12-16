@@ -2359,6 +2359,7 @@ function startFumble(defender) {
     side = pick(2) ? 1 : -1;
   const vx = dir(g.off) * (pick(4) ? 1 : -1) * (0.66 + pick(40) / 100);
   g.loose = {
+    droppedAt: c.x,
     x: c.x,
     y: c.y,
     z: 6,
@@ -2410,6 +2411,7 @@ function advanceFumble() {
     g.hitAt = null;
     g.impact = null;
     if (yard(b.x, i) >= 100) {
+      recordOffense(b.droppedAt);
       g.stats[i].turnovers++;
       return dead("TOUCHBACK", () => drive(1 - i, coord(20, 1 - i)));
     }
@@ -2439,6 +2441,7 @@ function advanceFumble() {
 function recoverFumble(a) {
   const lost = a.i !== g.off,
     old = g.carrier;
+  if (lost) recordOffense(g.loose.droppedAt);
   g.loose = g.impact = g.hitAt = null;
   g.recoveredAt = g.live;
   if (lost) {
@@ -3024,16 +3027,20 @@ function live() {
   followBall(g.flight ? x : g.carrier.x);
 }
 
+// Record offensive yardage before a change of possession. Returns are separate.
+function recordOffense(x) {
+  if (g.returning) return;
+  const i = g.off, stats = g.stats[i];
+  const yards = Math.round(yard(clamp(x, 0, 800), i) - yard(g.snapX, i));
+  stats.yards += yards;
+  if (!g.thrown && !g.pass) stats.rushing += yards;
+  stats.longest = Math.max(stats.longest, yards);
+}
 function endOfPlay(x, label) {
   let i = g.off,
     y = yard(x, i),
     gain = Math.round(((x - g.spot) * dir(i)) / 8);
-  if (!g.returning) {
-    const yards = Math.min(gain, 100 - yard(g.snapX, i));
-    g.stats[i].yards += yards;
-    if (!g.thrown && !g.pass) g.stats[i].rushing += yards;
-    g.stats[i].longest = Math.max(g.stats[i].longest, yards);
-  }
+  recordOffense(x);
   if (y >= 100) {
     g.score[i] += 6;
     return dead("TOUCHDOWN!", () => kick(i, "pat"));

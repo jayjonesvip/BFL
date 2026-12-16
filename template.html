@@ -44,7 +44,6 @@ button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8
 #music-panel label{cursor:pointer}
 @media(max-width:430px){nav{flex-wrap:wrap}#music svg{display:none}}
 @media (pointer:coarse),(max-width:720px){#hint{display:none}nav{justify-content:center;gap:5px;font-size:12px;flex-wrap:wrap}nav button{padding:5px 8px}.live #pad{display:flex}main.live{width:min(96vw,calc((100dvh - 222px)*var(--ratio)));min-width:min(96vw,330px)}}
-@media (max-height:530px) and (pointer:coarse) and (orientation:landscape){main.live{width:min(55vw,calc((100dvh - 76px)*var(--ratio)));min-width:0}.live #pad{position:fixed;inset:25% 1% auto;pointer-events:none}#pad button{pointer-events:auto}}
 [hidden]{display:none!important}
 #review{margin-top:13px;display:grid;gap:6px;font-size:13px}
 #review .line{display:flex;align-items:center;gap:6px}
@@ -90,7 +89,12 @@ main.live #pause{order:1}
  main.live nav{margin-top:10px}
  canvas{outline:none;box-shadow:none}
 }
-#matchup-art{display:none}
+#portrait-only{color:#fffdf5;text-align:center;background:none;border:none;font-size:clamp(21px,7dvh,36px);outline:none}
+#portrait-only::backdrop{background:radial-gradient(ellipse at center,#173948,#060e19)}
+#portrait-only svg{display:block;width:min(24dvh,100px);margin:0 auto 14px}
+#portrait-only small{display:block;color:#8fc5d9;font-size:.62em;margin-top:5px}
+body:has(#portrait-only[open]){overflow:hidden}
+#matchup-art,#game-stats{display:none}
 /* Portrait gamepad keeps all input below the field. */
 @media (orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:720px){
  main:not(.live){display:flex;flex-direction:column;min-height:100dvh}
@@ -99,20 +103,45 @@ main.live #pause{order:1}
  main.live:not(.reviewing){
    --pad-size:clamp(126px,min(42vw,26dvh),224px);
    --key-size:clamp(56px,min(18vw,11dvh),96px);
-   width:min(100vw,calc((100dvh - var(--pad-size) - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*1.333333));
+   --pad-inset:clamp(16px,3dvh,28px);
+   --bottom:max(12px,env(safe-area-inset-bottom));
+   /* Reserve space for stats, controls, the gear and both screen insets. */
+   width:min(100vw,calc((100dvh - var(--pad-size) - 2 * var(--pad-inset) - 142px - env(safe-area-inset-top) - var(--bottom))*1.333333));
    min-width:min(96vw,290px);margin:0 auto;
    min-height:100dvh;
-   padding:env(safe-area-inset-top) 0 max(12px,env(safe-area-inset-bottom));
+   padding:env(safe-area-inset-top) 0 var(--bottom);
    display:flex;flex-direction:column;
  }
  main.live #console{width:100%}
- main.live:not(.reviewing) #console{margin-bottom:auto}
+ main.live:not(.reviewing) #console{margin-bottom:8px}
+ main.live:not(.reviewing) #game-stats{
+   display:block;container-type:size;flex:1 0 66px;max-height:clamp(140px,22dvh,206px);
+   width:96%;align-self:center;margin-block:auto;overflow:hidden;
+   border:1px solid #35566d;border-radius:10px;
+   background:linear-gradient(110deg,#132e43,#0a182a);
+ }
+ #game-stats table{
+   width:100%;height:100%;table-layout:fixed;border-spacing:0;text-align:center;
+   color:#fffdf5;line-height:1;font-size:clamp(15px,min(6cqw,22cqh),32px);
+ }
+ #game-stats th,#game-stats td{font-weight:400;padding:0}
+ #game-stats thead{height:26%;background:#19394e;color:#bde2ee;font-size:clamp(11px,min(3.65cqw,14cqh),18px)}
+ #game-stats thead th:first-child{color:#ffcb54;width:28%}
+ #game-stats tbody tr{height:37%}
+ #game-stats tbody th{
+   text-align:left;padding-left:2%;background:linear-gradient(90deg,var(--club),#0e253799);
+   box-shadow:inset 3px 0 var(--trim);font-size:.9em;
+ }
+ #game-stats img{vertical-align:middle;width:min(11cqw,33cqh);margin-right:1.8cqw;image-rendering:pixelated}
+ #game-stats tbody td{border-left:1px solid #85abca25;font-variant-numeric:tabular-nums}
+ #game-stats tbody tr+tr>*{border-top:1px solid #85abca38}
+
  main.live nav{order:3;margin-top:12px}
  main:not(.live){width:min(100vw,calc((100dvh - 76px)*1.375));min-width:0}
  main.live #pad{width:96%;align-self:center}
  main.live:not(.reviewing) #pad{
    position:relative;display:flex;justify-content:space-between;align-items:center;
-   margin-top:14px;padding:clamp(16px,3dvh,28px) 3%;
+   margin-top:8px;padding:var(--pad-inset) 3%;
    background:linear-gradient(165deg,#19374b,#102438 60%,#0c1c30);
    border:1px solid #35566d;border-radius:24px;
    box-shadow:inset 0 2px #ffffff0d,0 5px #04111e,0 10px 22px #0003;
@@ -154,6 +183,15 @@ main.live #pause{order:1}
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
+<div id="game-stats">
+<table aria-label="Game stats">
+<thead><tr><th scope="col">TEAM</th><th scope="col">RUSH YDS</th><th scope="col">PASS YDS</th><th scope="col">TURNOVERS</th></tr></thead>
+<tbody>
+<tr><th scope="row"><img alt=""><span></span></th><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row"><img alt=""><span></span></th><td>0</td><td>0</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
 <div id="pad"><div id="cross"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">▼</button></div><div id="fire"><button data-key="KeyZ">Z</button><button data-key="KeyX">X</button></div></div>
 <section id="review" hidden aria-label="Instant replay">
 <div class="line"><strong>REPLAY</strong><span id="result"></span><output id="counter"></output></div>
@@ -184,6 +222,17 @@ main.live #pause{order:1}
 <select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
 <label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
 </dialog></main>
+<dialog id="portrait-only" aria-labelledby="rotate-title">
+<svg viewBox="0 0 80 80" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<rect x="21" y="6" width="38" height="68" rx="6" stroke="#61e8d4" fill="#0a1929"/>
+<path d="M36 66h8M34 13h12" stroke="#61e8d4"/>
+<path d="M9 51A33 33 0 0 1 13 21M4 24l10-6 1 12M71 29a33 33 0 0 1-4 30m9-3-10 6-1-12" stroke="#ffcb54"/>
+<path fill="#ffcb54" d="M30 51Q26 30 50 27Q54 48 30 51"/>
+<path d="m36 44 8-10m-8 3 7 6" stroke="#091827" stroke-width="2"/>
+</svg>
+<div id="rotate-title">ROTATE TO PORTRAIT</div>
+<small>Turn your device upright to play</small>
+</dialog>
 <script>const BFL_DATA=__DATA__;</script>
 <script>__ENGINE__</script>
 <script>__SYNTH__</script>

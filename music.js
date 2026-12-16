@@ -16,8 +16,8 @@ function song(id, name, bpm, roots, lead, loop = true) {
 }
 // Suspense cues share a D minor motif. Each row of absolute MIDI notes
 // follows one bar of bass, with a raised C# over the dominant.
-song(59, "Opening Drive", 112, [38, 38, 34, 36, 38, 39, 34, 33], [
-  69, 74, 72, 69, 65, 64, 62, 57,
+song(59, "Opening Drive", 120, [38, 41, 34, 36, 38, 39, 34, 33], [
+  69, 74, 72, 69, 65, 69, 72, 77,
   65, 69, 70, 69, 67, 64, 62, 60,
   69, 74, 77, 76, 75, 74, 70, 67,
   65, 69, 74, 70, 69, 70, 64, 61,
@@ -38,33 +38,33 @@ song(
   [41, 43, 36, 36],
   [12, 16, 19, 24, 21, 19, 16, 14],
 );
-song(60, "Floodlights I", 88, [38, 38, 34, 33], [
+song(60, "Floodlights I", 94, [38, 38, 34, 33], [
   69, 74, 64, 65, 65, 69, 70, 69,
 ]);
-song(61, "Floodlights II", 88, [38, 39, 38, 33], [
+song(61, "Floodlights II", 94, [38, 39, 38, 33], [
   62, 69, 70, 67, 65, 64, 62, 61,
 ]);
-song(62, "Overtime I", 158, [38, 39, 34, 33], [
+song(62, "Overtime I", 164, [38, 39, 34, 33], [
   74, 69, 74, 76, 75, 74, 70, 67,
   65, 69, 74, 70, 69, 70, 73, 76,
 ]);
-song(63, "Overtime II", 158, [38, 34, 31, 33], [
+song(63, "Overtime II", 164, [38, 34, 31, 33], [
   69, 65, 64, 62, 65, 62, 65, 69,
   70, 67, 69, 70, 73, 76, 73, 69,
 ]);
-song(64, "Red Zone I", 144, [38, 38, 39, 33], [
+song(64, "Red Zone I", 150, [38, 38, 39, 33], [
   62, 69, 70, 69, 74, 72, 69, 65,
   67, 70, 75, 74, 73, 69, 64, 61,
 ]);
-song(65, "Red Zone II", 144, [38, 36, 34, 33], [
+song(65, "Red Zone II", 150, [38, 36, 34, 33], [
   69, 74, 77, 76, 72, 67, 64, 62,
   65, 70, 74, 77, 76, 73, 70, 69,
 ]);
-song(66, "Breakaway I", 124, [38, 34, 31, 33], [
+song(66, "Breakaway I", 132, [38, 34, 31, 33], [
   69, 74, 72, 69, 65, 62, 65, 69,
   67, 70, 69, 67, 64, 61, 64, 69,
 ]);
-song(67, "Breakaway II", 124, [38, 36, 34, 33], [
+song(67, "Breakaway II", 132, [38, 36, 34, 33], [
   62, 65, 69, 64, 67, 64, 62, 60,
   62, 65, 70, 69, 73, 70, 69, 64,
 ]);
@@ -175,6 +175,13 @@ function suspenseScore(pcm, song, id) {
       for (const t of [4, 12]) {
         hit(t, 1.7, 0, 0.119, 4);
         hit(t, 1.1, 260, 0.115, 1, 128);
+      }
+      // Offbeat octave plucks lift the groove without crowding the faster cues.
+      if (!pressure) {
+        for (const t of [2, 6, 10, 14]) {
+          key(t, 1.6, root + (t === 14 ? 31 : 24 + third), 0.094, 3);
+          hit(t, 0.9, 0, 0.035, 5);
+        }
       }
       const pattern = [12, 19, 24, 19, 12, 19, 24 + third, 24];
       for (let t = 0; t < 16; t++) {
