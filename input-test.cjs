@@ -96,14 +96,25 @@ const url = require("url").pathToFileURL(
     await ev("drive(0,200);render()");
     assert.equal(await p.locator("#play-input").count(), 0);
     await key("1");
-    assert.equal(await ev("mode"), "ready");
+    await key("z");
+    assert.deepEqual(await ev("[mode,g.target]"), ["ready",0]);
     await ev("drive(0,200);render()");
     await p.setViewportSize({ width: 390, height: 820 });
     const tap = (code) => p.locator('#pad [data-key="' + code + '"]').tap();
 
     await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),151]");
+    const actions = () => ev("fireButtons.map(b => b.dataset.action)");
+    assert.deepEqual(await actions(), ["TARGET", "SNAP"]);
+    await tap("KeyZ");
+    assert.deepEqual(await ev("[mode,g.target]"), ["ready",1]);
     await tap("KeyX");
-    assert.equal(await ev("mode"), "live");
+    assert.deepEqual(await ev("[mode,g.target]"), ["live",1]);
+    assert.deepEqual(await actions(), ["TARGET", "THROW"]);
+    await tap("KeyZ");
+    assert(await ev("g.target === 2 % g.targets.length"));
+    await tap("KeyX");
+    assert(await ev("g.pending"));
+    assert.deepEqual(await actions(), ["", ""]);
     await ev("dead('END',call);proceed();render()");
     await tap("ArrowLeft");
     await tap("KeyZ");
@@ -122,12 +133,35 @@ const url = require("url").pathToFileURL(
     assert.deepEqual(await ev("[mode,g.coverage]"), ["ready", 1]);
     await tick(100);
     assert.equal(await ev("mode"), "live");
+    await ev("newGame();drive(0,400);g.calls[1]=0;render()");
+    await key("5");
+    const count = await ev("g.targets.length");
+    assert(count > 1);
+    for (let j = 1; j <= count + 1; j++) {
+      await key("z");
+      assert.deepEqual(await ev("[mode,g.target,g.pending]"), [
+        "ready", j % count, false,
+      ]);
+    }
+    const receiver = await ev("g.targets[g.target].p.num");
+    await key("x");
+    assert.deepEqual(
+      await ev("[mode,g.target,g.targets[g.target].p.num,g.pending]"),
+      ["live", 1, receiver, false],
+    );
+    await key("x");
+    await key("z");
+    assert(await ev("g.pending && g.target===1"));
+    await ev("for(let i=0;i<240 && !g.flight && mode==='live';i++)step();render()");
+    assert(await ev("g.flight && g.flight.a===g.targets[1]"));
+    await key("z");
+    assert.equal(await ev("g.target"), 1);
     await ev("newGame();drive(0,400);render()");
     await key("5");
+    assert.equal(await ev("g.target"), 0);
     await key("x");
-    const initialTarget = await ev("g.target");
-    await key("x");
-    assert.notEqual(await ev("g.target"), initialTarget);
+    await key("z");
+    assert(await ev("g.target===1 && !g.pending && !g.thrown"));
     await ev("interception(defenders()[9]);render()");
     await key("c");
     assert.equal(

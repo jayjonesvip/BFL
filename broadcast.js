@@ -62,27 +62,24 @@ function marker(x, y, col) {
 }
 const ballInk = "#ff4857";
 // Keep the two pointers separate at the tackle and below the scoreboard.
-function ballPointer(x, tip, cam, airborne = false) {
+function ballPointer(x, tip, cam) {
   const pad = fieldPad(),
     left = 8 - pad,
     right = 248 + pad;
   x = clamp(x, left, right);
-  const up = airborne && tip < 30;
-  tip = up ? Math.max(23, tip + 12) : Math.max(30, tip);
+  tip = Math.max(30, tip);
   const d = defenders()[g.chosen];
   if (d && playing(d.i)) {
     const dx = clamp(d.x - cam, left, right),
       dy = clamp(47 + d.y, 48, 205) - 14;
-    const center = tip + (up ? 4 : -4);
-    if (Math.abs(x - dx) < 14 && Math.abs(center - (dy - 4)) < 9) {
-      if (!up && dy >= 39) tip = dy - 9;
-      else if (up) tip = dy + 2;
+    if (Math.abs(x - dx) < 14 && Math.abs(tip - dy) < 9) {
+      if (dy >= 39) tip = dy - 9;
       else x = dx + 14 <= right ? dx + 14 : dx - 14;
     }
   }
-  pointerTriangle(x, tip, ballInk, up);
+  pointerTriangle(x, tip, ballInk);
 }
-function pointerTriangle(px, tip, col, up = false) {
+function pointerTriangle(px, tip, col) {
   // Grow away from the tip so the pointer stays anchored to the player.
   const pulse = quietMotion.matches
     ? 0
@@ -90,7 +87,7 @@ function pointerTriangle(px, tip, col, up = false) {
   const scale = 1 + 0.15 * pulse;
   ctx.save();
   ctx.translate(Math.round(px) + 0.5, Math.round(tip));
-  ctx.scale(scale, up ? -scale : scale);
+  ctx.scale(scale, scale);
   ctx.translate(-0.5, -5);
   for (let k = 0; k < 6; k++) rect(k - 5, k - 1, 11 - 2 * k, 1, black);
   for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, col);
@@ -367,8 +364,8 @@ function modal() {
     lettering(touch ? "TOUCH" : "KEYBOARD", x + 85, y - 88, 7, sky, "center");
     const rows = [
       ["MOVE", touch ? "D-PAD" : "ARROW KEYS"],
-      ["SNAP / CYCLE / KICK / TRUCK", "X"],
-      ["THROW / DIVE", "Z"],
+      ["SNAP / THROW / KICK / TRUCK", "X"],
+      ["CYCLE RECEIVER / DIVE", "Z"],
       ["SWITCH DEFENDER", "X"],
       touch ? ["SELECT DEFENDER", "TAP PLAYER"] : ["NEAREST DEFENDER", "C"],
       ["BREAK FREE / TACKLE", "TAP X"],

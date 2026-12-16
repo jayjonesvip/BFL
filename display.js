@@ -370,7 +370,6 @@ function onField() {
     if (BFL_DATA.modern) passTrail(cam);
     const height = 6 + (f.z >> 8);
     ball(f.x - cam, 47 + f.y, height, false, f.pose ?? null);
-    if (trackBall) ballPointer(f.x - cam, 47 + f.y - height - 6, cam, true);
   } else if (mode === "dead" && g.passBounce) {
     const frames = g.passBounce,
       n = Math.min(g.age, frames.length - 1);
@@ -415,11 +414,10 @@ function onField() {
       x = a.x + (b.x - a.x) * u - cam,
       y = 47 + a.y + (b.y - a.y) * u;
     ball(x, y, 5 + 5 * Math.sin(u * Math.PI));
-    if (trackBall) ballPointer(x, y - 16, cam);
   } else if (g.loose) {
     const b = g.loose;
     ball(b.x - cam, 47 + b.y, b.z, false, b.pose);
-    if (trackBall) ballPointer(b.x - cam, 47 + b.y - b.z - 6, cam, true);
+    if (trackBall && b.hops === 4) ballPointer(b.x - cam, 47 + b.y - 6, cam);
     if (mode === "live") {
       const x = clamp(b.x - cam, 26 - pad, 230 + pad),
         y = b.y < 44 ? 47 + b.y + 18 : 47 + b.y - (trackBall ? 40 : 31);
@@ -464,7 +462,7 @@ function onField() {
         : (cocked ? 12 : BFL_DATA.modern && c.fall ? 1 : 5) * u,
       !stance && !tossing && u === 1,
     );
-    if (trackBall) ballPointer(x, y - (cocked ? 18 : 16), cam);
+    if (trackBall && !tossing) ballPointer(x, y - (cocked ? 18 : 16), cam);
     if (react) ctx.restore();
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
@@ -491,19 +489,18 @@ function onField() {
       rect(-pad, 209, 44, 15, "#163244");
       rect(-pad, 209, 1, 15, targetColor);
       txt("TO " + last(target.p), 4 - pad, 213, targetColor);
-      const key = "X";
       if (switching) {
         const name = last(d.p);
         txt(name.slice(0, pad < 30 ? 9 : 13), 131 + pad, 213, sky, "right");
       }
       txt(
         stance
-          ? key + " SNAP"
+          ? "X SNAP   Z NEXT"
           : g.flight
             ? "IN AIR"
             : g.pending || g.release
               ? "LOCKED"
-              : key + " NEXT   " + "Z" + " THROW",
+              : "X THROW   Z NEXT",
         252 + pad,
         213,
         white,
@@ -672,10 +669,7 @@ function kickScreen() {
       false,
       BFL_DATA.modern ? kickPose(s) : null,
     );
-    if (coveringKick()) {
-      ballPointer(b.x - cam, 47 + (b.y ?? 80) - b.z - 6, cam, true);
-      return;
-    }
+    if (coveringKick()) return;
     const who =
       rx >= -pad && rx < 256 + pad
         ? "RETURN  " + last(receiver.p)
@@ -815,7 +809,7 @@ function render() {
       ready:
         game && playing(g.off)
           ? g.pass
-            ? "X to snap  ·  Brackets mark your receiver"
+            ? "X to snap  ·  Z to cycle receivers"
             : "X to snap  ·  Arrows to move"
           : "X or Z to switch before the snap",
       live:
@@ -827,7 +821,7 @@ function render() {
               : g.pending || g.release
                 ? "Throw queued  ·  " + last(g.targets[g.target].p)
                 : g.pass
-                  ? "X to cycle receivers  ·  Z to pass"
+                  ? "X to throw  ·  Z to cycle receivers"
                   : !g.open && !g.returning && !g.completed
                     ? "Hold arrows to run after the exchange"
                     : "Arrows to run  ·  X truck  ·  Z dive"
@@ -1116,6 +1110,11 @@ function pause() {
   clearTouchPad();
   held.clear();
 }
+function cycleReceiver() {
+  if (!g.pass || g.grab || g.flight || g.release || g.pending || g.thrown) return;
+  g.target = (g.target + 1) % g.targets.length;
+  tone("tap");
+}
 function press(code) {
   unlock();
   if (code === "KeyH") {
@@ -1236,6 +1235,7 @@ function press(code) {
       if (switchCoverage()) tone("tap");
     } else if (mode === "ready") {
       if (i === g.off && A) snap();
+      else if (i === g.off && B) cycleReceiver();
       else if (i !== g.off && (A || B)) {
         g.chosen = (g.chosen + 1) % 11;
         g.snapAt = g.age + 90;
@@ -1244,11 +1244,9 @@ function press(code) {
     } else if (mode === "live") {
       if (i === g.off) {
         if (g.grab && A) g.grab.power++;
-        else if (g.pass && !g.flight && !g.release && !g.pending && A) {
-          g.target = (g.target + 1) % g.targets.length;
-          tone("tap");
-        } else if (!g.pass && (A || B)) startCarryMove(A ? "truck" : "dive");
-        else if (B && !g.grab) throwBall();
+        else if (!g.pass && (A || B)) startCarryMove(A ? "truck" : "dive");
+        else if (A) throwBall();
+        else if (B) cycleReceiver();
       } else {
         let d = defenders()[g.chosen];
         if (A && g.grab?.a === d) g.grab.defTaps++;
@@ -1372,6 +1370,7 @@ function showActions() {
   } else if (mode === "ready") {
     x = g.off ? "SWITCH" : "SNAP";
     if (g.off) z = "SWITCH";
+    else if (g.pass) z = "TARGET";
   } else if (mode === "kick" && !g.kicker) x = "KICK";
   else if (mode === "airKick" && coveringKick()) x = "SWITCH";
   else if (mode === "live" && !g.loose) {
@@ -1383,8 +1382,8 @@ function showActions() {
       x = "TRUCK";
       z = "DIVE";
     } else if (!g.flight && !g.release && !g.pending) {
-      x = "TARGET";
-      z = "THROW";
+      x = "THROW";
+      z = "TARGET";
     }
   } else if (mode === "break") x = "NEXT";
   else if (mode === "final") {

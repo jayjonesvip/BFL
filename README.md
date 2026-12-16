@@ -81,7 +81,7 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Situation | Controls |
 | --- | --- |
 | Play selection | Tap or click a diagram, or hold a direction and press **X** for the top row or **Z** for the bottom row. |
-| Offense | **X** snaps, then cycles receivers. **Z** throws to the marked target. Cross the line of scrimmage to run behind downfield blocks. |
+| Offense | On passing plays, **Z** cycles eligible receivers before or after the snap. The pink brackets mark your target. Press **X** to snap and **X** again to throw to that receiver. Cross the line of scrimmage to run behind downfield blocks. |
 | Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
 | Defense | Choose a coverage with **1–8** or click a diagram. **X** cycles defenders, **C** selects the nearest available defender. You can also click a free defender. **Z** dives during the play. |
 | Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |

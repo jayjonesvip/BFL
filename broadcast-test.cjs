@@ -91,9 +91,9 @@ const { chromium } = require("playwright-core"),
         const saved = pointerTriangle,
           trace = [];
         let markers = [];
-        pointerTriangle = (x, y, color, up) => {
-          markers.push({ x, y, color, up });
-          saved(x, y, color, up);
+        pointerTriangle = (x, y, color) => {
+          markers.push({ x, y, color });
+          saved(x, y, color);
         };
         function check(expectedX) {
           markers = [];
@@ -108,6 +108,10 @@ const { chromium } = require("playwright-core"),
         try {
           trace.push(check(g.snapX));
           snap();
+          g.shotgun = true;
+          g.exchange = 12;
+          g.live = 7;
+          trace.push(check(null));
           g.exchange = 0;
           const runner = g.carrier,
             d = defenders()[g.chosen];
@@ -118,7 +122,7 @@ const { chromium } = require("playwright-core"),
             redMark = markers.find((m) => m.color === ballInk);
           trace.push(Math.abs(blueMark.y - redMark.y) >= 9);
           g.transfer = { a: runner, b: g.actors[2], n: 1, t: 2 };
-          trace.push(check((runner.x + g.actors[2].x) / 2));
+          trace.push(check(null));
           g.transfer = null;
           g.flight = {
             a: g.actors[3],
@@ -127,28 +131,27 @@ const { chromium } = require("playwright-core"),
             z: 15 * 256,
             toX: 325,
             toY: 70,
-            tip: true,
+            tip: false,
           };
-          trace.push(
-            check(380),
-            markers.some((m) => m.color === ballInk && m.y === 100),
-          );
+          trace.push(check(null), markers.some((m) => m.color === sky));
+          g.flight.tip = true;
           g.flight.y = 1;
-          trace.push(
-            check(380),
-            markers.some((m) => m.color === ballInk && m.up),
-          );
+          trace.push(check(null));
           interception(d);
           trace.push(check(null));
           startTurnoverReturn(defenders()[1], 0, true);
           trace.push(check(g.carrier.x));
           startFumble(defenders()[2]);
+          trace.push(check(null));
+          Object.assign(g.loose, { hops: 4, z: 0 });
           trace.push(check(g.loose.x));
           dead("END", call);
           trace.push(check(null));
-          kick(0, "kickoff");
-          launchAt(0.9);
-          trace.push(check(g.kickBall.x));
+          for (const kind of ["kickoff", "punt"]) {
+            kick(0, kind);
+            launchAt(0.9);
+            trace.push(check(null), markers.some((m) => m.color === sky));
+          }
         } finally {
           pointerTriangle = saved;
         }
