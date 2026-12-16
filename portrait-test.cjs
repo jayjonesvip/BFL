@@ -26,12 +26,49 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(await visibleNav(), ["help", "music", "audio"]);
     const tapMenu = async (x, y) => {
       const field = await page.locator("canvas").boundingBox();
+      const [w, h] = await ev("[viewWidth(),viewHeight()]");
       await page.touchscreen.tap(
-        field.x + (field.width * x) / 298,
-        field.y + (field.height * y) / 224,
+        field.x + (field.width * x) / w,
+        field.y + (field.height * y) / h,
       );
     };
-    await ev("newGame();drive(0,320);g.calls=[1,6];lineup();render()");
+    const art = page.locator("#matchup-art img");
+    await page.waitForFunction(
+      () => document.querySelector("#matchup-art img").naturalWidth === 256,
+      null,
+      { polling: 40, timeout: 3000 },
+    );
+    const imageKey = () => art.evaluate((img) => img.src);
+    const initial = await imageKey();
+    for (const [i, x] of [
+      [0, 87],
+      [1, 265],
+    ]) {
+      for (const y of [100, 162, 183]) {
+        await tapMenu(x, y);
+        assert.deepEqual(await ev("[mode,side]"), ["list", i]);
+        await tapMenu(315, 241);
+        assert.equal(await ev("mode"), "menu");
+      }
+      const team = await ev("selected[" + i + "]");
+      await tapMenu(x + 55, 86);
+      assert.equal(await ev("mode"), "menu");
+      assert.notEqual(await ev("selected[" + i + "]"), team);
+      assert.notEqual(await imageKey(), initial);
+      await tapMenu(x - 55, 86);
+      assert.equal(await ev("selected[" + i + "]"), team);
+    }
+    await tapMenu(87, 183);
+    await tapMenu(28, 46);
+    assert.deepEqual(await ev("[mode,selected[0]]"), ["menu", 0]);
+    const beforeSwap = await imageKey();
+    await tapMenu(165, 240);
+    assert.notEqual(await imageKey(), beforeSwap);
+    await tapMenu(165, 240);
+    await ev(
+      "selected=[11,24];newGame();drive(0,320);g.calls=[1,6];lineup();render()",
+    );
+    assert.equal(await art.isVisible(), false);
     assert.deepEqual(await visibleNav(), ["pause"]);
     const frame = await ev("g.frame");
     await page.tap("#pause");

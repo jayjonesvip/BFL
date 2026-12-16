@@ -95,8 +95,12 @@ main.live #pause{order:1}
  main.live nav{margin-top:10px}
  canvas{outline:none;box-shadow:none}
 }
+#matchup-art{display:none}
 /* Portrait gamepad keeps all input below the field. */
 @media (orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:720px){
+ main:not(.live){display:flex;flex-direction:column;min-height:100dvh}
+ main:not(.live) #matchup-art{display:block;flex:1;margin-top:14px;position:relative;overflow:hidden}
+ #matchup-art img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;mask-image:linear-gradient(transparent,#000 10%)}
  main.live:not(.reviewing){
    --pad-size:clamp(126px,min(42vw,26dvh),224px);
    --key-size:clamp(56px,min(18vw,11dvh),96px);
@@ -437,6 +441,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button id="music" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 17V5L20 3v12M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>Music</button>
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
+<div id="matchup-art" aria-hidden="true"><img alt=""></div>
 <div id="pad"><div id="cross"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">▼</button></div><div id="fire"><button data-key="KeyZ">Z</button><button data-key="KeyX">X</button></div></div>
 <section id="review" hidden aria-label="Instant replay">
 <div class="line"><strong>REPLAY</strong><span id="result"></span><output id="counter"></output></div>
@@ -5962,6 +5967,275 @@ function firstDownScreen(i, t) {
   else badge(ctx, 199, 17, 46);
 }
 
+// The portrait menu uses the available height below its controls. Render only
+// when the matchup or the available space changes, outside the game canvas.
+const updateMatchupArt = (() => {
+  const host = document.getElementById("matchup-art"),
+    image = host.querySelector("img");
+  let height = 0,
+    previous = "";
+  new ResizeObserver(
+    ([
+      {
+        contentRect: { width, height: h },
+      },
+    ]) => {
+      height = width && h >= 100 ? Math.round((256 * h) / width) : 0;
+      image.hidden = !height;
+      update();
+    },
+  ).observe(host);
+  function update() {
+    if ((mode !== "menu" && mode !== "list") || !height) return;
+    const key = [...selected, reverseKits, height].join("/");
+    if (previous === key) return;
+    image.src = paintMatchup(height);
+    previous = key;
+  }
+  return update;
+})();
+function paintMatchup(h) {
+  const sheet = document.createElement("canvas");
+  sheet.width = 256;
+  sheet.height = h;
+  const c = sheet.getContext("2d"),
+    rand = seedStream(7331);
+  c.imageSmoothingEnabled = false;
+  const R = Math.round,
+    dark = "#061326",
+    white = "#fffbe5",
+    mint = "#56edcc";
+  function r(x, y, w, b, col) {
+    c.fillStyle = col;
+    c.fillRect(R(x), R(y), R(w), R(b));
+  }
+  function glow(x, y, size, ink) {
+    const grad = c.createRadialGradient(x, y, 0, x, y, size);
+    grad.addColorStop(0, ink + "88");
+    grad.addColorStop(1, ink + "00");
+    r(x - size, y - size, size * 2, size * 2, grad);
+  }
+  function star(x, y, w) {
+    r(x - w, y, 2 * w + 1, 1, "#ffe9b3");
+    r(x, y - w, 1, w * 2 + 1, white);
+    r(x - 1, y - 1, 3, 3, white);
+  }
+  function oval(x, y, w, b, ink) {
+    for (let i = -b; i <= b; i++) {
+      const half = R(w * Math.sqrt(1 - (i / (b + 0.2)) ** 2));
+      r(x - half, y + i, 2 * half + 1, 1, ink);
+    }
+  }
+  const turf = R(h * 0.71),
+    roof = R(turf - Math.min(h * 0.19, 44)),
+    sun = R(Math.min(44, h * 0.16)),
+    cx = 155;
+  // Banded dusk with broken cloud edges above the stadium.
+  const sky = [
+    "#0c1f31",
+    "#0d2138",
+    "#12294a",
+    "#1a305b",
+    "#2b386c",
+    "#46417a",
+    "#6c467e",
+    "#974b80",
+    "#c5557c",
+    "#ed6c70",
+    "#ff9069",
+    "#ffb665",
+    "#ffc570",
+  ];
+  for (let y = 0; y <= roof + 1; y++)
+    r(0, y, 256, 1, sky[Math.min(12, Math.floor((y / roof) ** 1.5 * 13))]);
+  for (let j = 0; j < 90; j++) {
+    const x = R(rand() * 255),
+      y = R(rand() * roof * 0.6);
+    r(x, y, 1, 1, j % 4 ? "#5e7896" : "#ffefc8");
+  }
+  glow(cx, roof - 10, sun * 2, "#ff7551");
+  for (let y = -sun; y < sun; y++) {
+    const hw = R(Math.sqrt(sun * sun - y * y));
+    if (y > 0 && y % 5 === 1) continue;
+    r(
+      cx - hw,
+      roof - sun * 0.73 + y,
+      hw * 2,
+      1,
+      y < -sun * 0.5 ? white : y < 0 ? "#ffed95" : "#ffbc67",
+    );
+  }
+  for (let j = 0; j < 18; j++) {
+    const left = j % 2 === 0,
+      x = left ? rand() * 100 : 256 - rand() * 65,
+      y = roof * (0.46 + rand() * 0.48);
+    const w = 8 + rand() * 48;
+    r(x - w, y, 2 * w, 2, "#fda08888");
+    for (let k = 0; k < 7; k++)
+      r(
+        x - rand() * w,
+        y - 1 - rand() * 5,
+        w * 0.7 + rand() * w,
+        1 + rand() * 2,
+        k % 2 ? "#653c7799" : "#9b477188",
+      );
+  }
+  // A distant skyline and stadium tiers.
+  for (let x = 0; x < 256;) {
+    const w = 4 + R(rand() * 10),
+      y = roof - R((0.02 + rand() * 0.17) * roof);
+    r(x, y, w, roof - y + 2, "#392f56");
+    r(x + 2, y - 2, w - 4, 3, "#392f56");
+    if (w > 10) r(x + 4, y - 7, 1, 7, "#392f56");
+    for (let j = x + 2; j < x + w - 1; j += 3)
+      for (let k = y + 3; k < roof; k += 4)
+        if (rand() < 0.5) r(j, k, 1, 2, "#ff947799");
+    x += w + 1;
+  }
+  const home = club(0).uniforms[uniformSide(0)],
+    away = club(1).uniforms[uniformSide(1)];
+  const fans = [
+    home[2],
+    away[2],
+    home[5],
+    away[5],
+    "#b8cee1",
+    "#54749e",
+    "#ffc76b",
+  ];
+  for (let x = 0; x < 256; x++) {
+    const y = roof - R(((x - 128) ** 2 / 16384) * Math.min(24, h * 0.1));
+    r(x, y, 1, turf - y, dark);
+    r(x, y, 1, 2, "#536585");
+    r(x, y + 2, 1, 3, "#102545");
+    r(x, y + 6, 1, 1, "#f69268");
+    for (let j = y + 9; j < turf - 6; j += 3)
+      if (rand() < 0.56)
+        r(
+          x,
+          j + rand(),
+          1 + rand(),
+          1 + rand(),
+          fans[Math.floor(rand() * fans.length)] + "a5",
+        );
+    r(x, y + 15, 1, 4, "#162949");
+    r(x, y + 16, 1, 1, "#557e9c");
+  }
+  r(0, turf - 7, 256, 7, "#132746");
+  r(0, turf - 7, 256, 1, mint);
+  for (let x = 0; x < 256; x += 36) {
+    r(x, turf - 4, 27, 1, "#507c96");
+    r(x, turf - 3, 18, 1, "#304766");
+  }
+  for (const side of [-1, 1]) {
+    const x = 128 + side * 101,
+      y = R(roof * 0.58);
+    r(x - 3, y, 6, roof - y - 3, dark);
+    r(x - 1, y, 1, roof - y - 3, "#435773");
+    r(x - 19, y - 8, 39, 17, dark);
+    r(x - 18, y - 7, 37, 15, "#435b78");
+    for (let k = 0; k < 9; k++)
+      for (let n = 0; n < 3; n++) r(x - 17 + k * 4, y - 6 + n * 5, 3, 4, white);
+    glow(x, y, 38, "#ffc779");
+    star(x + side * 7, y - 2, 6);
+  }
+  if (roof > 64) {
+    const x = 92,
+      y = R(roof * 0.31);
+    // Blimp with a pixel wordmark.
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.12);
+    for (let j = 0; j < 12; j++) {
+      r(-35 + j, -13 + j, 7 + j * 0.75, 1, dark);
+      r(-35 + j, 13 - j, 7 + j * 0.75, 1, dark);
+      if (j > 1) {
+        r(-33 + j, -13 + j, 4 + j * 0.6, 1, mint);
+        r(-33 + j, 13 - j, 4 + j * 0.6, 1, "#128898");
+      }
+    }
+    r(-6, 9, 17, 7, dark);
+    r(-5, 12, 14, 2, "#ddae71");
+    oval(0, 0, 31, 13, dark);
+    oval(0, 0, 29, 12, "#446283");
+    oval(1, -2, 28, 10, "#abcddd");
+    oval(2, -5, 24, 6, white);
+    r(-24, -5, 49, 12, dark);
+    r(-20, -6, 40, 1, "#426985");
+    badge(c, 0, 0, 34);
+    r(0, -14, 2, 2, "#ff684a");
+    c.restore();
+  }
+  // Perspective turf. Hash marks and yard stripes fan out towards the viewer.
+  const depth = h - turf;
+  for (let i = 0; i < depth; i++) {
+    const v = i / depth,
+      span = 30 + v * 73;
+    r(
+      0,
+      turf + i,
+      256,
+      1,
+      v < 0.2 ? "#198269" : v < 0.58 ? "#106254" : "#094343",
+    );
+    for (let k = -5; k <= 5; k++) {
+      const x = R(128 + span * (k + 0.28));
+      if (k % 2) r(x, turf + i, R(span), 1, "#07193632");
+      r(x, turf + i, 1 + v * 4, 1, "#a2eed1af");
+    }
+  }
+  r(0, turf, 256, 2, white);
+  for (let k = 0; k < 320; k++)
+    r(
+      rand() * 256,
+      turf + rand() * depth,
+      rand() * 6 + 1,
+      1,
+      k % 2 ? "#93fdb738" : "#04141c45",
+    );
+  for (let j = 0; j < 14; j++)
+    r(j * 20, turf + depth * 0.76, 3, depth * 0.09, "#a3e5be");
+  for (let j = 0; j < 16; j++)
+    r(j * 16, turf + depth * 0.32, 2, depth * 0.045, "#a3e5be");
+  const size = Math.min(3.35, h / 79);
+  const foot = R(turf + depth * 0.62);
+  function athlete(x, y, s, team, slot, frame) {
+    const player = person(team, slot);
+    oval(x, y + 1, R(15 * s), Math.max(2, R(s * 2.6)), "#0323308c");
+    oval(x, y, R(10 * s), R(s * 1.4), "#051827b0");
+    for (let j = 0; j < 25; j++) {
+      const dust = rand() * rand() * 12;
+      r(
+        x - s * (8 + rand() * 19),
+        y - s * dust,
+        1 + rand() * s,
+        1 + rand() * s * 0.5,
+        ["#0a242b", "#197856", "#95d65a", "#dbad66"][j % 4],
+      );
+    }
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    c.drawImage(uniformSprite(frame, team, player.num), -24, -35);
+    if (frame === 6) {
+      c.translate(1, -3);
+      c.scale(0.8, 0.8);
+      r(3, -16, 11, 4, "#2b1621");
+      r(5, -18, 7, 8, "#2b1621");
+      r(4, -16, 9, 4, "#994123");
+      r(5, -17, 7, 4, "#d5672d");
+      r(6, -17, 4, 1, "#ffb051");
+      r(6, -15, 5, 1, white);
+      r(7, -16, 1, 3, white);
+      r(9, -16, 1, 3, white);
+    }
+    c.restore();
+  }
+  athlete(75, foot - 8, size * 0.92, 1, 24, 46);
+  athlete(174, foot, size, 0, 2, 6);
+  return sheet.toDataURL();
+}
+
 // BFL double-resolution cutaway character layer
 const cutCast = (() => {
   const make = (w, h) =>
@@ -8926,34 +9200,56 @@ function menu() {
     let t = club(i),
       x = i ? 265 : 87,
       active = side === i,
-      hover = hit(x - 45, 61, 90, 109, () => listOpen(i));
+      hover = hit(x - 77, 50, 154, 143, () => listOpen(i));
     rect(x - 41, 142, 82, 4, "#055031");
     rect(x - 30, 146, 60, 2, "#055031");
-    center(i ? "COMPUTER" : "YOU", x, 54, active || hover ? yellow : sky);
-    if (active) arrow(x - (i ? 30 : 16), 57, 1, yellow);
+    lettering(
+      i ? "COMPUTER   /   VISITOR" : "YOU   /   HOME",
+      x,
+      58,
+      7.6,
+      active || hover ? yellow : white,
+      "center",
+      116,
+    );
     helmet(selected[i], x, 65, 82, !!i);
     for (let d of [-1, 1]) {
-      let xx = x + d * 61,
-        over = hit(xx - 13, 69, 26, 36, () => change(i, d));
-      arrow(xx - d * 3, 89, d, black, 9);
-      arrow(xx - d * 4, 87, d, over ? white : yellow, 9);
+      const xx = x + d * 55,
+        over = hit(xx - 14, 65, 28, 45, () => change(i, d));
+      panel(
+        xx - 10,
+        73,
+        20,
+        26,
+        4,
+        over ? "#23546c" : "#071829ec",
+        over ? white : "#789bab",
+      );
+      arrow(xx - d * 3, 86, d, over ? white : yellow, 8);
     }
-    rect(x - 70, 150, 140, 17, black);
-    const color = t.uniforms[0][2];
-    ribbon(x - 70, 149, 140, 16, shade(color, -0.29));
-    rect(x - 70, 165, 140, 1, active || hover ? yellow : shade(color, 0.48));
-    for (let d of [-1, 1])
-      for (let k = 0; k < 3; k++)
-        rect(x + d * (57 + k * 4), 154, 2, 6, active ? yellow : "#ffffff8c");
-    center(i ? "VISITOR" : "HOME", x, 153, white);
-    let z = Math.min(1.75, 150 / (8 * t.name.length));
-    center(t.name, x, 176, black, z);
-    center(t.name, x, 174, active ? yellow : white, z);
+    const edge = hover ? white : active ? yellow : sky;
+    panel(x - 77, 150, 154, 44, 4, "#041122");
+    panel(x - 77, 148, 154, 43, 4, hover ? "#204960" : "#102942", edge);
+    ribbon(x - 75, 150, 150, 24, shade(t.uniforms[0][2], -0.38));
+    lettering(t.name, x, 162, 12.5, white, "center", 141);
+    rect(x - 75, 174, 150, 1, "#ffffff38");
+    lettering(
+      i ? "CHANGE OPPONENT" : "CHANGE TEAM",
+      x - 6,
+      182.5,
+      8,
+      edge,
+      "center",
+      116,
+    );
+    const caret = x + 58;
+    for (let j = 0; j < 4; j++) rect(caret + j, 181 + j, 7 - 2 * j, 1, edge);
   }
   panel(155, 75, 42, 22, 4, black, "#53748e");
   yardText("VS", 176, 87, 24, yellow, 32);
   rect(14, 196, 324, 1, "#34509e");
   arcadeMenu();
+  updateMatchupArt();
 }
 function list() {
   rect(0, 0, 352, 256, navy);
@@ -9529,7 +9825,7 @@ function render() {
       menu: BFL_DATA.modern
         ? onlineSimEnabled
           ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
-          : "Enter Kick Off  ·  S Shuffle  ·  T Quarter length"
+          : "Click a team to change it  ·  Enter Kick Off"
         : "Click a helmet to pick a team  ·  Enter to kick off",
       matching: "Local simulation  ·  Esc to cancel",
       list: "Arrow keys to browse  ·  Enter to select",

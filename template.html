@@ -93,8 +93,12 @@ main.live #pause{order:1}
  main.live nav{margin-top:10px}
  canvas{outline:none;box-shadow:none}
 }
+#matchup-art{display:none}
 /* Portrait gamepad keeps all input below the field. */
 @media (orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:720px){
+ main:not(.live){display:flex;flex-direction:column;min-height:100dvh}
+ main:not(.live) #matchup-art{display:block;flex:1;margin-top:14px;position:relative;overflow:hidden}
+ #matchup-art img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;mask-image:linear-gradient(transparent,#000 10%)}
  main.live:not(.reviewing){
    --pad-size:clamp(126px,min(42vw,26dvh),224px);
    --key-size:clamp(56px,min(18vw,11dvh),96px);
@@ -151,6 +155,7 @@ main.live #pause{order:1}
 <button id="music" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 17V5L20 3v12M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>Music</button>
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
+<div id="matchup-art" aria-hidden="true"><img alt=""></div>
 <div id="pad"><div id="cross"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">▼</button></div><div id="fire"><button data-key="KeyZ">Z</button><button data-key="KeyX">X</button></div></div>
 <section id="review" hidden aria-label="Instant replay">
 <div class="line"><strong>REPLAY</strong><span id="result"></span><output id="counter"></output></div>

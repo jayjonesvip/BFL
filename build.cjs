@@ -38,6 +38,7 @@ for (const [id, content] of Object.entries({
     "uniform-render.js",
     "graphics.js",
     "stadium.js",
+    "matchup-art.js",
     "cut-actors.js",
     "arcade.js",
     "rivals.js",

@@ -144,34 +144,56 @@ function menu() {
     let t = club(i),
       x = i ? 265 : 87,
       active = side === i,
-      hover = hit(x - 45, 61, 90, 109, () => listOpen(i));
+      hover = hit(x - 77, 50, 154, 143, () => listOpen(i));
     rect(x - 41, 142, 82, 4, "#055031");
     rect(x - 30, 146, 60, 2, "#055031");
-    center(i ? "COMPUTER" : "YOU", x, 54, active || hover ? yellow : sky);
-    if (active) arrow(x - (i ? 30 : 16), 57, 1, yellow);
+    lettering(
+      i ? "COMPUTER   /   VISITOR" : "YOU   /   HOME",
+      x,
+      58,
+      7.6,
+      active || hover ? yellow : white,
+      "center",
+      116,
+    );
     helmet(selected[i], x, 65, 82, !!i);
     for (let d of [-1, 1]) {
-      let xx = x + d * 61,
-        over = hit(xx - 13, 69, 26, 36, () => change(i, d));
-      arrow(xx - d * 3, 89, d, black, 9);
-      arrow(xx - d * 4, 87, d, over ? white : yellow, 9);
+      const xx = x + d * 55,
+        over = hit(xx - 14, 65, 28, 45, () => change(i, d));
+      panel(
+        xx - 10,
+        73,
+        20,
+        26,
+        4,
+        over ? "#23546c" : "#071829ec",
+        over ? white : "#789bab",
+      );
+      arrow(xx - d * 3, 86, d, over ? white : yellow, 8);
     }
-    rect(x - 70, 150, 140, 17, black);
-    const color = t.uniforms[0][2];
-    ribbon(x - 70, 149, 140, 16, shade(color, -0.29));
-    rect(x - 70, 165, 140, 1, active || hover ? yellow : shade(color, 0.48));
-    for (let d of [-1, 1])
-      for (let k = 0; k < 3; k++)
-        rect(x + d * (57 + k * 4), 154, 2, 6, active ? yellow : "#ffffff8c");
-    center(i ? "VISITOR" : "HOME", x, 153, white);
-    let z = Math.min(1.75, 150 / (8 * t.name.length));
-    center(t.name, x, 176, black, z);
-    center(t.name, x, 174, active ? yellow : white, z);
+    const edge = hover ? white : active ? yellow : sky;
+    panel(x - 77, 150, 154, 44, 4, "#041122");
+    panel(x - 77, 148, 154, 43, 4, hover ? "#204960" : "#102942", edge);
+    ribbon(x - 75, 150, 150, 24, shade(t.uniforms[0][2], -0.38));
+    lettering(t.name, x, 162, 12.5, white, "center", 141);
+    rect(x - 75, 174, 150, 1, "#ffffff38");
+    lettering(
+      i ? "CHANGE OPPONENT" : "CHANGE TEAM",
+      x - 6,
+      182.5,
+      8,
+      edge,
+      "center",
+      116,
+    );
+    const caret = x + 58;
+    for (let j = 0; j < 4; j++) rect(caret + j, 181 + j, 7 - 2 * j, 1, edge);
   }
   panel(155, 75, 42, 22, 4, black, "#53748e");
   yardText("VS", 176, 87, 24, yellow, 32);
   rect(14, 196, 324, 1, "#34509e");
   arcadeMenu();
+  updateMatchupArt();
 }
 function list() {
   rect(0, 0, 352, 256, navy);
@@ -747,7 +769,7 @@ function render() {
       menu: BFL_DATA.modern
         ? onlineSimEnabled
           ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
-          : "Enter Kick Off  ·  S Shuffle  ·  T Quarter length"
+          : "Click a team to change it  ·  Enter Kick Off"
         : "Click a helmet to pick a team  ·  Enter to kick off",
       matching: "Local simulation  ·  Esc to cancel",
       list: "Arrow keys to browse  ·  Enter to select",
