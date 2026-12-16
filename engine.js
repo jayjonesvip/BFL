@@ -208,6 +208,15 @@ function kick(kicker, kind) {
   g.cam = goalKick()
     ? clamp(g.spot - 128, -136, 680)
     : clamp(g.spot - (kicker ? 184 : 72), -136, 680);
+  if (kind === "punt") {
+    const depth = puntDepth();
+    g.cam = g.spot - 128 - dir(kicker) * (depth / 2 - 14);
+    // Show a deep returner before the actual landing point is known.
+    g.land = clamp(g.spot + dir(kicker) * 336, 0, 800);
+    prepareReturn("PUNT");
+    g.kickBall = null;
+    g.switchTarget = null;
+  }
   phase("kick");
 }
 function launch() {
@@ -246,11 +255,51 @@ function launchAt(m) {
             ? 23 + 26 * m + p.v * 0.55
             : 39 + 23 * m + p.v * 0.48;
     g.land = clamp(g.spot + s * gain * 8, -60, 860);
-    prepareReturn(style);
+    prepareReturn(kind === "punt" ? "PUNT" : style);
   }
-  tone(goalKick() ? "snap" : "kick");
+  tone(goalKick() || kind === "punt" ? "snap" : "kick");
   phase("airKick");
   observePlay?.(true);
+}
+// Punt depths are relative to the line. Shorten the snap near our end line.
+const puntContact = 38;
+function puntDepth() {
+  return Math.min(112, yard(g.spot, g.kicker) * 8 + 55);
+}
+const puntFront = [
+  [-7, 12],
+  [-17, 41],
+  [-8, 54],
+  [-8, 67],
+  [-38, 93],
+  [0, 80],
+  [-7, 80],
+  [-8, 93],
+  [-8, 106],
+  [-17, 119],
+  [-7, 148],
+];
+const puntRush = [
+  [0, 80],
+  [16, 12],
+  [54, 39],
+  [12, 48],
+  [11, 61],
+  [12, 74],
+  [12, 86],
+  [11, 99],
+  [12, 112],
+  [54, 121],
+  [16, 148],
+];
+function puntAlignment(a) {
+  const [offset, y] = (a.def ? puntFront : puntRush)[a.k];
+  const depth = a.def && a.k === 5 ? -puntDepth() : offset;
+  a.startX = !a.def && a.k === 0 ? a.hx : g.spot + dir(g.kicker) * depth;
+  a.startY = y;
+  a.stance = (a.def ? [2, 3, 6, 7, 8] : [3, 4, 5, 6, 7, 8]).includes(a.k)
+    ? 3
+    : 0;
 }
 // Keep one set of 22 players from the kick through the runback. Their home
 // positions are the return formation at the instant the ball reaches the hands.
@@ -268,7 +317,7 @@ function prepareReturn(style) {
     style,
     x: g.spot,
     z: 0,
-    frames,
+    frames: kickoff ? frames : frames + puntContact,
     fromCam: g.cam,
     toCam: clamp(g.land - (j ? 180 : 76), -136, 680),
   };
@@ -297,7 +346,7 @@ function prepareReturn(style) {
   for (let n = 0; n < 11; n++)
     add(
       k,
-      17 + n,
+      !kickoff && n === 5 ? 29 : 17 + n,
       clamp(
         g.land + s * scale * (155 + (n % 3) * 23 + (n === 5 ? 90 : 0)),
         5,
@@ -307,7 +356,8 @@ function prepareReturn(style) {
       j,
     );
   for (const a of g.actors) {
-    if (a.def) {
+    if (!kickoff) puntAlignment(a);
+    else if (a.def) {
       a.startX = g.spot + s * (a.k === 5 ? 4 : 20);
       a.startY = a.k === 5 ? 80 : 12 + (a.k > 5 ? a.k - 1 : a.k) * 14;
     } else {
@@ -434,14 +484,47 @@ function advanceOnside(b, t) {
     drive(winner.i, b.x, b.y),
   );
 }
+function snapPunt(b) {
+  const s = dir(g.kicker),
+    depth = puntDepth();
+  const snap = Math.min(1, g.age / 22),
+    step = clamp((g.age - 22) / 16, 0, 1);
+  const drop = clamp((g.age - 32) / 6, 0, 1);
+  b.x = g.spot + s * ((4 - depth) * snap + 14 * step + 5 * drop);
+  b.z = 6 * snap - 4 * drop;
+  for (const a of g.actors) {
+    const punter = a.def && a.k === 5;
+    const wide = a.def ? a.k === 0 || a.k === 10 : a.k === 1 || a.k === 10;
+    const distance = punter
+      ? 14 * step
+      : wide
+        ? (a.def ? 1.35 : 1.05) * g.age
+        : a.stance === 3
+          ? (a.def ? -3 : -9) * Math.min(1, g.age / 14)
+          : 0;
+    const x = a.startX + s * distance;
+    a.dx = x - a.x;
+    a.x = x;
+    if (a.dx) a.anim++;
+    if (g.age === puntContact) a.startX = x;
+  }
+  if (g.age === 22) tone("catch");
+  if (g.age === puntContact) tone("kick");
+}
 function advanceKick() {
   const b = g.kickBall,
-    t = Math.min(1, g.age / b.frames),
+    delay = g.kind === "punt" ? puntContact : 0,
+    t = Math.min(1, (g.age - delay) / (b.frames - delay)),
     receiver = g.actors[0];
+  if (delay && g.age <= delay) return snapPunt(b);
   if (b.style === "ONSIDE") return advanceOnside(b, t);
   const hand = receiver.hx + 4 * receiver.f;
-  b.x = g.spot + (hand - g.spot) * t;
-  b.z = 5 * t + (g.kind === "punt" ? 300 : 268) * t * (1 - t);
+  const launchX = delay ? g.spot + dir(g.kicker) * (23 - puntDepth()) : g.spot;
+  b.x = launchX + (hand - launchX) * t;
+  b.z =
+    (delay ? 2 * (1 - t) : 0) +
+    5 * t +
+    (g.kind === "punt" ? 300 : 268) * t * (1 - t);
   if (b.style === "SQUIB")
     b.z = kickHop(b, t, 5, 23) + 5 * Math.max(0, 5 * t - 4);
   // Ease in and out of a constant-speed tracking pan, always inside the field.

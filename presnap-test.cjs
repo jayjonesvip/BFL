@@ -36,7 +36,7 @@ const { chromium } = require("playwright-core"),
             );
             return frame;
           };
-          for (ticks = 0; ticks < 180; ticks += 6) previewKits();
+          for (ticks = 0; ticks < 1080; ticks += 6) previewKits();
         } finally {
           stanceFrame = original;
           ticks = before;
@@ -49,7 +49,10 @@ const { chromium } = require("playwright-core"),
       });
       assert(result[0].every((n) => (reduced ? n === 1 : n > 1)));
       assert.deepEqual(result[1], [1, 1]);
-      if (!reduced) assert.notDeepEqual(...result[2]);
+      if (!reduced) {
+        assert.notDeepEqual(...result[2]);
+        assert(result[0].every((n) => n >= 6));
+      }
     }
     const setup = "newGame();drive(1,400);g.calls=[3,6];lineup();render()";
     await ev(setup);

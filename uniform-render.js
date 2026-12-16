@@ -77,6 +77,31 @@ function uniformSprite(pose, i, num = 7, left = false) {
   suitCache.set(key, sheet);
   return sheet;
 }
+function matchupPose(i) {
+  if (quietMotion.matches) return 42;
+  const cycle = ticks + (i ? 270 : 0);
+  const age = (cycle % 540) - 156;
+  if (age < 0) return 42;
+  const stretch = Math.floor(cycle / 540) % 2;
+  const sequence = stretch
+    ? [
+        [12, 48],
+        [25, 51],
+        [86, 52],
+        [100, 51],
+        [111, 48],
+      ]
+    : [
+        [9, 48],
+        [21, 49],
+        [32, 50],
+        [41, 49],
+        [49, 50],
+        [59, 49],
+        [68, 48],
+      ];
+  return sequence.find(([until]) => age < until)?.[1] ?? 42;
+}
 function previewKits() {
   // Subdue the crowd just behind the players so dark uniforms stay readable.
   const backdrop = ctx.createLinearGradient(125, 0, 227, 0);
@@ -91,18 +116,37 @@ function previewKits() {
   for (let i = 0; i < 2; i++) {
     const x = i ? 199 : 153;
     const p = person(i, 2);
-    const shirt = uniformSprite(42, i, p.num, !!i);
-    const frame = stanceFrame({ i, k: 1, p, preview: true }, 42, shirt, ticks);
-    rect(x - 14, 143, 28, 3, "#042d3390");
-    rect(x - 10, 142, 20, 3, "#041d2990");
+    const pose = matchupPose(i);
+    const shirt = uniformSprite(pose, i, p.num, !!i);
+    const frame = stanceFrame(
+      { i, k: 1, p, preview: true },
+      pose,
+      shirt,
+      ticks,
+    );
+    rect(x - 16, 143, 32, 3, "#042d3390");
+    rect(x - 12, 142, 24, 3, "#041d2990");
     ctx.save();
-    ctx.translate(x, 106);
+    ctx.translate(x, 143);
+    ctx.scale(1.22, 1.22);
     if (i) ctx.scale(-1, 1);
-    ctx.drawImage(frame, -24, 0);
+    ctx.drawImage(frame, -24, -36);
     ctx.restore();
   }
 }
 function poseIndex(a, stance, moving, frame) {
+  if (g.kind === "punt" && (mode === "kick" || mode === "airKick")) {
+    if (mode === "kick") return a.stance === 3 ? 43 : 42;
+    if (
+      a.i === g.kicker &&
+      a.r === 29 &&
+      g.age >= puntContact - 3 &&
+      g.age < puntContact + 9
+    )
+      return 53;
+    if (a.stance === 3 && g.age < puntContact + 4)
+      return g.age < 5 ? 43 : 36 + ((g.age >> 2) % 6);
+  }
   if (a === g.carrier && g.carryMove)
     return g.carryMove.kind === "dive" ? 46 : 36 + frame;
   if (a.fall) return 47;
@@ -179,7 +223,10 @@ function drawAthlete(a, x, y, stance, moving, frame) {
   }
   const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left);
   ctx.drawImage(
-    mode === "ready" && stance && !moving && (id === 42 || id === 43)
+    (mode === "ready" || (mode === "kick" && g.kind === "punt")) &&
+      stance &&
+      !moving &&
+      (id === 42 || id === 43)
       ? stanceFrame(a, id, artwork, g.age)
       : artwork,
     -12,

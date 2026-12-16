@@ -168,8 +168,8 @@ function menu() {
     center(t.name, x, 176, black, z);
     center(t.name, x, 174, active ? yellow : white, z);
   }
-  panel(155, 77, 42, 22, 4, black, "#53748e");
-  yardText("VS", 176, 89, 24, yellow, 32);
+  panel(155, 75, 42, 22, 4, black, "#53748e");
+  yardText("VS", 176, 87, 24, yellow, 32);
   rect(14, 196, 324, 1, "#34509e");
   arcadeMenu();
 }
@@ -261,7 +261,9 @@ function sprite(a, x, y, stance = false) {
 // Derive rotation from the recorded time since foot contact, including
 // across camera cuts. The uprights and overhead views mirror the whole scene.
 function kickPose(direction = 1) {
-  const elapsed = g.age - (goalKick() ? goalContact : 0);
+  if (g.kind === "punt" && g.age < puntContact) return 2;
+  const elapsed =
+    g.age - (goalKick() ? goalContact : g.kind === "punt" ? puntContact : 0);
   return (direction * (elapsed >> 2)) & 3;
 }
 function drawPlayers(cam, stance) {
@@ -644,10 +646,16 @@ function kickScreen() {
     center(who.slice(0, 30), 128, 214, white);
     return;
   }
-  for (let j = 0; j < 10; j++)
-    sprite({ i, r: 14, f: s, dx: 0, dy: 0 }, x - 20 * s, 59 + 14 * j, true);
-  sprite({ i, r: 28, f: s, dx: 0, dy: 0 }, x - 10 * s, 127, false);
-  ball(x, 127, 0, false, BFL_DATA.modern ? 0 : null);
+  if (g.kind === "punt") {
+    for (let y = 49; y < 205; y += 6) rect(x, y, 1, 4, "#a0eaff9c");
+    drawPlayers(cam, true);
+    ball(x, 127, 0, false, 2);
+  } else {
+    for (let j = 0; j < 10; j++)
+      sprite({ i, r: 14, f: s, dx: 0, dy: 0 }, x - 20 * s, 59 + 14 * j, true);
+    sprite({ i, r: 28, f: s, dx: 0, dy: 0 }, x - 10 * s, 127, false);
+    ball(x, 127, 0, false, BFL_DATA.modern ? 0 : null);
+  }
   kickGauge(false);
   if (playing(i)) hit(-pad, 32, viewWidth(), 192, launch);
   center(

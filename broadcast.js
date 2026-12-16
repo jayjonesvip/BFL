@@ -227,7 +227,8 @@ function kickGauge(aim) {
     : club(i).abbr +
       (g.kind === "punt" ? " PUNTS TO " : " KICKS TO ") +
       club(1 - i).abbr;
-  const y = aim ? 15 : 160;
+  const punt = g.kind === "punt";
+  const y = aim ? 15 : punt ? 10 : 160;
   const tooFar = aim && 117 - yard(g.spot, i) > 39 + person(i, 28).v * 1.75;
   if (aim) {
     panel(6, 22, 244, 20, 2, navy, "#618698");
@@ -242,6 +243,12 @@ function kickGauge(aim) {
     );
     ctx.save();
     ctx.translate(-29, -6);
+  } else if (punt) {
+    panel(-9, 22, 274, 20, 3, navy, "#63879b");
+    lettering(caption, -3, 32, 6.5, white, "left", 59);
+    lettering(Math.round(v * 100) + "%", 259, 32, 7.3, sky, "right", 23);
+    ctx.save();
+    ctx.translate(17, 0);
   } else {
     panel(34, y, 188, 34, 3, navy, "#63879b");
     ribbon(36, y + 1, 184, 14, "#16364d");
@@ -295,7 +302,7 @@ function kickGauge(aim) {
   rect(x - 1, y + 15, 3, 15, white);
   rect(x - 2, y + 15, 5, 2, white);
   rect(x - 2, y + 28, 5, 2, white);
-  if (aim) ctx.restore();
+  if (aim || punt) ctx.restore();
 }
 
 function actionButton(label, x, y, w, h, act, primary = false) {

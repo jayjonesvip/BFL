@@ -37,6 +37,7 @@ const rows = [
   "Toward",
   "Block",
   "Actions",
+  "Warmup",
 ];
 const moves = ["Ready", "Set", "Throw", "Catch", "Dive", "Down"];
 const atlas = new PNG({ width: width * cols, height: height * rows.length }),
@@ -265,8 +266,8 @@ function chest(x, y, dir) {
 }
 
 function pose(r, i) {
-  const act = r === 7 ? moves[i] : "",
-    dir = [0, 0, -2, 2, -1, 1, 0, 0][r];
+  const act = r === 8 ? "Ready" : r === 7 ? moves[i] : "",
+    dir = [0, 0, -2, 2, -1, 1, 0, 0, 0][r];
   const block = r === 6,
     run = r < 6,
     straight = r === 4 || r === 5;
@@ -314,7 +315,10 @@ function pose(r, i) {
     let s = far ? -1 : 1,
       h = swing * s,
       offset = straight ? s * 3 : r === 2 || r === 3 ? s * 2 : 0;
-    if (run) {
+    if (r === 8 && i === 5) {
+      if (far) leg(x, y, x + 7, y + 1, x + 16, y - 4, true);
+      else leg(x, y, x - 1, 29, x - 3, 34, false);
+    } else if (run) {
       const sx = straight ? 0 : r >= 2 ? 0.72 : 1;
       const dep = straight ? dir : 0;
       // Contact, weight transfer, push-off, extension, heel lift, knee drive.
@@ -354,7 +358,36 @@ function pose(r, i) {
     let sx = top + s * (dir === 0 ? 6 : 7),
       sy = cy - 2;
     let elbowX, elbowY, handX, handY;
-    if (block) {
+    if (r === 8) {
+      // Reach to the helmet, lift both arms, or follow through on a punt.
+      const gestures = [
+        [
+          [33, 20, 34, 17],
+          [13, 20, 19, 16],
+        ],
+        [
+          [33, 20, 34, 17],
+          [11, 15, 19, 10],
+        ],
+        [
+          [33, 21, 34, 18],
+          [12, 13, 20, 9],
+        ],
+        [
+          [38, 17, 41, 13],
+          [10, 17, 7, 13],
+        ],
+        [
+          [36, 11, 35, 5],
+          [12, 11, 13, 5],
+        ],
+        [
+          [33, 19, 38, 20],
+          [12, 16, 7, 14],
+        ],
+      ];
+      [elbowX, elbowY, handX, handY] = gestures[i][far ? 0 : 1];
+    } else if (block) {
       // Plant the far glove high and drive the near forearm up from the hip.
       elbowX = top + (far ? 9 : 2) + Math.round(swing);
       elbowY = sy + (far ? 3 : 7) - Math.round(swing);
@@ -396,7 +429,11 @@ function pose(r, i) {
     hy = cy - (act === "Set" ? 4 : block ? 7 : act === "Catch" ? 7 : 9);
 
   arms(false);
-  helmet(hx, hy, dir);
+  helmet(hx, hy + (r === 8 && i === 2 ? 1 : 0), dir);
+  if (r === 8 && (i === 1 || i === 2)) {
+    area = 0;
+    stamp(17, i === 1 ? 8 : 7, [".kkk.", "kwWWk", "kcbwk", "kawk.", ".kk.."]);
+  }
   if (r === 1) {
     area = 0;
     stamp(top + 4, cy + 3, ["..kWwk", "kkcwwk", "..kkk."]);
@@ -447,9 +484,9 @@ for (let r = 0; r < rows.length; r++)
   }
 
 const palette = [null],
-  tiles = Buffer.alloc(48 * 40 * 48),
+  tiles = Buffer.alloc(width * height * frames.length),
   keys = new Map();
-for (let n = 0; n < 48; n++)
+for (let n = 0; n < frames.length; n++)
   for (let j = 0; j < 1920; j++) {
     const offset =
       4 *

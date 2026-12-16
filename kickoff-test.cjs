@@ -68,6 +68,15 @@ const file = require("url").pathToFileURL(
           newGame();
           if (kind === "punt") g.spot = coord(power === 1 ? 80 : 30, k);
           kick(k, kind);
+          if (kind === "punt") {
+            const unit = defenders();
+            check(unit.length === 11 && unit[5].r === 29, "punter");
+            check((g.spot - unit[5].x) * dir(k) === 112, "long snap depth");
+            check(
+              unit.filter((a) => Math.abs(a.x - g.spot) <= 8).length === 7,
+              "seven on line",
+            );
+          }
           g.meter = power;
           render();
           const start = pos[0];
@@ -81,7 +90,10 @@ const file = require("url").pathToFileURL(
             150,
           );
           check(
-            frames === (kind === "kickoff" ? Math.round(1.2 * base) : base),
+            frames ===
+              (kind === "kickoff"
+                ? Math.round(1.2 * base)
+                : base + puntContact),
             "flight timing",
           );
           let lastCam = g.cam,
@@ -91,9 +103,20 @@ const file = require("url").pathToFileURL(
           for (let n = 0; n <= frames; n++) {
             pos = null;
             render();
+            if (kind === "punt" && n === 22)
+              check(
+                Math.abs(g.kickBall.x - defenders()[5].x) === 4,
+                "snap received",
+              );
             const cam = g.cam;
             const poses = k ? [0, 3, 2, 1] : [0, 1, 2, 3];
-            const pose = n < frames ? poses[Math.floor(n / 4) % 4] : null;
+            const elapsed = n - (kind === "punt" ? puntContact : 0);
+            const pose =
+              elapsed < 0
+                ? 2
+                : n < frames
+                  ? poses[Math.floor(elapsed / 4) % 4]
+                  : null;
             check(pos && pos[3] === pose, "tumble phase at " + n);
             check(
               pos && pos[2] === (n === frames),
