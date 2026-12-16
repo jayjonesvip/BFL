@@ -144,6 +144,12 @@ function poseIndex(a, stance, moving, frame) {
       g.age < puntContact + 9
     )
       return 53;
+    if (a.i !== g.kicker && a !== g.actors[0] && !quietMotion.matches) {
+      // Show the shoulders rotating as the return unit releases and plants.
+      const sinceKick = g.age - puntContact;
+      if (g.kickBall.frames - g.age <= 3) return 30 + frame;
+      if (sinceKick > 0 && sinceKick <= 4) return 18 + frame;
+    }
     if (a.stance === 3 && g.age < puntContact + 4)
       return g.age < 5 ? 43 : 36 + ((g.age >> 2) % 6);
   }

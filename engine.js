@@ -506,6 +506,8 @@ function snapPunt(b) {
     a.dx = x - a.x;
     a.x = x;
     if (a.dx) a.anim++;
+    // The outside return players turn to run with the gunners on release.
+    if (wide && !a.def) a.f = s;
     if (g.age === puntContact) a.startX = x;
   }
   if (g.age === 22) tone("catch");
@@ -539,6 +541,8 @@ function advanceKick() {
       y = a.startY + (a.hy - a.startY) * u;
     a.dx = x - a.x;
     a.dy = y - a.y;
+    // Run toward the catch point. The returner stays square to the punt.
+    if (delay && !a.def && a !== receiver && a.dx) a.f = Math.sign(a.dx);
     if (Math.abs(a.dx) + Math.abs(a.dy) > 0.01) a.anim++;
     a.x = x;
     a.y = y;
@@ -574,6 +578,13 @@ function land(receiver = g.actors[0]) {
   g.snapX = g.spot;
   g.grab = null;
   g.carrier = receiver;
+  if (g.kind === "punt") {
+    // Plant on the catch frame, before planReturn sends each blocker upfield.
+    for (const a of offPlayers()) {
+      a.f = dir(j);
+      a.dx = a.dy = 0;
+    }
+  }
   tone("catch");
   if (yard(g.land, j) <= 0) {
     dead("TOUCHBACK", () => drive(j, coord(20, j)));

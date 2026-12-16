@@ -111,6 +111,21 @@ const file = require("url").pathToFileURL(
             const cam = g.cam;
             const poses = k ? [0, 3, 2, 1] : [0, 1, 2, 3];
             const elapsed = n - (kind === "punt" ? puntContact : 0);
+            if (kind === "punt") {
+              check(r.f === -dir(k), "returner faces incoming punt");
+              for (const blocker of list.slice(1, 11)) {
+                if (n === frames)
+                  check(
+                    blocker.f === -dir(k) && !blocker.dx,
+                    "plant and turn on catch",
+                  );
+                else if (blocker.dx)
+                  check(
+                    blocker.f === Math.sign(blocker.dx),
+                    "punt blocker faces travel",
+                  );
+              }
+            }
             const pose =
               elapsed < 0
                 ? 2
