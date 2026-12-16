@@ -50,6 +50,8 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 On mobile, use the main menu for Controls, Music and Sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 
+The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster music on third and fourth downs or inside the opponent’s 20. Overtime and the final minute of a one-score game use the fastest field theme. To stick with a single theme, choose one under Music → On-field themes.
+
 | Situation | Controls |
 | --- | --- |
 | Play selection | Tap or click a diagram, or hold a direction and press **X** for the top row or **Z** for the bottom row. |

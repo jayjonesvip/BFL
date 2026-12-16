@@ -30,6 +30,45 @@ const { chromium } = require("playwright-core"),
       selected = [24, 0];
       render();
     });
+    const music = await p.evaluate(() => {
+      function cue(down, spot, q, lead) {
+        drive(0, coord(spot, 0));
+        Object.assign(g, { down, q, time: 60 * 60, score: [lead, 0] });
+        render();
+        g.calls = [5, 6];
+        lineup();
+        voices.length = 0;
+        render();
+        snap();
+        render();
+        return voices.filter(([, loop]) => loop).map(([length]) =>
+          [60, 62, 64, 66].find((id) => {
+            const song = bflScore.songs[id];
+            return song.step * song.roots.length * 16 === length;
+          }),
+        );
+      }
+      const themes = [
+        cue(1, 40, 1, 0),
+        cue(3, 40, 1, 0),
+        cue(4, 40, 1, 0),
+        cue(2, 80, 1, 0),
+        cue(1, 40, 4, 8),
+        cue(1, 40, 4, 9),
+        cue(1, 40, 5, 0),
+      ];
+      const field = document.querySelector("#field-mode");
+      field.value = "64";
+      field.onchange();
+      themes.push(cue(1, 40, 1, 0));
+      field.value = "auto";
+      field.onchange();
+      return themes;
+    });
+    assert.deepEqual(music, [
+      [60, 66], [60, 64], [60, 64], [60, 64],
+      [60, 62], [60, 66], [60, 62], [64],
+    ]);
     for (let i of [0, 1]) {
       const result = await p.evaluate((i) => {
         wideField = !i;

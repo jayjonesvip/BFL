@@ -104,11 +104,24 @@ function createMusicPlayer() {
     src.start(time);
   }
   enable.checked = saved("enabled", "true") === "true";
-  const field = saved("field", "66");
+  const field = saved("field", "auto");
   if (["60", "62", "64", "66"].includes(field)) fieldMode.value = field;
-  const fieldTrack = () => Number(fieldMode.value) + g.off;
+  function fieldTrack() {
+    if (fieldMode.value !== "auto") return Number(fieldMode.value) + g.off;
+    const close = Math.abs(g.score[0] - g.score[1]) <= 8;
+    if (g.q === 5 || (g.q === 4 && g.time <= 60 * 60 && close))
+      return 62 + g.off;
+    if (!g.returning && (g.down >= 3 || yard(g.spot, g.off) >= 80))
+      return 64 + g.off;
+    return 66 + g.off;
+  }
   function prepare(id) {
-    if (cache.has(id)) return cache.get(id);
+    if (cache.has(id)) {
+      const record = cache.get(id);
+      cache.delete(id);
+      cache.set(id, record);
+      return record;
+    }
     const { pcm, loop } = renderSong(score, id);
     const buffer = ac.createBuffer(1, pcm.length, musicRate);
     buffer.copyToChannel(pcm, 0);
@@ -165,7 +178,9 @@ function createMusicPlayer() {
     src.start(now, cue.offset);
   }
   function setCue(id) {
-    gameCue = { id, offset: 0 };
+    // Vary the opening phrase across downs without changing the loop.
+    const bar = id >= 60 && id <= 67 && !g.returning ? g.down - 1 : 0;
+    gameCue = { id, offset: bar ? (bar * 16 * songs[id].step) / musicRate : 0 };
   }
   function followGame() {
     const changed = g !== oldGame || mode !== previousMode;
@@ -180,6 +195,20 @@ function createMusicPlayer() {
       return;
     if (!g) {
       if (oldGame || !previousMode) setCue(59);
+    } else if (mode === "call") {
+      // Use the time in the playbook to synthesize the next two cues.
+      if (ac && sound && enable.checked && Number(level.value)) {
+        const next = [fieldTrack()];
+        if (fieldMode.value === "auto") next.push(60 + g.off);
+        for (const id of next) {
+          if (!cache.has(id)) window.requestIdleCallback?.(() => {
+            if (mode === "call" && sound && enable.checked) prepare(id);
+          });
+        }
+      }
+    } else if (mode === "ready") {
+      // Keep play selection clear for whistles and scoring stingers.
+      setCue(fieldMode.value === "auto" ? 60 + g.off : null);
     } else if (mode === "kick") {
       if (g.kind === "kickoff") setCue(32);
       else if (g.kind !== "pat") setCue(null);
@@ -202,10 +231,9 @@ function createMusicPlayer() {
       else setCue(null);
     } else if (mode === "break") setCue(g.q === 3 ? 45 : 44);
     else if (mode === "final") setCue(47);
-    else if (mode === "ready" && gameCue.id === 32) setCue(null);
+
     previousMode = mode;
     oldGame = g;
-
     previousPeriod = g?.q;
   }
   function sync() {
@@ -290,7 +318,9 @@ function createMusicPlayer() {
   };
   fieldMode.onchange = () => {
     save("field", fieldMode.value);
-    if (gameCue.id >= 60 && gameCue.id <= 67 && g) setCue(fieldTrack());
+    if (g && mode === "ready")
+      setCue(fieldMode.value === "auto" ? 60 + g.off : null);
+    else if (g && gameCue.id >= 60 && gameCue.id <= 67) setCue(fieldTrack());
   };
   enable.onchange = () => {
     save("enabled", String(enable.checked));

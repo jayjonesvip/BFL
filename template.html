@@ -101,10 +101,12 @@ main.live #pause{order:1}
    --key-size:clamp(56px,min(18vw,11dvh),96px);
    width:min(100vw,calc((100dvh - var(--pad-size) - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*1.333333));
    min-width:min(96vw,290px);margin:0 auto;
-   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+   min-height:100dvh;
+   padding:env(safe-area-inset-top) 0 max(12px,env(safe-area-inset-bottom));
    display:flex;flex-direction:column;
  }
  main.live #console{width:100%}
+ main.live:not(.reviewing) #console{margin-bottom:auto}
  main.live nav{order:3;margin-top:12px}
  main:not(.live){width:min(100vw,calc((100dvh - 76px)*1.375));min-width:0}
  main.live #pad{width:96%;align-self:center}
@@ -179,7 +181,7 @@ main.live #pause{order:1}
 <div class="row"><label for="effects-level">Game effects</label><output id="effects-label" for="effects-level"></output></div>
 <input id="effects-level" type="range" min="0" max="100" value="62">
 <label for="field-mode">On-field themes</label>
-<select id="field-mode"><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
+<select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
 <label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
 </dialog></main>
 <script>const BFL_DATA=__DATA__;</script>

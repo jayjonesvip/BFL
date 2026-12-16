@@ -132,6 +132,7 @@ const { chromium } = require("playwright-core"),
     for (const [width, height] of [
       [320, 568],
       [375, 667],
+      [392, 714],
       [390, 844],
       [768, 1024],
     ]) {
@@ -139,6 +140,11 @@ const { chromium } = require("playwright-core"),
       await ev("render()");
       const field = await page.locator("canvas").boundingBox();
       assert.equal(field.y, 0);
+      const pad = await page.locator("#pad").boundingBox();
+      const gear = await page.locator("#pause").boundingBox();
+      assert(pad.y >= field.height + 13);
+      assert(Math.abs(height - gear.y - gear.height - 12) < 1);
+      assert(Math.abs(gear.y - pad.y - pad.height - 12) < 1);
       assert(Math.abs(field.width / field.height - 4 / 3) < 0.002);
       assert.equal(await ev("viewWidth()"), 298);
       assert.equal(await page.locator("#pad .stack").isVisible(), false);
