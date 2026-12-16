@@ -13,6 +13,7 @@ for (const name of [
   "rules-test",
   "halftime-test",
   "input-test",
+  "portrait-test",
   "kickoff-test",
   "squib-test",
   "carry-test",

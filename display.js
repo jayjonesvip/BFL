@@ -669,6 +669,9 @@ function kickScreen() {
     white,
   );
 }
+const portraitPad = matchMedia(
+  "(orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:720px)",
+);
 let wideField = true;
 let mouseOnly = false;
 const playInput = $("#play-input");
@@ -696,10 +699,12 @@ if (BFL_DATA.modern) {
   };
   const toggle = $("#aspect"),
     key = "bfl.field";
+  let preferredWide = true;
   try {
-    wideField = localStorage.getItem(key) !== "4:3";
+    preferredWide = localStorage.getItem(key) !== "4:3";
   } catch {}
   function showAspect() {
+    wideField = preferredWide && !portraitPad.matches;
     toggle.hidden = false;
     toggle.textContent = wideField ? "16:9" : "4:3";
     toggle.title = "Switch gameplay to " + (wideField ? "4:3" : "16:9");
@@ -710,17 +715,19 @@ if (BFL_DATA.modern) {
     main.classList.toggle("wide", wideField);
     main.classList.toggle("classic", !wideField);
   }
+  portraitPad.addEventListener("change", showAspect);
   showAspect();
   toggle.onclick = () => {
-    wideField = !wideField;
+    preferredWide = !preferredWide;
     showAspect();
     try {
-      localStorage.setItem(key, toggle.textContent);
+      localStorage.setItem(key, preferredWide ? "16:9" : "4:3");
     } catch {}
   };
 }
 function render() {
   soundtrack.sync();
+  if (g && portraitPad.matches) showActions();
   playInput.hidden = !BFL_DATA.modern || mode !== "call" || !!overlay;
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
@@ -1286,6 +1293,97 @@ canvas.onpointerdown = (e) => {
     render();
   }
 };
+// A single captured thumb can roll between directions while another taps X or Z.
+const cross = $("#cross");
+const arrows = Array.from(cross.querySelectorAll("button"));
+const fireButtons = Array.from(document.querySelectorAll("#fire button"));
+function showActions() {
+  let x = "",
+    z = "";
+  if (overlay) x = "CLOSE";
+  else if (mode === "call" && !mouseOnly) {
+    x = "TOP";
+    z = "BOTTOM";
+  } else if (mode === "ready") {
+    x = g.off ? "SWITCH" : "SNAP";
+    if (g.off) z = "SWITCH";
+  } else if (mode === "kick" && !g.kicker) x = "KICK";
+  else if (mode === "airKick" && coveringKick()) x = "SWITCH";
+  else if (mode === "live" && !g.loose) {
+    if (g.off) {
+      x = g.grab ? "TACKLE" : defenders()[g.chosen]?.lock ? "SHED" : "SWITCH";
+      z = "DIVE";
+    } else if (g.grab) x = "BREAK";
+    else if (!g.pass) {
+      x = "TRUCK";
+      z = "DIVE";
+    } else if (!g.flight && !g.release && !g.pending) {
+      x = "TARGET";
+      z = "THROW";
+    }
+  } else if (mode === "break") x = "NEXT";
+  else if (mode === "final") {
+    x = "REMATCH";
+    z = "MENU";
+  }
+  if (fireButtons[0].dataset.action !== z) fireButtons[0].dataset.action = z;
+  if (fireButtons[1].dataset.action !== x) fireButtons[1].dataset.action = x;
+}
+let thumb = null;
+function clearTouchPad() {
+  thumb = null;
+  for (const b of document.querySelectorAll("#pad .held")) {
+    held.delete(b.dataset.key);
+    b.classList.remove("held");
+  }
+}
+function steer(e) {
+  if (thumb !== e.pointerId) return;
+  const bounds = cross.getBoundingClientRect();
+  const x = e.clientX - bounds.left - bounds.width / 2,
+    y = e.clientY - bounds.top - bounds.height / 2;
+  const threshold = Math.max(bounds.width * 0.105, Math.hypot(x, y) * 0.38);
+  let changed = false;
+  arrows.forEach((button, i) => {
+    const active = [-y, -x, x, y][i] > threshold;
+    if (active === button.classList.contains("held")) return;
+    changed = true;
+    button.classList.toggle("held", active);
+    const code = button.dataset.key;
+    if (active) {
+      held.add(code);
+      press(code);
+    } else held.delete(code);
+  });
+  if (changed) render();
+}
+cross.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (!portraitPad.matches) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (thumb !== null) return;
+    thumb = e.pointerId;
+    cross.setPointerCapture(thumb);
+    steer(e);
+  },
+  true,
+);
+cross.onpointermove = steer;
+cross.onpointerup =
+  cross.onpointercancel =
+  cross.onlostpointercapture =
+    (e) => {
+      if (e.pointerId !== thumb) return;
+      thumb = null;
+      for (const b of arrows) {
+        held.delete(b.dataset.key);
+        b.classList.remove("held");
+      }
+    };
+window.addEventListener("blur", clearTouchPad);
+portraitPad.addEventListener("change", clearTouchPad);
 for (let b of document.querySelectorAll("#pad button")) {
   let code = b.dataset.key;
   b.onpointerdown = (e) => {
