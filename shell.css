@@ -347,6 +347,12 @@ button:active,
 #music-panel output {
   color: var(--mint);
 }
+#guide .game-intro {
+  margin: 14px 0 0;
+  color: #c1d8e8;
+  font: 15px/1.45 system-ui, sans-serif;
+  letter-spacing: normal;
+}
 #guideList p {
   margin: 0;
   display: flex;

@@ -107,7 +107,17 @@ npm run build
 npm test
 ```
 
-The build uses `template.html` and writes two identical files. GitHub Pages serves `index.html` from the root of `main`. **BFL - Browser Football League.html** is the offline download. Rebuild and commit both files after editing the source.
+GitHub Pages serves `index.html` from the root of `main`. The build uses `template.html` for both editions. The standalone **BFL - Browser Football League.html** embeds its icon and asks search engines to skip the duplicate. Rebuild and commit both editions after editing the source.
+
+### Publishing on bfl.rocks
+
+The canonical address is **https://bfl.rocks/**. The web build includes static search metadata, structured data for the site and game, and separate Open Graph and X cards. `site.cjs` sets the public URLs and generates the web app manifest, robots.txt and sitemap. Keep the domain in that file in sync with the public site.
+
+For another static host, publish `index.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` and the root PNG, SVG and ICO files together at the site root. Serve them over HTTPS. The share cards use absolute URLs at bfl.rocks. To refresh the icons and both cards after changing the logo or sprites, run `npm run art` with Chrome installed. The artwork comes from the same code and fonts used by the game.
+
+A change of domain starts a separate set of browser saves. Records and season progress stay with the address where you played.
+
+### Source files
 
 - `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
 - `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record. `season.js` manages season progress and checkpoints. `season-board.js` draws the season board, matchup reveal and championship.

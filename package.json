@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "node build.cjs",
+    "art": "node build.cjs && node site-art.cjs && node build.cjs",
     "test": "npm run build && node verify.cjs"
   },
   "devDependencies": {

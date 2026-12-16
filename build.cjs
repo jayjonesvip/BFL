@@ -58,5 +58,7 @@ for (const [id, content] of Object.entries({
     .join("\n"),
 }))
   page = page.replace("__" + id + "__", () => content);
-fs.writeFileSync("index.html", page);
-fs.writeFileSync("BFL - Browser Football League.html", page);
+const site = require("./site.cjs");
+site.writeDiscoveryFiles();
+fs.writeFileSync("index.html", page.replace("__HEAD__", () => site.head(false)));
+fs.writeFileSync("BFL - Browser Football League.html", page.replace("__HEAD__", () => site.head(true)));
