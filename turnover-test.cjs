@@ -121,7 +121,7 @@ const { chromium } = require("playwright-core"),
           );
       await p.keyboard.press("Enter");
       assert.equal(await p.evaluate("mode"), "dead");
-      await p.evaluate("for(let j=0;j<104&&mode==='dead';j++)step()");
+      await p.evaluate("for(let j=0;j<134&&mode==='dead';j++)step()");
       assert.deepEqual(await p.evaluate(() => [g.kicker, g.kind]), [
         1 - i,
         "pat",

@@ -73,7 +73,7 @@ const { chromium } = require("playwright-core"),
         await p.locator("canvas").click();
         assert.equal(await p.evaluate("mode"), "dead");
         await p.evaluate(() => {
-          for (let t = 0; t < 110 && mode === "dead"; t++) step();
+          for (let t = 0; t < 134 && mode === "dead"; t++) step();
         });
         assert.deepEqual(
           await p.evaluate(() => [

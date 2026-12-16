@@ -82,6 +82,24 @@ const url =
           downs: 8,
           longest: 42,
         });
+        if (i === 10) {
+          g.playerStats = [
+            {
+              12: {
+                pos: "QB",
+                attempts: 17,
+                completions: 12,
+                passYards: 130,
+                passTD: 1,
+                picksThrown: 1,
+              },
+              4: { pos: "HB", carries: 9, rushYards: 60, rushTD: 1 },
+              88: { pos: "WR", catches: 12, recYards: 130, recTD: 1 },
+              0: { pos: "CB", tackles: 4, interceptions: 2 },
+            },
+            { 12: { pos: "CB", interceptions: 1 } },
+          ];
+        } else delete g.playerStats; // saved before individual stats
         g.score = i % 2 ? [14, 21] : [23, 20];
         g.q = i === 10 ? 5 : 4;
         g.time = 0;
@@ -90,6 +108,7 @@ const url =
         onGameFinished(g); // repeated notification must not count twice
         g.score[0] = 99;
         g.stats[0].yards = 500;
+        if (i === 10) g.playerStats[0][12].attempts = 100;
       };
       for (let i = 0; i < 11; i++) finish(i);
     });
@@ -131,10 +150,46 @@ const url =
       await ev('$("#history").scrollWidth <= $("#history").clientWidth'),
       true,
     );
+    const views = latest.locator(".stat-views button");
+    assert.deepEqual(await views.allTextContents(), [
+      "Team stats",
+      "LV players",
+      "SF players",
+    ]);
+    await views.nth(1).click();
+    assert(!(await latest.locator(".team-totals").isVisible()));
+    const lines = latest.locator(".player-lines");
+    assert.deepEqual(await lines.locator("tbody b").allTextContents(), [
+      "#12",
+      "#4",
+      "#88",
+      "#0",
+    ]);
+    assert.deepEqual(await lines.locator("td").allTextContents(), [
+      "12/17",
+      "130",
+      "1",
+      "1",
+      "9",
+      "60",
+      "1",
+      "12",
+      "130",
+      "1",
+      "4",
+      "2",
+    ]);
+    assert(await ev('$("#history").scrollWidth <= $("#history").clientWidth'));
+    await views.nth(2).click();
+    assert.deepEqual(await lines.locator("td").allTextContents(), ["0", "1"]);
+    await views.first().click();
+    assert(await latest.locator(".team-totals").isVisible());
+    assert(!(await lines.isVisible()));
     await p.click("#older-games");
     assert.equal(await p.locator(".past-game").count(), 11);
     await p.locator("summary").last().click();
     assert(await p.locator(".past-game table").last().isVisible());
+    assert(!(await p.locator(".stat-views").last().isVisible()));
     assert.deepEqual(errors, []);
     console.log(
       "Legacy record, history, stats, pagination, pause, crowd playback and saved volume passed",

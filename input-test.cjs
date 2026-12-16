@@ -54,8 +54,8 @@ const url = require("url").pathToFileURL(
     await key("z");
     await key("Enter");
     await p.locator("canvas").tap();
-    await tick(63);
-    assert.deepEqual(await ev("[mode,g.age]"), ["dead", 103]);
+    await tick(93);
+    assert.deepEqual(await ev("[mode,g.age]"), ["dead", 133]);
     await tick(1);
     await key("3");
     await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),80]");
@@ -74,7 +74,7 @@ const url = require("url").pathToFileURL(
     await key("x");
     await down("ArrowUp");
     await ev("dead('END',call)");
-    await tick(106);
+    await tick(136);
     await key("x");
     await idle();
     await tick(10);

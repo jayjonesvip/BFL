@@ -1,4 +1,5 @@
 const fs = require("fs"),
+  assert = require("node:assert/strict"),
   BFL_DATA = require("./data.cjs");
 eval(fs.readFileSync("engine.js", "utf8") + "\n(" + test.toString() + ")()");
 function test() {
@@ -46,6 +47,16 @@ function test() {
         throw Error("bad coordinates " + n + " " + mode);
     }
     if (mode !== "final") throw Error(mode + " " + g.time + " " + g.q);
+    const sum = (i, key) =>
+      Object.values(g.playerStats[i]).reduce((n, row) => n + (row[key] || 0), 0);
+    for (const i of [0, 1]) {
+      assert.equal(sum(i, "attempts"), g.stats[i].passes);
+      assert.equal(sum(i, "completions"), g.stats[i].completions);
+      assert.equal(sum(i, "catches"), g.stats[i].completions);
+      assert.equal(sum(i, "passYards"), sum(i, "recYards"));
+      assert.equal(sum(i, "passTD"), sum(i, "recTD"));
+      assert.equal(sum(i, "picksThrown"), sum(1 - i, "interceptions"));
+    }
     scores += g.score[0] + g.score[1];
     comps += g.stats[0].completions + g.stats[1].completions;
     att += g.stats[0].passes + g.stats[1].passes;

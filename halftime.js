@@ -12,8 +12,7 @@ function drawHalftime(game) {
     T = "#59e3d0",
     L = "#9adfff",
     S = Math.sin,
-    F = Math.floor,
-    D = 10;
+    F = Math.floor;
   function r(x, y, w, h, a) {
     g.fillStyle = a;
     g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -439,30 +438,29 @@ function drawHalftime(game) {
     txt(home.abbr + "  " + game.score[0], 82, 234, 29, W, 120);
     txt(away.abbr + "  " + game.score[1], 398, 234, 29, W, 120);
   }
-  function draw(t) {
-    t %= D;
-    let start = t < 2 ? 0 : t < 3.8 ? 2 : t < 5.8 ? 3.8 : 5.8,
-      u = t - start;
+  function draw(age) {
+    let shot = 0;
+    while (shot < halfShots.length - 1 && age >= halfShots[shot] + extraFrames)
+      age -= halfShots[shot++] + extraFrames;
+    const frames = halfShots[shot];
+    const u = (age * frames) / ((frames + extraFrames) * 60);
     g.save();
-    if (start === 0) fly(u);
-    else if (start === 2) blimp(u);
-    else if (start === 3.8) fan(u);
-    else studio(u);
-    if (start !== 5.8) {
+    [fly, blimp, fan, studio][shot](u);
+    if (shot !== 3) {
       let x = 15;
       frame(x, 222, 196, 34, N);
       r(x + 1, 225, 4, 28, T);
       logo(x + 38, 239, 0.94);
       r(x + 67, 228, 2, 21, "#506580");
       txt(
-        start === 0 ? "HALFTIME" : start === 2 ? "SKY CAM" : "FAN CAM",
+        ["HALFTIME", "SKY CAM", "FAN CAM"][shot],
         x + 131,
         239,
         22,
         W,
       );
       r(401, 15, 62, 20, N);
-      e(413, 25, 3, 3, F(t * 3) % 2 ? R : "#ff8877");
+      e(413, 25, 3, 3, F(game.age / 20) % 2 ? R : "#ff8877");
       txt("LIVE", 440, 25, 16, W);
     }
     if (u < 0.16) {
@@ -491,6 +489,6 @@ function drawHalftime(game) {
   ctx.beginPath();
   ctx.rect(0, 0, 480, 270);
   ctx.clip();
-  draw(game.age / 60);
+  draw(game.age);
   ctx.restore();
 }

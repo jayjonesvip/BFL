@@ -247,7 +247,7 @@ __SHELL__
 <dialog id="history" aria-labelledby="history-title">
   <header><span id="history-title">GAME HISTORY</span><span id="past-totals"></span><button id="close-history" autofocus>Done</button></header>
   <p id="history-note" hidden>Earlier games count toward your record, but their details aren’t available.</p>
-  <p id="history-empty">Finish a game against the CPU to see the score and team stats here.</p>
+  <p id="history-empty">Finish a game against the CPU to see the score, team stats and player stats here.</p>
   <div id="game-list"></div>
   <button id="older-games" hidden>Show older games</button>
 </dialog>
@@ -260,7 +260,13 @@ __SHELL__
         <span class="club"><img alt=""><span></span><b></b></span>
       </span>
     </summary>
-    <table aria-label="Team stats"></table>
+    <div class="stat-views" role="group" aria-label="View stats" hidden>
+      <button aria-pressed="true">Team stats</button>
+      <button aria-pressed="false"></button>
+      <button aria-pressed="false"></button>
+    </div>
+    <table class="team-totals" aria-label="Team stats"></table>
+    <div class="player-lines" hidden></div>
   </details>
 </template>
   <dialog id="guide" aria-label="Controls">

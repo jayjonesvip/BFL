@@ -903,14 +903,15 @@ function drawGame(reviewing) {
   }
 }
 function monsterTag(x, y, n) {
-  if (n >= 53) return;
+  const duration = 53 + extraFrames;
+  if (n >= duration) return;
   ctx.save();
   ctx.translate(x, y);
   if (!quietMotion.matches) {
     const size = 1 + 0.16 * Math.max(0, 1 - n / 8);
     ctx.scale(size, size);
   }
-  ctx.globalAlpha = Math.min(1, (53 - n) / 8);
+  ctx.globalAlpha = Math.min(1, (duration - n) / 8);
   ctx.transform(1, 0, -0.12, 1, 0, 0);
   rect(-49, -9, 98, 19, black);
   rect(-47, -8, 94, 16, "#cd371c");
@@ -926,7 +927,7 @@ function monsterTag(x, y, n) {
 // A close field camera keeps the sideline and the whole huddle in view.
 function injuryScreen() {
   const { team, starter, backup } = g.injury,
-    age = g.age,
+    age = (g.age * 254) / injuryFrames,
     c = g.carrier;
   const towardBench = c.y < 80 ? -1 : 1;
   const cam = clamp(Math.round(c.x) - 128, -80, 624);
@@ -1029,10 +1030,13 @@ function drawPlay(reviewing) {
     ctx.save();
     ctx.translate(-pad, 0);
     ctx.scale(w / 398, 1);
-    if (kickResult) scoringBanner(g.age * 0.55, "kick");
-    else if (defenseEvent) scoringBanner((g.age - wait) * 0.63, "stop");
-    else if (touchdown) scoringBanner(g.age * 0.6);
-    else firstDownScreen(g.off, (g.age - 9) / 3);
+    // Stretch just the cutaway, preserving the on-field lead-in.
+    const shotTime = (start) =>
+      ((g.age - start) * (104 - start)) / (resultFrames - start);
+    if (kickResult) scoringBanner(shotTime(0) * 0.55, "kick");
+    else if (defenseEvent) scoringBanner(shotTime(wait) * 0.63, "stop");
+    else if (touchdown) scoringBanner(shotTime(0) * 0.6);
+    else firstDownScreen(g.off, shotTime(9) / 3);
     if (g.impact?.monster) monsterTag(199, 17, ticks - g.impact.t);
     ctx.restore();
     return;

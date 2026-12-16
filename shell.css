@@ -764,6 +764,44 @@ summary:hover .match-line {
 .club:last-child img {
   transform: scaleX(-1);
 }
+.stat-views:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 7px;
+  background: #091c2f;
+}
+#history .stat-views button {
+  padding: 4px 1px;
+  font-size: clamp(12px, 4cqw, 16px);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: 4px;
+  box-shadow: none;
+}
+#history .stat-views button[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: #ffea9f;
+  color: var(--ink);
+}
+.player-lines th:first-child {
+  width: 30%;
+  text-align: left;
+  padding-left: 3cqw;
+}
+.player-lines tbody th b {
+  display: inline-block;
+  min-width: 2.1em;
+  color: #fff8e8;
+  font-weight: 400;
+  font-size: clamp(15px, 4.3cqw, 19px);
+}
+.player-lines thead th:first-child {
+  color: var(--amber);
+}
+.player-lines table + table {
+  border-top: 1px solid #29465e;
+}
 .past-game table {
   width: 100%;
   table-layout: fixed;
@@ -787,7 +825,7 @@ summary:hover .match-line {
   color: var(--mint);
   padding: 8px 0;
 }
-.past-game th:nth-child(2) {
+.team-totals th:nth-child(2) {
   width: 54%;
 }
 .past-game tbody tr:nth-child(odd) {

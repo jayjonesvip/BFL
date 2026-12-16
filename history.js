@@ -82,6 +82,109 @@ function showRecord({ wins, losses }) {
       "Game history, " + wins + " wins, " + losses + " losses",
     );
 }
+const playerCategories = [
+  {
+    title: "Passing",
+    sort: "passYards",
+    keys: ["attempts"],
+    columns: [
+      ["CMP/ATT", (p) => (p.completions || 0) + "/" + p.attempts],
+      ["YDS", "passYards"],
+      ["TD", "passTD"],
+      ["INT", "picksThrown"],
+    ],
+  },
+  {
+    title: "Rushing",
+    sort: "rushYards",
+    keys: ["carries"],
+    columns: [
+      ["CAR", "carries"],
+      ["YDS", "rushYards"],
+      ["TD", "rushTD"],
+    ],
+  },
+  {
+    title: "Receiving",
+    sort: "recYards",
+    keys: ["catches"],
+    columns: [
+      ["REC", "catches"],
+      ["YDS", "recYards"],
+      ["TD", "recTD"],
+    ],
+  },
+  {
+    title: "Defense",
+    sort: "tackles",
+    keys: ["tackles", "interceptions"],
+    columns: [
+      ["TACKLES", "tackles"],
+      ["INT", "interceptions"],
+    ],
+  },
+];
+function showPlayerLines(panel, team, stats) {
+  panel.replaceChildren();
+  const players = Object.entries(stats).filter(
+    ([num, line]) => /^\d{1,2}$/.test(num) && typeof line?.pos === "string",
+  );
+  for (const { title, sort, keys, columns } of playerCategories) {
+    const rows = players
+      .filter(([, line]) => keys.some((key) => line[key]))
+      .sort(([, a], [, b]) => (b[sort] || 0) - (a[sort] || 0));
+    if (!rows.length) continue;
+    const table = document.createElement("table");
+    table.setAttribute("aria-label", team + " " + title);
+    const heading = table.createTHead().insertRow();
+    for (const name of [title, ...columns.map(([label]) => label)]) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = name;
+      heading.append(th);
+    }
+    const body = table.createTBody();
+    for (const [num, line] of rows) {
+      const tr = body.insertRow();
+      const player = document.createElement("th");
+      player.scope = "row";
+      const jersey = document.createElement("b");
+      jersey.textContent = "#" + num;
+      player.append(jersey, line.pos);
+      tr.append(player);
+      for (const [, key] of columns)
+        tr.insertCell().textContent =
+          typeof key === "function" ? key(line) : (line[key] ?? 0);
+    }
+    panel.append(table);
+  }
+  if (!panel.childElementCount) {
+    const empty = document.createElement("p");
+    empty.textContent = "No individual stats recorded for this team.";
+    panel.append(empty);
+  }
+}
+function installStatViews(card, game) {
+  const stats = game.playerStats;
+  if (!Array.isArray(stats) || stats.length !== 2 || !stats.every(Boolean))
+    return; // Older results contain team totals only.
+  const views = card.querySelector(".stat-views");
+  const buttons = views.querySelectorAll("button");
+  const panel = card.querySelector(".player-lines");
+  const totals = card.querySelector(".team-totals");
+  views.hidden = false;
+  buttons.forEach((button, index) => {
+    const team = game.teams[index - 1];
+    if (index) button.textContent = team + " players";
+    button.onclick = () => {
+      for (const other of buttons)
+        other.setAttribute("aria-pressed", String(button === other));
+      totals.hidden = index !== 0;
+      panel.hidden = index === 0;
+      if (index) showPlayerLines(panel, team, stats[index - 1]);
+    };
+  });
+}
 function historyCard(game, expanded) {
   const { score, stats, minutes, ot } = game,
     win = score[0] > score[1];
@@ -129,6 +232,7 @@ function historyCard(game, expanded) {
     tr.append(th);
     tr.insertCell().textContent = value(stats[1]);
   }
+  installStatViews(card, game);
   return card;
 }
 function installRecord() {
@@ -178,6 +282,7 @@ function installRecord() {
       teams: selected.map((i) => teams[i].abbr),
       score: match.score.slice(),
       stats: match.stats.map((s) => ({ ...s })),
+      playerStats: structuredClone(match.playerStats),
     };
     record.games.unshift(result);
     record[result.score[0] > result.score[1] ? "wins" : "losses"]++;

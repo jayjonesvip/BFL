@@ -42,11 +42,11 @@ const { chromium } = require("playwright-core"),
       "fg",
       "drive(0,650);kick(0,'fg');g.meter=.5;launch();for(let n=0;n<105;n++)step()",
     );
-    await photo("good", "for(let n=0;n<74;n++)step()");
+    await photo("good", "for(let n=0;n<104;n++)step()");
     assert.equal(await ev("g.score[0]"), 3);
     await photo(
       "miss",
-      "drive(1,150);kick(1,'fg');launchAt(.99);for(let n=0;n<184;n++)step()",
+      "drive(1,150);kick(1,'fg');launchAt(.99);for(let n=0;n<214;n++)step()",
     );
     assert.equal(await ev("g.score[1]"), 0);
     await photo(

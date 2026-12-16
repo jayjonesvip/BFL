@@ -33,7 +33,7 @@ const { chromium } = require("playwright-core"),
         "wideField=" + wide + ";" + begin + "g.halfShow.confetti=" + !wide,
       );
       assert.match(await ev("g.halfShow.line.join(' ')"), /BUF HAS 142/);
-      for (let i of [60, 165, 275, 390, 510, 599]) {
+      for (let i of [60, 180, 318, 455, 590, 719]) {
         await ev("while(g.age<" + i + " && mode==='break')step();render()");
         assert.equal(await ev("mode"), "break");
         if (process.argv.includes("--preview"))

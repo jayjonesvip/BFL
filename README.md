@@ -8,7 +8,11 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 Choose **Start Game** or press **Enter** to select teams. Use **Home** or **Esc** at team selection to return to the title screen.
 
-**Your record** counts wins and losses in completed games against the CPU, including overtime. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers. Games from before the history update count toward the totals only. Leaving an unfinished game has no effect. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
+**Your record** counts wins and losses in completed games against the CPU, including overtime. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
+
+Choose either team's **Players** button for passing, rushing, receiving, tackles and interceptions by jersey number. Passing yards include yards after the catch. Team net passing yards also account for sacks. Returns do not count as rushes.
+
+Older saves retain whichever details were recorded at the time. Leaving an unfinished game has no effect. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
 
 ## Play offline
 
@@ -86,7 +90,7 @@ npm test
 The build uses `template.html` and writes two identical files. GitHub Pages serves `index.html` from the root of `main`. **BFL - Browser Football League.html** is the offline download. Rebuild and commit both files after editing the source.
 
 - `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
-- `shell.js`, `shell.css` and `title-art.js` handle the title screen, preferences and local record.
+- `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record.
 - `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.
 

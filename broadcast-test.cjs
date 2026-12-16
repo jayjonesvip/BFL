@@ -225,7 +225,7 @@ const { chromium } = require("playwright-core"),
       );
       await p.keyboard.press("Enter");
       assert.equal(await p.evaluate("mode"), "dead");
-      await p.evaluate("for(let j=0;j<104&&mode==='dead';j++)step()");
+      await p.evaluate("for(let j=0;j<134&&mode==='dead';j++)step()");
       await photo(
         key + "fumble",
         "drive(1,440);g.calls=[2,3];lineup();snap();g.pass=false;{let prev=Math.random;try{Math.random=()=>0;tackle(defenders()[3])}finally{Math.random=prev}};for(let j=0;j<8;j++)step()",

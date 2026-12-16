@@ -268,7 +268,7 @@ const file = require("url").pathToFileURL(
           g.meter = power;
           launchAt(g.meter);
           const timeline = [];
-          for (let age = 0; age < 158; age++) {
+          for (let age = 0; age < 188; age++) {
             shown = null;
             render();
             check(mode === "airKick" && g.age === age, "kick duration");

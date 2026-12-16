@@ -146,6 +146,7 @@ function newGame(series = [0, 0], rival = null) {
     // One per-game roll, then pick a tackle in the expected span of the game.
     injuryAt: pick(100) < 8 ? 1 + pick(quarters * 6) : 0,
     points: [[], []],
+    playerStats: [{}, {}],
     stats: [0, 1].map(() => ({
       yards: 0,
       rushing: 0,
@@ -169,9 +170,17 @@ function newGame(series = [0, 0], rival = null) {
   tone("start");
 }
 const goalKick = () => g.kind === "fg" || g.kind === "pat";
+// Each broadcast shot gets another half second at 60 Hz, independent of the game clock.
+const extraFrames = 30,
+  resultFrames = 104 + extraFrames,
+  injuryFrames = 254 + extraFrames,
+  halfShots = [120, 108, 120, 252],
+  halfFrames = halfShots.reduce((sum, frames) => sum + frames + extraFrames, 0),
+  fanCue = halfShots[0] + halfShots[1] + 2 * extraFrames +
+    Math.round(0.2 * (halfShots[2] + extraFrames));
 const goalContact = 50,
   postStart = 68,
-  postFrames = 90;
+  postFrames = 90 + extraFrames;
 function kick(kicker, kind) {
   g.stopper = null;
   g.runPlan = null;
@@ -1102,6 +1111,7 @@ function lineup() {
     target: 0,
     flight: null,
     thrown: false,
+    firstDrop: null,
     returning: false,
     transfer: null,
     pending: false,
@@ -2293,6 +2303,7 @@ function contacts(off, def) {
 }
 function tackle(defender = g.grab?.a) {
   g.stopper = defender?.p;
+  if (defender) credit(defender, "tackles");
   let c = g.carrier;
   if (BFL_DATA.modern) {
     g.hitAt = ticks;
@@ -2358,6 +2369,7 @@ function startFumble(defender) {
   const c = g.carrier,
     side = pick(2) ? 1 : -1;
   const vx = dir(g.off) * (pick(4) ? 1 : -1) * (0.66 + pick(40) / 100);
+  g.firstDrop ??= { carrier: c, x: c.x };
   g.loose = {
     droppedAt: c.x,
     x: c.x,
@@ -2544,6 +2556,7 @@ function releasePass() {
   if (!a || !g.pass || g.thrown) return;
   g.thrown = true;
   g.stats[g.off].passes++;
+  credit(q, "attempts");
   let x = Math.floor(q.x),
     y = Math.floor(q.y),
     { x: toX, y: toY } = g.aim;
@@ -2831,6 +2844,8 @@ function advancePass() {
   if (f.n >= f.t) receive();
 }
 function interception(d) {
+  credit(g.qb, "picksThrown");
+  credit(d, "interceptions");
   startTurnoverReturn(d, g.targets[g.target].k, false);
   tone("interception");
 }
@@ -3027,6 +3042,12 @@ function live() {
   followBall(g.flight ? x : g.carrier.x);
 }
 
+// Use the actor's actual jersey, including replacements and special teams.
+function credit(actor, stat, value = 1) {
+  const { num, pos } = actor.p;
+  const row = (g.playerStats[actor.i][num] ??= { pos });
+  row[stat] = (row[stat] || 0) + value;
+}
 // Record offensive yardage before a change of possession. Returns are separate.
 function recordOffense(x) {
   if (g.returning) return;
@@ -3035,6 +3056,29 @@ function recordOffense(x) {
   stats.yards += yards;
   if (!g.thrown && !g.pass) stats.rushing += yards;
   stats.longest = Math.max(stats.longest, yards);
+
+  // A teammate's fumble advance is neither a new rush nor a reception.
+  const drop = g.firstDrop;
+  const runner = drop?.carrier ?? g.carrier;
+  const changed = runner !== g.carrier;
+  const gain = changed
+    ? Math.round(yard(clamp(drop.x, 0, 800), i) - yard(g.snapX, i))
+    : yards;
+  const td = !changed && yard(x, i) >= 100;
+  if (g.thrown && g.completed) {
+    credit(g.qb, "completions");
+    credit(g.qb, "passYards", gain);
+    credit(runner, "catches");
+    credit(runner, "recYards", gain);
+    if (td) {
+      credit(g.qb, "passTD");
+      credit(runner, "recTD");
+    }
+  } else if (!g.thrown && !g.pass) {
+    credit(runner, "carries");
+    credit(runner, "rushYards", gain);
+    if (td) credit(runner, "rushTD");
+  }
 }
 function endOfPlay(x, label) {
   let i = g.off,
@@ -3249,15 +3293,15 @@ function step() {
     case "dead":
       if (g.passBounce?.[g.age]?.touch === 1) tone("ground");
       if (g.passBounce?.[g.age]?.touch === 2) tone("bounce");
-      if (g.age > 103) proceed();
+      if (g.age >= resultFrames) proceed();
       break;
     case "injury":
-      if (g.age >= 254) proceed();
+      if (g.age >= injuryFrames) proceed();
       break;
     case "break":
-      if (g.q === 3 && g.age === 252)
+      if (g.q === 3 && g.age === fanCue)
         tone(g.halfShow.confetti ? "goodCrowd" : "popcorn");
-      if (g.age >= (g.q === 3 ? 600 : 221)) g.next();
+      if (g.age >= (g.q === 3 ? halfFrames : 221 + extraFrames)) g.next();
       break;
   }
   observePlay?.(false);

@@ -485,7 +485,7 @@ function bowl() {
 }
 function throughPosts() {
   bowl();
-  const t = g.age - postStart,
+  const t = ((g.age - postStart) * 90) / postFrames,
     s = dir(g.kicker),
     u = Math.min(1, t / 78);
   const error = g.goalAim - 0.5;

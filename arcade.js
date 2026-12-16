@@ -227,10 +227,11 @@ function scoringBanner(t, event = "td") {
 function interceptionToast() {
   const age =
     g.live - (g.recoveredAt ?? g.returnAt) + (mode === "dead" ? g.age : 0);
-  if (age < 0 || age >= 90) return;
+  const duration = 90 + extraFrames;
+  if (age < 0 || age >= duration) return;
   const team = club(g.off);
   ctx.save();
-  ctx.globalAlpha = Math.min(1, (90 - age) / 14);
+  ctx.globalAlpha = Math.min(1, (duration - age) / 14);
   ctx.translate(128, Math.round(22 - 3 * Math.max(0, 1 - age / 6)));
   panel(-90, 0, 180, 21, 2, "#061528", yellow);
   rect(-89, 1, 25, 19, shade(team.uniforms[0][2], -0.28));

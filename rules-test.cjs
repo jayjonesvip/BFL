@@ -55,7 +55,7 @@ const { chromium } = require("playwright-core"),
             "../injury.png",
             Buffer.from(await ev("canvas.toDataURL().split(',')[1]"), "base64"),
           );
-        await ev("for(let n=0;n<194;n++){step();if(n%30===0)render()}");
+        await ev("for(let n=0;n<224;n++){step();if(n%30===0)render()}");
         assert(
           await ev(
             `mode==="call" && person(g.off,${r})===g.injury.backup && g.injury.starter!==g.injury.backup`,
@@ -76,7 +76,7 @@ const { chromium } = require("playwright-core"),
         `setupTest(${i});for(const a of g.actors)if(a.def||a.r>=12)checkInjury(a); for(let r of [1,4,5,8,9,11])checkInjury({i:g.off,r,p:person(g.off,r),x:400})`,
       );
       assert.equal(await ev("g.injury"), null);
-      await ev("tackle(defenders()[0]);for(let n=0;n<104;n++)step();render()");
+      await ev("tackle(defenders()[0]);for(let n=0;n<134;n++)step();render()");
       assert.equal(await ev("mode"), "injury");
     }
     console.log(

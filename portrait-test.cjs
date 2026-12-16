@@ -126,7 +126,7 @@ const { chromium } = require("playwright-core"),
     await touch("touchCancel");
     assert.equal(await ev("held.size"), 0);
     await ev(
-      "for(let i=0;i<20;i++)step();endOfPlay(340,'');for(let i=0;i<130&&mode==='dead';i++)step();render()",
+      "for(let i=0;i<20;i++)step();endOfPlay(340,'');for(let i=0;i<134&&mode==='dead';i++)step();render()",
     );
     assert.equal(await ev("replay.available()"), true);
     await page.tap("#pause");
