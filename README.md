@@ -4,6 +4,12 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 **[Play BFL in your browser](https://jayjonesvip.github.io/BFL/)**
 
+## Getting started
+
+Choose **Start Game** or press **Enter** to select teams. Use **Home** or **Esc** at team selection to return to the title screen.
+
+**Your record** counts wins and losses in completed games against the CPU, including overtime. Leaving an unfinished game has no effect. The record, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them.
+
 ## Play offline
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
@@ -50,9 +56,9 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 On phones, play in portrait. Rotating to landscape pauses the game until you turn back and tap Resume. On both desktop and mobile, the panel below the field shows rushing yards, net passing yards (including sack losses) and turnovers (interceptions and lost fumbles) for both teams.
 
-On mobile, use the main menu for Controls, Music and Sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
+On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 
-The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster music on third and fourth downs or inside the opponent’s 20. Overtime and the final minute of a one-score game use the fastest field theme. To stick with a single theme, choose one under Music → On-field themes.
+The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster music on third and fourth downs or inside the opponent’s 20. Overtime and the final minute of a one-score game use the fastest field theme. To stick with a single theme, choose one under **Settings → On-field themes**.
 
 | Situation | Controls |
 | --- | --- |
@@ -78,6 +84,7 @@ npm test
 The build uses `template.html` and writes two identical files. GitHub Pages serves `index.html` from the root of `main`. **BFL - Browser Football League.html** is the offline download. Rebuild and commit both files after editing the source.
 
 - `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
+- `shell.js`, `shell.css` and `title-art.js` handle the title screen, preferences and local record.
 - `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates audio.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.
 

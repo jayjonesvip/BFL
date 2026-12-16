@@ -15,6 +15,7 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
+    await p.click("#startBtn");
     await p.evaluate(() => document.fonts.ready);
     assert.equal(await p.locator("#font-choice").count(), 0);
     assert.match(await p.locator("#help").evaluate((el) => getComputedStyle(el).fontFamily), /^Anton/);
@@ -42,6 +43,7 @@ const { chromium } = require("playwright-core"),
       if (hits.length < 10 || g.down !== 2) throw Error("Play selection");
     });
     await p.reload();
+    await p.click("#startBtn");
     await p.evaluate(() => {
       const check = (ok, label) => {
         if (!ok) throw Error(label);

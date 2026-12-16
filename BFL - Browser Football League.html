@@ -212,6 +212,598 @@ body:has(#portrait-only[open]){overflow:hidden}
  #pad #fire button.held{transform:translateY(4px);background:#fffde9;box-shadow:0 0 0 6px #091827}
  #fire button:after{content:attr(data-action);position:absolute;top:calc(100% + 12px);font:600 clamp(10px,2.65vw,14px) Arial,sans-serif;letter-spacing:.06em;color:#d6e6f7}
 }
+/* Title screen and shared interface */
+:root {
+  --mint: #63edd4;
+  --amber: #ffcc59;
+  --paper: #fffced;
+  --ink: #061425;
+}
+body {
+  background: radial-gradient(ellipse at 50% 23%, #142e49, #061324 78%);
+  color: var(--paper);
+}
+#titleScene {
+  display: none;
+}
+.at-title main {
+  display: none;
+}
+.at-title #titleScene {
+  display: grid;
+  position: relative;
+  place-items: center;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #0b1932;
+}
+#skyline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  image-rendering: pixelated;
+}
+#titleScene:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 42%,
+    #030a212b 79%,
+    #04091a85
+  );
+}
+#mast {
+  width: min(92vw, 84dvh, 770px);
+  min-width: min(92vw, 390px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 25px 0 6dvh;
+  gap: clamp(26px, 5.6dvh, 64px);
+}
+#mast h1 {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  text-transform: uppercase;
+  font-weight: 400;
+  line-height: 1;
+}
+#brand {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 5px #050f23) drop-shadow(0 6px 16px #050e2266);
+}
+#mast h1 span {
+  font-size: clamp(16px, min(4.5vw, 3.15dvh), 32px);
+  letter-spacing: 0.175em;
+  text-indent: 0.175em;
+  padding: 5px 10px 6px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #05112777 8% 92%,
+    transparent
+  );
+  text-shadow:
+    0 3px #061428,
+    0 0 6px #061428;
+  color: #ffffed;
+}
+#titleActions {
+  width: min(94%, 50dvh, 432px);
+  min-width: min(85vw, 332px);
+  display: grid;
+  gap: clamp(13px, 2dvh, 20px);
+  filter: drop-shadow(0 6px 10px #04122244);
+}
+button,
+#music-panel button,
+#review button,
+#guide button {
+  color: var(--paper);
+  font-family: var(--type);
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  cursor: pointer;
+  background: linear-gradient(#193a53, #10263c);
+  border: 1px solid #52748b;
+  box-shadow:
+    inset 0 2px #ffffff14,
+    0 3px #041225;
+  border-radius: 6px;
+  transition:
+    filter 0.12s,
+    transform 0.12s;
+}
+button svg,
+#titleActions svg {
+  fill: none;
+  stroke: var(--mint);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#titleActions button {
+  border: 2px solid #46718b;
+  box-shadow:
+    inset 0 2px #ffffff1a,
+    0 3px #061328,
+    0 0 0 3px #05142a;
+  border-radius: 7px;
+}
+#titleActions #startBtn {
+  min-height: clamp(58px, 8.7dvh, 84px);
+  font-size: clamp(26px, 4.2dvh, 39px);
+  letter-spacing: 0.055em;
+  color: var(--ink);
+  background: linear-gradient(#ffda77, #ffc149);
+  border: 2px solid #ffea98;
+  box-shadow:
+    inset 0 3px #fff5bc66,
+    0 4px #c06a27,
+    0 4px 0 4px #061426,
+    0 7px 0 4px #07122666;
+  justify-content: space-between;
+  padding: 0 6%;
+}
+#startBtn i {
+  height: 0.61em;
+  width: 0.94em;
+  background: linear-gradient(90deg, #e9a038 32%, #a16929 32% 65%, #112337 65%);
+  clip-path: polygon(
+    0% 0,
+    25% 0,
+    43% 50%,
+    25% 100%,
+    0 100%,
+    18% 50%,
+    0 0,
+    30% 0,
+    59% 0,
+    77% 50%,
+    59% 100%,
+    34% 100%,
+    52% 50%,
+    34% 0,
+    66% 0,
+    82% 0,
+    100% 50%,
+    82% 100%,
+    60% 100%,
+    78% 50%,
+    60% 0
+  );
+}
+#startBtn i:last-child {
+  transform: scaleX(-1);
+}
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 4px;
+}
+.tools button {
+  font-size: clamp(16px, 2.3dvh, 22px);
+  gap: 9px;
+  min-height: clamp(46px, 6.5dvh, 62px);
+}
+.tools svg {
+  width: 1.26em;
+  height: 1.26em;
+}
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  font-size: clamp(14px, 2dvh, 20px);
+  text-transform: uppercase;
+  background: #08192df5;
+  border: 1px solid #486882;
+  border-top: 2px solid #567894;
+  box-shadow:
+    0 0 0 3px #061326,
+    0 4px 0 2px #0613268c;
+  border-radius: 7px;
+  min-height: clamp(48px, 7.3dvh, 72px);
+  color: #c1dbeb;
+  letter-spacing: 0.045em;
+}
+.record span {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  line-height: 1;
+}
+.record .cap {
+  color: var(--amber);
+  padding-right: 5%;
+  border-right: 1px solid #41627e;
+  min-height: 1.8em;
+}
+#titleActions .cap svg {
+  width: 1.15em;
+  height: 1.15em;
+  stroke: currentColor;
+}
+.record b {
+  color: var(--paper);
+  font-size: 1.65em;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#noSave {
+  background: #061425;
+  padding: 6px;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  button:hover,
+  #titleActions button:hover,
+  #music-panel button:hover,
+  #guide button:hover,
+  #review button:hover {
+    filter: brightness(1.17);
+    border-color: var(--mint);
+    transform: translateY(-1px);
+  }
+}
+button:active,
+#titleActions button:active {
+  transform: translateY(2px);
+}
+#music-panel,
+#guide {
+  background: linear-gradient(135deg, #0f283f, #08182c 70%);
+  width: min(92vw, 410px);
+  max-height: 91dvh;
+  padding: 20px;
+  color: var(--paper);
+  border: 1px solid #568099;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 5px #041222,
+    0 20px 70px #0008;
+  font: 16px/1.4 var(--type);
+  letter-spacing: 0.025em;
+}
+#music-panel::backdrop,
+#guide::backdrop {
+  background: #030e20c9;
+  backdrop-filter: blur(5px);
+}
+#music-panel h2,
+#guide header {
+  font: 26px/1.25 var(--type);
+  letter-spacing: 0.06em;
+  color: var(--paper);
+  text-transform: uppercase;
+}
+#music-panel .row:first-child,
+#guide header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background:
+    repeating-linear-gradient(120deg, #ffffff04 0 10px, transparent 10px 24px),
+    linear-gradient(90deg, #163b54, #122943);
+  border-left: 5px solid var(--mint);
+  margin: -20px -20px 16px;
+  padding: 12px 15px;
+}
+#music-panel label {
+  color: #e7f5ff;
+}
+#music-panel .row {
+  min-height: 35px;
+}
+#music-panel button,
+#guide button {
+  font-size: 15px;
+  padding: 6px 15px;
+}
+#music-panel #music-close,
+#guide button,
+#music-panel #listen,
+#review #replay-play {
+  background: var(--amber);
+  color: var(--ink);
+  border-color: #ffea9f;
+}
+#music-panel hr {
+  border-color: #28485e;
+  margin: 13px 0;
+}
+#music-panel select {
+  border-radius: 5px;
+  border-color: #3e627e;
+  background: #061728;
+  padding: 7px 9px;
+  color: var(--mint);
+}
+#music-panel .row select {
+  width: 36%;
+  margin: 4px 0;
+  padding: 4px 6px;
+}
+#music-panel #music-state {
+  font: 14px var(--type);
+  color: #a6cadd;
+  letter-spacing: 0.04em;
+}
+#music-panel input {
+  accent-color: var(--mint);
+  vertical-align: middle;
+}
+#music-panel input[type="range"] {
+  margin: 0 0 6px;
+  height: 20px;
+}
+#music-panel output {
+  color: var(--mint);
+}
+#guideList p {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-transform: uppercase;
+  padding: 11px 0;
+  border-bottom: 1px solid #254259;
+  font-size: 15px;
+}
+#guideList p span {
+  color: var(--amber);
+}
+main:not(.live) nav {
+  justify-content: center;
+  gap: 9px;
+}
+main:not(.live) #hint,
+main.live #homeBtn,
+main.live #navRecord {
+  display: none;
+}
+#navRecord {
+  margin-right: auto;
+  color: var(--amber);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  font-size: 16px;
+}
+nav #homeBtn {
+  order: -1;
+}
+nav button {
+  min-height: 40px;
+  gap: 8px;
+  padding: 6px 13px;
+}
+nav svg {
+  width: 19px;
+  height: 19px;
+}
+#hint {
+  letter-spacing: 0.02em;
+  color: #c4deeb;
+}
+#review {
+  background: #0c2034;
+  border: 1px solid #39576c;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 15px;
+}
+#review #events button {
+  color: var(--mint);
+}
+#review strong {
+  color: var(--amber);
+}
+#timeline {
+  accent-color: var(--mint);
+}
+@media (max-width: 850px), (pointer: coarse) {
+  main:not(.live) nav {
+    row-gap: 10px;
+    column-gap: 6px;
+    margin-top: 10px;
+    padding-inline: 2%;
+  }
+  main:not(.live) nav button {
+    font-size: 14px;
+    min-width: 0;
+    padding: 6px;
+    gap: 4px;
+  }
+  main:not(.live) nav svg {
+    width: 16px;
+    height: 16px;
+  }
+  main:not(.live) #audio,
+  main:not(.live) #full {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  main:not(.live) nav button {
+    flex: 1;
+    max-width: 35%;
+  }
+  #mast {
+    padding-bottom: 8dvh;
+    gap: 7dvh;
+  }
+  .record {
+    font-size: 14px;
+  }
+  .tools button {
+    font-size: 16px;
+    padding-inline: 4px;
+  }
+  #music-panel,
+  #guide {
+    font-size: 15px;
+  }
+  #titleActions {
+    gap: 16px;
+  }
+}
+@media (max-height: 600px) {
+  #mast {
+    padding: 12px 0;
+    gap: 20px;
+  }
+  .tools button {
+    min-height: 40px;
+  }
+  #titleActions {
+    gap: 12px;
+  }
+}
+
+#music-panel input[type="checkbox"] {
+  appearance: none;
+  margin: 0 4px 0 0;
+  width: 42px;
+  height: 24px;
+  background: #03172b;
+  border: 1px solid #557589;
+  border-radius: 12px;
+  cursor: pointer;
+  position: relative;
+}
+#music-panel input[type="checkbox"]::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #bcd2e1;
+}
+#music-panel input[type="checkbox"]:checked {
+  background: #54dec5;
+  border-color: #80ffdd;
+}
+#music-panel input[type="checkbox"]:checked::after {
+  left: 21px;
+  background: var(--ink);
+}
+#music-panel label:has(#music-enabled) {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+#music-panel input[type="range"] {
+  cursor: pointer;
+}
+#navRecord {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#navRecord:before {
+  content: "RECORD";
+  color: #b5d2e6;
+  font-size: 0.86em;
+  letter-spacing: 0.08em;
+}
+main.live:not(.options) #navRecord {
+  margin-right: 10px;
+  order: 0;
+}
+#game-stats table {
+  background: repeating-linear-gradient(
+    120deg,
+    #ffffff02 0 9px,
+    transparent 9px 20px
+  );
+}
+#game-stats td::before {
+  color: #a5d7e3;
+}
+#game-stats tbody th {
+  color: var(--paper);
+}
+main.live #pad {
+  border-color: #41647d;
+  background: linear-gradient(150deg, #173650, #0b1d32);
+  border-radius: 16px;
+}
+#pad #fire button:first-child {
+  color: #051b2b;
+  background: linear-gradient(#54ecd4, #16bda9);
+}
+#pad #fire button:last-child {
+  color: #09172b;
+  background: linear-gradient(#ffda79, #ffbe44);
+}
+#pad #fire button.held {
+  background: var(--paper);
+}
+#fire button:after {
+  font: 400 clamp(11px, 3.25vw, 15px) var(--type);
+  letter-spacing: 0.075em;
+  color: #c9dfef;
+}
+@media (min-width: 981px) and (min-height: 541px) and (pointer: fine) {
+  main.live:not(.options) #navRecord {
+    display: flex;
+  }
+  #hint {
+    border-left: 3px solid var(--mint);
+    padding-left: 12px;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #navRecord {
+    display: none;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  #music-panel #viewrow {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  #titleActions #startBtn {
+    font-size: 25px;
+  }
+  #mast h1 span {
+    font-size: 14px;
+  }
+  .record {
+    font-size: 12px;
+  }
+  #guideList p {
+    font-size: 14px;
+    padding: 8px 0;
+  }
+}
+
 </style><!-- Anton
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
@@ -402,7 +994,42 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
  --></head>
-<body><main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Browser Football League. Use arrows to select a team and Enter to start."></canvas></div>
+<body class="at-title">
+<section id="titleScene" aria-label="Browser Football League">
+  <img alt="" id="skyline">
+  <div id="mast">
+  <h1>
+  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL">
+  <defs>
+    <path id="spark" d="M0-19 5-6 19-6 8 3 12 17 0 9 -12 17 -8 3 -19-6 -5-6Z"/>
+    <path fill-rule="evenodd" id="mark" d="M132 0H234L248 14V46L237 56L249 65V101L234 116H132ZM172 25V44H207V25ZM172 70V91H207V70ZM261 0H371V29H302V47H361V76H302V116H261ZM384 0H425V85H492V116H384Z"/>
+    <g id="wing"><path d="M4 0H128L124 17H21Z" fill="#6af1d9"/><path d="M30 27H122L118 44H47Z" fill="#ffc952"/><path d="M56 54H116L112 71H73Z" fill="#ff7959"/></g>
+    <linearGradient id="face" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fffef8"/><stop offset=".52" stop-color="#fffdf0"/><stop offset=".53" stop-color="#d9f0ee"/><stop offset="1" stop-color="#a9dedc"/></linearGradient>
+  </defs>
+  <g transform="translate(305 23)" fill="#ffcd55" stroke="#061528" stroke-linejoin="round" stroke-width="6" paint-order="stroke"><use href="#spark"/><use href="#spark" transform="translate(-47 5) scale(.68)" fill="#59edcf"/><use href="#spark" transform="translate(47 5) scale(.68)" fill="#59edcf"/></g>
+  <use href="#wing" transform="translate(0 69)"/><use href="#wing" transform="translate(610 69) scale(-1 1)"/>
+  <g transform="translate(5,53) skewX(-12)">
+    <use href="#mark" transform="translate(2,7)" fill="#021126" stroke="#041329" stroke-width="18" stroke-linejoin="round"/>
+    <use href="#mark" transform="translate(2,9)" fill="#0b878c"/>
+    <use href="#mark" transform="translate(1,5)" fill="#4be2c9"/>
+    <use href="#mark" fill="url(#face)"/>
+  </g>
+  </svg>
+  <span>Browser Football League</span>
+  </h1>
+  <div id="titleActions">
+    <div class="record" aria-label="Your record"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></div>
+    <button id="startBtn"><i></i>Start Game<i></i></button>
+    <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
+    <small id="noSave" hidden>Local storage unavailable · This session only</small>
+  </div>
+  </div>
+</section>
+  <dialog id="guide" aria-label="Controls">
+    <header>Controls<button id="closeGuide">Done</button></header>
+    <div id="guideList"></div>
+  </dialog>
+<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Browser Football League. Use arrows to select a team and Enter to start."></canvas></div>
 <div id="game-stats">
 <table aria-label="Game stats">
 <thead><tr><th scope="col">TEAM</th><th scope="col">RUSH YDS</th><th scope="col">PASS YDS</th><th scope="col">TURNOVERS</th></tr></thead>
@@ -412,11 +1039,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </tbody>
 </table>
 </div>
-<nav><div id="hint"></div>
+<nav>
+<button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><span id="navRecord"></span>
+<div id="hint"></div>
 <button id="pause" hidden aria-label="Game options" title="Pause and game options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button id="aspect" hidden title="Change field view">16:9</button>
-<button id="help"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
-<button id="music" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 17V5L20 3v12M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>Music</button>
+<button id="help" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
+<button id="music" aria-haspopup="dialog">Settings</button>
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
@@ -434,13 +1063,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="events"></div>
 <button id="replay-exit">Back to game</button>
 </div></section>
+</main>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">BFL SOUND</h2><button id="music-close" autofocus>Done</button></div>
-<small>BFL Originals · Browser Football League</small>
+<div class="row"><h2 id="music-title">SETTINGS</h2><button id="music-close" autofocus>Done</button></div>
+<div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
+<div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
+<div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
 <label for="track">Soundtrack</label>
 <select id="track"></select>
 <div class="row"><button id="track-prev">Previous</button><button id="listen">Play</button><button id="track-next">Next</button></div>
-<div id="music-state" role="status"></div><button id="unmute">Turn sound on</button>
+<div id="music-state" role="status"></div>
 <hr>
 <div class="row"><label for="music-level">Music volume</label><output id="level-label" for="music-level"></output></div>
 <input id="music-level" type="range" min="0" max="100" value="42">
@@ -449,7 +1081,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label for="field-mode">On-field themes</label>
 <select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
 <label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
-</dialog></main>
+</dialog>
 <dialog id="portrait-only" aria-labelledby="rotate-title">
 <svg viewBox="0 0 80 80" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <rect x="21" y="6" width="38" height="68" rx="6" stroke="#61e8d4" fill="#0a1929"/>
@@ -475,7 +1107,7 @@ const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
 const keys = [
   ["ArrowUp", "ArrowLeft", "ArrowRight", "ArrowDown", "KeyX", "KeyZ"],
 ];
-let observePlay = null;
+let observePlay = null, onGameFinished = null;
 let selected = [11, 24],
   side = 0,
   quarters = 5,
@@ -3639,6 +4271,7 @@ function proceed() {
     if (g.score[0] !== g.score[1]) {
       g.series[Number(g.score[1] > g.score[0])]++;
       if (g.rival) finishRival();
+      else onGameFinished?.(g);
       phase("final");
       tone("start");
       return;
@@ -4140,18 +4773,8 @@ function createMusicPlayer() {
     for (const id of list) group.append(new Option(songs[id].name, String(id)));
     select.append(group);
   }
-  const saved = (key, def) => {
-    try {
-      return localStorage.getItem("bfl.audio." + key) ?? def;
-    } catch {
-      return def;
-    }
-  };
-  const save = (key, value) => {
-    try {
-      localStorage.setItem("bfl.audio." + key, value);
-    } catch {}
-  };
+  const saved = (key, def) => readSetting("audio." + key, def);
+  const save = (key, value) => saveSetting("audio." + key, value);
   level.value = saved("level", "42");
   const fxLevel = $("#effects-level"),
     buffers = new Map(),
@@ -4349,7 +4972,7 @@ function createMusicPlayer() {
     previousPeriod = g?.q;
   }
   function sync() {
-    if (touchLandscape.matches) {
+    if (touchLandscape.matches || (atTitle && !panel.open)) {
       for (const key of channels.keys()) stopEffect(key);
       stop();
       return;
@@ -4378,14 +5001,13 @@ function createMusicPlayer() {
     const time =
       Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
     readout.textContent = !sound
-      ? "Sound is off. Turn it on below."
+      ? "Game sound is off."
       : Number(level.value) === 0
         ? "Volume is at zero"
         : (testing ? "Playing" : "Selected") +
           "  ·  " +
           time +
           (song.loop >= 0 ? "  ·  Loops" : "");
-    $("#unmute").hidden = sound;
   }
   function startTest(restart) {
     if (!sound) {
@@ -4399,12 +5021,15 @@ function createMusicPlayer() {
     sync();
     updatePanel();
   }
-  $("#music").onclick = () => {
+  $("#prefBtn").onclick = $("#music").onclick = () => {
     held.clear();
     unlock();
     testing = false;
     testCue = { id: gameCue.id || 59, offset: 0 };
     select.value = String(testCue.id);
+    $("#qtime").value = String(quarters);
+    $("#qrow").hidden = !!g;
+    $("#viewtype").value = wideField ? "wide" : "classic";
     panel.showModal();
     sync();
     updatePanel();
@@ -4443,8 +5068,9 @@ function createMusicPlayer() {
     save("enabled", String(enable.checked));
     sync();
   };
-  $("#unmute").onclick = () => {
-    $("#audio").click();
+  $("#master").onchange = () => {
+    toggleSound();
+    sync();
     updatePanel();
   };
   function closePanel() {
@@ -4452,7 +5078,7 @@ function createMusicPlayer() {
     testing = false;
     held.clear();
     sync();
-    canvas.focus();
+    if (!atTitle) canvas.focus();
   }
   $("#music-close").onclick = closePanel;
   panel.oncancel = (e) => {
@@ -4798,6 +5424,7 @@ function stanceFrame(a, pose, sheet, age) {
 let reverseKits = false;
 function swapKits() {
   reverseKits = !reverseKits;
+  saveSetting("swapped", reverseKits);
   tone("tap");
 }
 function uniformSide(i) {
@@ -9130,6 +9757,395 @@ function drawHalftime(game) {
   ctx.restore();
 }
 
+// Independent title art. It never draws into the field.
+function stadiumBackdrop(w, h) {
+  const rnd = seedStream(8315),
+    px = Math.max(1.7, Math.min(w / 200, h / 296));
+  const W = Math.round(w / px),
+    H = Math.round(h / px),
+    cx = W / 2,
+    portrait = W < H;
+  const pic = document.createElement("canvas");
+  pic.width = W;
+  pic.height = H;
+  const c = pic.getContext("2d"),
+    R = Math.round,
+    dark = "#07162b",
+    mint = "#6fe8d6",
+    snow = "#fffce4";
+  function box(x, y, b, d, color) {
+    c.fillStyle = color;
+    c.fillRect(R(x), R(y), R(b), R(d));
+  }
+  function glow(x, y, n, ink) {
+    let f = c.createRadialGradient(x, y, 0, x, y, n);
+    f.addColorStop(0, ink + "9a");
+    f.addColorStop(0.3, ink + "4f");
+    f.addColorStop(1, ink + "00");
+    box(x - n, y - n, n * 2, n * 2, f);
+  }
+  function star(x, y, n) {
+    box(x - n, y, 2 * n + 1, 1, "#fff2c3");
+    box(x, y - n, 1, 2 * n + 1, snow);
+    box(x - 1, y - 1, 3, 3, snow);
+  }
+  const grass = R(H * (portrait ? 0.774 : 0.746)),
+    horizon = R(H * 0.575),
+    sun = R(Math.min(H * 0.094, W * 0.089)),
+    sx = R(W * (portrait ? 0.84 : 0.749)),
+    sy = horizon - sun * (portrait ? 1.55 : 1.07);
+  const sky = c.createLinearGradient(0, 0, 0, horizon);
+  [
+    "#031126",
+    "#0b2140",
+    "#173365",
+    "#46437f",
+    "#ae5077",
+    "#f17563",
+    "#ffb766",
+  ].forEach((col, i) =>
+    sky.addColorStop([0, 0.29, 0.49, 0.66, 0.8, 0.9, 1][i], col),
+  );
+  box(0, 0, W, H, sky);
+  for (let i = 0; i < W * 0.51; i++) {
+    const x = rnd() * W,
+      y = rnd() * horizon * 0.65;
+    box(
+      x,
+      y,
+      1,
+      1,
+      ["#89aec8", "#406489", "#234564", "#518aae", "#ffedb9"][i % 5],
+    );
+    if (i % 41 === 0 && (y < H * 0.12 || Math.abs(x - cx) > W * 0.27))
+      star(x, y, 2);
+  }
+  glow(sx, sy, sun * 2.55, "#ff9360");
+  for (let j = -sun; j < sun; j++) {
+    const width = R(Math.sqrt(sun * sun - j * j));
+    if (j > -sun * 0.15 && j % 4 === 1) continue;
+    box(
+      sx - width,
+      sy + j,
+      2 * width,
+      1,
+      j < -sun * 0.47 ? snow : j < 0 ? "#ffeb97" : "#ffbf61",
+    );
+  }
+  for (let i = 0; i < 30; i++) {
+    const y = horizon * (0.54 + rnd() * 0.43),
+      x = rnd() * W;
+    const size = rnd() * W * 0.14 + 7;
+    box(
+      x - size,
+      y,
+      2 * size,
+      1,
+      y > horizon * 0.74 ? "#ffc08077" : "#9962956a",
+    );
+    for (let k = 0; k < 7; k++)
+      box(
+        x - size + rnd() * size,
+        y - 1 - rnd() * 6,
+        rnd() * size,
+        1 + rnd() * 3,
+        y > horizon * 0.7 ? "#8b406666" : "#543c7366",
+      );
+  }
+  // Lit windows and radio masts on three skyline planes
+  for (let plane = 0; plane < 3; plane++) {
+    for (let x = 0; x < W;) {
+      const width = 3 + R(rnd() * 10),
+        roof =
+          horizon -
+          R(
+            (0.015 + rnd() * 0.1) *
+              H *
+              (Math.abs(x - cx) < W * 0.155 ? 0.6 : 1),
+          ) +
+          plane * 8;
+      const stone = ["#663e66", "#372e56", "#14213e"][plane];
+      box(x, roof, width, horizon - roof + 14, stone);
+      if (width > 6) {
+        box(x + 1, roof - 2, width - 3, 3, stone);
+        if (rnd() < 0.45) {
+          box(x + 3, roof - 9, 1, 9, stone);
+          box(x + 3, roof - 10, 1, 1, "#ff8763");
+        }
+      }
+      for (let a = x + 1; a < x + width - 1; a += 3)
+        for (let b = roof + 2; b < horizon; b += 4)
+          if (rnd() < 0.48)
+            box(a, b, 1, 2, rnd() < 0.3 ? "#ffd278ae" : "#e1806578");
+      x += width + R(rnd() * 2);
+    }
+  }
+  // Stadium floodlights
+  for (const side of [-1, 1]) {
+    const far = portrait ? 0.43 : 0.39;
+    for (const rear of [true, false]) {
+      const x = R(cx + side * W * (far - (rear ? 0.052 : 0))),
+        y = R(H * (rear ? 0.48 : portrait ? 0.32 : 0.298));
+      const cell = rear ? 2 : portrait ? 3 : 5,
+        cols = rear ? 7 : portrait ? 8 : 11,
+        rows = rear ? 3 : 4;
+      const w = cols * cell,
+        hh = rows * cell,
+        l = R(x - w / 2);
+      box(x - 4, y, 8, horizon - y + 9, dark);
+      box(x - 2, y, 1, horizon - y + 5, "#475775");
+      box(l - 3, y - 3, w + 6, hh + 6, dark);
+      box(l - 2, y - 2, w + 4, hh + 4, "#334763");
+      for (let a = 0; a < cols; a++)
+        for (let b = 0; b < rows; b++)
+          box(
+            l + a * cell,
+            y + b * cell,
+            cell - 1,
+            cell - 1,
+            rnd() < 0.33 ? "#ffe399" : "#fffef9",
+          );
+      glow(x, y + hh / 2, w * 1.13, "#ffe7a1");
+      star(x + side * w * 0.23, y + 3, cell + 2);
+    }
+  }
+  const crowd = [
+    "#47738f",
+    "#729abc",
+    "#e76b50",
+    "#a05268",
+    "#ffc676",
+    "#f5d6ad",
+    "#264772",
+    "#35617e",
+    "#142a4d",
+    "#68bacc",
+    "#47b9aa",
+  ];
+  const edge = (x) => R(horizon + 9 - ((x - cx) / cx) ** 2 * H * 0.139);
+  for (let x = 0; x < W; x++) {
+    const top = edge(x),
+      split = R((top + grass) * 0.51);
+    box(x, top, 1, grass - top, dark);
+    for (let y = top + 4; y < grass - 4; y += 2) {
+      if (rnd() < 0.49) box(x, y + R(rnd()), 1, 1, crowd[R(rnd() * 10)]);
+    }
+    box(x, top, 1, 3, "#172e52");
+    box(x, top, 1, 1, "#fc986b");
+    box(x, split, 1, 9, "#051427");
+    box(x, split, 1, 1, "#426483");
+    box(x, split + 6, 1, 1, "#294866");
+    if (x % 24 < 17) box(x, split + 3, 1, 1, x % 48 < 24 ? mint : "#ffa05b");
+  }
+  for (let x = 7; x < W; x += R(W / 14)) {
+    const y = edge(x);
+    box(x, y - 9, 1, 9, dark);
+    for (let j = 0; j < 7; j++)
+      box(x + 1 + j, y - 9, 1, 5 - j * 0.65, x % 3 ? "#0a2c49" : "#0f6874");
+  }
+  box(0, grass - 7, W, 7, "#061630");
+  box(0, grass - 7, W, 1, "#477997");
+  box(0, grass - 1, W, 1, "#e2eee5");
+  for (let j = 0; j < W; j += 37) {
+    box(j, grass - 5, 25, 2, j % 2 ? "#50b4b5" : "#f6b459");
+  }
+  // Painted lines and turf in perspective
+  const depth = H - grass;
+  for (let y = 0; y < depth; y++) {
+    let v = y / depth,
+      step = W * (0.073 + v * 0.161);
+    box(
+      0,
+      grass + y,
+      W,
+      1,
+      v < 0.19
+        ? "#197362"
+        : v < 0.45
+          ? "#116858"
+          : v < 0.75
+            ? "#095346"
+            : "#094638",
+    );
+    for (let i = -8; i <= 8; i++) {
+      const x = cx + i * step;
+      if (i % 2 === 0) box(x, grass + y, step + 1, 1, "#021d3526");
+      box(x - v * 1.5, grass + y, 1 + v * 3.5, 1, "#bcf2d5b3");
+      if (
+        [0.13, 0.7].some(
+          (a) => y >= R(a * depth) && y < R(a * depth) + 2 + v * 3,
+        )
+      )
+        for (let j = 1; j <= 4; j++)
+          box(x + (j * step) / 5, grass + y, 1 + v, 1, "#dafdeb9b");
+    }
+    for (let j = 0; j < W * 0.032; j++)
+      box(
+        rnd() * W,
+        grass + y,
+        1 + rnd() * 3,
+        1,
+        rnd() < 0.6 ? "#05132636" : "#a6f6bb29",
+      );
+  }
+  for (let i = 0; i < 55; i++) {
+    const x = rnd() * W,
+      y = edge(x) + 7 + rnd() * (grass - edge(x) - 15);
+    box(x, y, 1, 1, "#ffe8b4");
+    if (i % 11 === 0) {
+      star(x, y, 2);
+      glow(x, y, 6, "#a1d4ed");
+    }
+  }
+  return pic.toDataURL();
+}
+
+// Browser preferences stay independent of the per-match and rematch state.
+let atTitle = true;
+function readSetting(name, fallback = null) {
+  try {
+    return localStorage.getItem("bfl." + name) ?? fallback;
+  } catch {
+    $("#noSave").hidden = false;
+    return fallback;
+  }
+}
+function saveSetting(name, value) {
+  try {
+    localStorage.setItem("bfl." + name, String(value));
+  } catch {
+    $("#noSave").hidden = false;
+  }
+}
+function restoreChoices() {
+  const home = readSetting("homeTeam"),
+    opponent = readSetting("opponent");
+  const i = teams.findIndex((t) => t.abbr === home);
+  const j = teams.findIndex((t) => t.abbr === opponent);
+  // The home choice wins if both slots resolve to the same team.
+  if (i >= 0) {
+    if (i === selected[1]) selected[1] = selected[0];
+    selected[0] = i;
+  }
+  if (j >= 0 && j !== selected[0]) selected[1] = j;
+  const duration = Number(readSetting("quarters"));
+  if ([1, 2, 5].includes(duration)) quarters = duration;
+  reverseKits = readSetting("swapped") === "true";
+  sound = readSetting("sound") !== "false";
+  showSound();
+}
+function setQuarterLength(value) {
+  quarters = value;
+  saveSetting("quarters", quarters);
+}
+function loadRecord() {
+  try {
+    const record = JSON.parse(readSetting("record"));
+    if (
+      [record?.wins, record?.losses].every(
+        (n) => Number.isSafeInteger(n) && n >= 0,
+      )
+    )
+      return record;
+  } catch {
+    // An unreadable record does not invalidate other saved preferences.
+  }
+  return { wins: 0, losses: 0 };
+}
+function showRecord({ wins, losses }) {
+  $("#winCount").textContent = wins;
+  $("#lossCount").textContent = losses;
+  $("#navRecord").textContent = wins + " W  ·  " + losses + " L";
+}
+function installRecord() {
+  let record = loadRecord(),
+    lastGame = null;
+  showRecord(record);
+  onGameFinished = (match) => {
+    if (match === lastGame) return;
+    lastGame = match;
+    record[match.score[0] > match.score[1] ? "wins" : "losses"]++;
+    saveSetting("record", JSON.stringify(record));
+    showRecord(record);
+  };
+  window.addEventListener("storage", (event) => {
+    if (event.key === "bfl.record" || event.key === null) {
+      record = loadRecord();
+      showRecord(record);
+    }
+  });
+}
+function openGuide() {
+  const touch = touchLayout.matches;
+  const list = $("#guideList");
+  list.replaceChildren();
+  for (const [label, key] of [
+    ["Move", touch ? "D-pad" : "Arrow keys"],
+    ["Choose play", touch ? "Tap a card" : "Click or 1–8"],
+    ["Snap / kick", "X"],
+    ["Cycle receiver", "X"],
+    ["Pass / dive", "Z"],
+    ["Truck / tackle", "Tap X"],
+    ["Switch defender", "X"],
+    ["Nearest defender", touch ? "Tap player" : "C"],
+    ["Pause", touch ? "Gear" : "Esc"],
+    ["Replay", touch ? "Gear → Replay" : "R"],
+  ]) {
+    const row = document.createElement("p"),
+      value = document.createElement("span");
+    value.textContent = key;
+    row.append(label, value);
+    list.append(row);
+  }
+  held.clear();
+  $("#guide").showModal();
+}
+function launchMatchup() {
+  atTitle = false;
+  document.body.classList.remove("at-title");
+  held.clear();
+  unlock();
+  sizeDirty = true;
+  render();
+  canvas.focus({ preventScroll: true });
+}
+function showTitle() {
+  if (g) return;
+  goMenu();
+  atTitle = true;
+  document.body.classList.add("at-title");
+  soundtrack.sync();
+  $("#startBtn").focus({ preventScroll: true });
+}
+function installShell() {
+  restoreChoices();
+  installRecord();
+  $("#guideBtn").prepend($("#help svg").cloneNode(true));
+  for (const btn of ["#prefBtn", "#music"])
+    $(btn).prepend($("#pause svg").cloneNode(true));
+  $("#guideBtn").onclick = $("#help").onclick = openGuide;
+  $("#guide").onclose = () => {
+    if (!atTitle) canvas.focus({ preventScroll: true });
+  };
+  $("#closeGuide").onclick = () => $("#guide").close();
+  $("#startBtn").onclick = launchMatchup;
+  $("#homeBtn").onclick = showTitle;
+  $("#qtime").onchange = (e) => setQuarterLength(Number(e.target.value));
+  $("#viewtype").onchange = (e) => {
+    if ((e.target.value === "wide") !== wideField) $("#aspect").click();
+  };
+  // Draw the stadium only when the title is visible and its size changes.
+  let lastSize = "";
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    const size = width + "x" + height;
+    if (width && height && size !== lastSize) {
+      $("#skyline").src = stadiumBackdrop(width, height);
+      lastSize = size;
+    }
+  }).observe($("#titleScene"));
+}
+
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   ctx = canvas.getContext("2d"),
@@ -9247,28 +10263,10 @@ function goMenu() {
   held.clear();
   menuCursor = 0;
 }
-// A deliberate home pick is the default. Shuffle and CPU changes are temporary.
-const homeTeamKey = "bfl.homeTeam";
-function restoreHomeTeam() {
-  try {
-    const abbr = localStorage.getItem(homeTeamKey);
-    const home = teams.findIndex((team) => team.abbr === abbr);
-    if (home < 0) return;
-    if (selected[1] === home) selected[1] = selected[0];
-    selected[0] = home;
-  } catch {
-    // Storage may be disabled. Keep the standard matchup.
-  }
-}
+// Only explicit picks replace the default matchup, never Shuffle or Next Opponent.
 function setTeam(i, team) {
   selected[i] = team;
-  if (i === 0) {
-    try {
-      localStorage.setItem(homeTeamKey, teams[team].abbr);
-    } catch {
-      // The selection still applies to this session.
-    }
-  }
+  saveSetting(i === 0 ? "homeTeam" : "opponent", teams[team].abbr);
 }
 function change(i, delta) {
   side = i;
@@ -9292,7 +10290,7 @@ function selectTeam(n) {
   tone("tap");
 }
 function changeTime() {
-  quarters = { 1: 2, 2: 5, 5: 1 }[quarters];
+  setQuarterLength({ 1: 2, 2: 5, 5: 1 }[quarters]);
   tone("tap");
 }
 function menu() {
@@ -9870,12 +10868,8 @@ const portraitPad = matchMedia(
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
 if (BFL_DATA.modern) {
-  const toggle = $("#aspect"),
-    key = "bfl.field";
-  let preferredWide = true;
-  try {
-    preferredWide = localStorage.getItem(key) !== "4:3";
-  } catch {}
+  const toggle = $("#aspect");
+  let preferredWide = readSetting("field") !== "4:3";
   function showAspect() {
     wideField = preferredWide && !portraitPad.matches;
     toggle.hidden = false;
@@ -9893,9 +10887,7 @@ if (BFL_DATA.modern) {
   toggle.onclick = () => {
     preferredWide = !preferredWide;
     showAspect();
-    try {
-      localStorage.setItem(key, preferredWide ? "16:9" : "4:3");
-    } catch {}
+    saveSetting("field", preferredWide ? "16:9" : "4:3");
   };
 }
 const statTable = $("#game-stats table");
@@ -9926,7 +10918,7 @@ function showStats() {
   }
 }
 function render() {
-  if (touchLandscape.matches) return;
+  if (touchLandscape.matches || atTitle) return;
   soundtrack.sync();
   if (g && portraitPad.matches) showActions();
   if (g && overlay !== "replay") showStats();
@@ -10415,7 +11407,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (touchLandscape.matches || soundtrack.open()) return;
+  if (touchLandscape.matches || soundtrack.open() || $("#guide").open) return;
   if (overlay === "replay") {
     if (
       [
@@ -10432,6 +11424,20 @@ window.addEventListener("keydown", (e) => {
       if (!e.repeat || e.code.startsWith("Arrow")) replay.key(e.code);
     }
     return;
+  }
+  if (atTitle) {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (e.target.tagName === "BUTTON" && ["Enter", "Space"].includes(e.code))
+      return;
+    if (["Enter", "KeyX", "Space"].includes(e.code)) {
+      e.preventDefault();
+      launchMatchup();
+    } else if (e.code === "KeyH") openGuide();
+    return;
+  }
+  if (!g && mode === "menu" && !overlay && !e.repeat) {
+    if (e.code === "Escape") return showTitle();
+    if (e.code === "KeyH") return openGuide();
   }
   if (e.code === "KeyR" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat) {
     replay.open();
@@ -10603,16 +11609,20 @@ for (let b of document.querySelectorAll("#pad button")) {
         b.classList.remove("held");
       };
 }
-$("#help").onclick = help;
 $("#pause").onclick = pause;
-function toggleSound() {
-  sound = !sound;
-  unlock();
+function showSound() {
+  $("#master").checked = sound;
   $("#audio span").textContent = sound ? "Sound on" : "Sound off";
   $("#waves").setAttribute(
     "d",
     sound ? "M16 8q4 4 0 8m3-11q7 7 0 14" : "M16 9l6 6m0-6l-6 6",
   );
+}
+function toggleSound() {
+  sound = !sound;
+  saveSetting("sound", sound);
+  showSound();
+  unlock();
   tone("tap");
 }
 $("#audio").onclick = toggleSound;
@@ -10621,7 +11631,7 @@ $("#full").onclick = () => {
   else document.documentElement.requestFullscreen?.();
 };
 document.querySelector("nav").addEventListener("click", () => {
-  if (!soundtrack.open()) canvas.focus();
+  if (!atTitle && !soundtrack.open() && !$("#guide").open) canvas.focus();
   render();
 });
 window.addEventListener("blur", () => {
@@ -10645,7 +11655,7 @@ let previous = 0,
 function frame(t) {
   lag += Math.min(100, t - previous);
   previous = t;
-  if (touchLandscape.matches) lag = 0;
+  if (touchLandscape.matches || atTitle) lag = 0;
   while (lag >= 1000 / 60) {
     if (overlay === "replay") replay.tick();
     else if (!soundtrack.open()) step();
@@ -10670,8 +11680,8 @@ function updateOrientation() {
   }
 }
 touchLandscape.addEventListener("change", updateOrientation);
+installShell();
 if (touchLandscape.matches) updateOrientation();
-restoreHomeTeam();
 installType();
 render();
 requestAnimationFrame(frame);

@@ -21,6 +21,7 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
+    await p.click("#startBtn");
     await p.keyboard.press("Enter");
     await p.evaluate(() => {
       drive(0, 200);

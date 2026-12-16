@@ -1,6 +1,7 @@
 let reverseKits = false;
 function swapKits() {
   reverseKits = !reverseKits;
+  saveSetting("swapped", reverseKits);
   tone("tap");
 }
 function uniformSide(i) {

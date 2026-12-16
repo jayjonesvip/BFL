@@ -115,28 +115,10 @@ function goMenu() {
   held.clear();
   menuCursor = 0;
 }
-// A deliberate home pick is the default. Shuffle and CPU changes are temporary.
-const homeTeamKey = "bfl.homeTeam";
-function restoreHomeTeam() {
-  try {
-    const abbr = localStorage.getItem(homeTeamKey);
-    const home = teams.findIndex((team) => team.abbr === abbr);
-    if (home < 0) return;
-    if (selected[1] === home) selected[1] = selected[0];
-    selected[0] = home;
-  } catch {
-    // Storage may be disabled. Keep the standard matchup.
-  }
-}
+// Only explicit picks replace the default matchup, never Shuffle or Next Opponent.
 function setTeam(i, team) {
   selected[i] = team;
-  if (i === 0) {
-    try {
-      localStorage.setItem(homeTeamKey, teams[team].abbr);
-    } catch {
-      // The selection still applies to this session.
-    }
-  }
+  saveSetting(i === 0 ? "homeTeam" : "opponent", teams[team].abbr);
 }
 function change(i, delta) {
   side = i;
@@ -160,7 +142,7 @@ function selectTeam(n) {
   tone("tap");
 }
 function changeTime() {
-  quarters = { 1: 2, 2: 5, 5: 1 }[quarters];
+  setQuarterLength({ 1: 2, 2: 5, 5: 1 }[quarters]);
   tone("tap");
 }
 function menu() {
@@ -738,12 +720,8 @@ const portraitPad = matchMedia(
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
 if (BFL_DATA.modern) {
-  const toggle = $("#aspect"),
-    key = "bfl.field";
-  let preferredWide = true;
-  try {
-    preferredWide = localStorage.getItem(key) !== "4:3";
-  } catch {}
+  const toggle = $("#aspect");
+  let preferredWide = readSetting("field") !== "4:3";
   function showAspect() {
     wideField = preferredWide && !portraitPad.matches;
     toggle.hidden = false;
@@ -761,9 +739,7 @@ if (BFL_DATA.modern) {
   toggle.onclick = () => {
     preferredWide = !preferredWide;
     showAspect();
-    try {
-      localStorage.setItem(key, preferredWide ? "16:9" : "4:3");
-    } catch {}
+    saveSetting("field", preferredWide ? "16:9" : "4:3");
   };
 }
 const statTable = $("#game-stats table");
@@ -794,7 +770,7 @@ function showStats() {
   }
 }
 function render() {
-  if (touchLandscape.matches) return;
+  if (touchLandscape.matches || atTitle) return;
   soundtrack.sync();
   if (g && portraitPad.matches) showActions();
   if (g && overlay !== "replay") showStats();
@@ -1283,7 +1259,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (touchLandscape.matches || soundtrack.open()) return;
+  if (touchLandscape.matches || soundtrack.open() || $("#guide").open) return;
   if (overlay === "replay") {
     if (
       [
@@ -1300,6 +1276,20 @@ window.addEventListener("keydown", (e) => {
       if (!e.repeat || e.code.startsWith("Arrow")) replay.key(e.code);
     }
     return;
+  }
+  if (atTitle) {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (e.target.tagName === "BUTTON" && ["Enter", "Space"].includes(e.code))
+      return;
+    if (["Enter", "KeyX", "Space"].includes(e.code)) {
+      e.preventDefault();
+      launchMatchup();
+    } else if (e.code === "KeyH") openGuide();
+    return;
+  }
+  if (!g && mode === "menu" && !overlay && !e.repeat) {
+    if (e.code === "Escape") return showTitle();
+    if (e.code === "KeyH") return openGuide();
   }
   if (e.code === "KeyR" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat) {
     replay.open();
@@ -1471,16 +1461,20 @@ for (let b of document.querySelectorAll("#pad button")) {
         b.classList.remove("held");
       };
 }
-$("#help").onclick = help;
 $("#pause").onclick = pause;
-function toggleSound() {
-  sound = !sound;
-  unlock();
+function showSound() {
+  $("#master").checked = sound;
   $("#audio span").textContent = sound ? "Sound on" : "Sound off";
   $("#waves").setAttribute(
     "d",
     sound ? "M16 8q4 4 0 8m3-11q7 7 0 14" : "M16 9l6 6m0-6l-6 6",
   );
+}
+function toggleSound() {
+  sound = !sound;
+  saveSetting("sound", sound);
+  showSound();
+  unlock();
   tone("tap");
 }
 $("#audio").onclick = toggleSound;
@@ -1489,7 +1483,7 @@ $("#full").onclick = () => {
   else document.documentElement.requestFullscreen?.();
 };
 document.querySelector("nav").addEventListener("click", () => {
-  if (!soundtrack.open()) canvas.focus();
+  if (!atTitle && !soundtrack.open() && !$("#guide").open) canvas.focus();
   render();
 });
 window.addEventListener("blur", () => {
@@ -1513,7 +1507,7 @@ let previous = 0,
 function frame(t) {
   lag += Math.min(100, t - previous);
   previous = t;
-  if (touchLandscape.matches) lag = 0;
+  if (touchLandscape.matches || atTitle) lag = 0;
   while (lag >= 1000 / 60) {
     if (overlay === "replay") replay.tick();
     else if (!soundtrack.open()) step();
@@ -1538,8 +1532,8 @@ function updateOrientation() {
   }
 }
 touchLandscape.addEventListener("change", updateOrientation);
+installShell();
 if (touchLandscape.matches) updateOrientation();
-restoreHomeTeam();
 installType();
 render();
 requestAnimationFrame(frame);

@@ -11,6 +11,7 @@ const file = require("url").pathToFileURL(
       errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     await p.goto(file);
+    await p.click("#startBtn");
     await p.evaluate("document.fonts.ready");
     const result = await p.evaluate(() => {
       let samples = 0,

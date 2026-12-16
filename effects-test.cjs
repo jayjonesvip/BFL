@@ -15,6 +15,7 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
+    await page.click("#startBtn");
     const result = await page.evaluate(async () => {
       await document.fonts.ready;
       let seed = 9324;

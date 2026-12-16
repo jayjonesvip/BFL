@@ -25,6 +25,7 @@ const url = require("url").pathToFileURL(
       );
     }
     await p.goto(url);
+    await p.click("#startBtn");
     await p.evaluate("document.fonts.ready");
     const stats = p.locator("#game-stats");
     assert.equal(await stats.isVisible(), false);
@@ -161,27 +162,34 @@ const url = require("url").pathToFileURL(
     ]);
     await p.setViewportSize({ width: 390, height: 820 });
     await p.reload();
+    await p.click("#startBtn");
     // Shuffle does not set a favorite. Deliberate home picks do.
     assert.deepEqual(await ev("selected"), [11, 24]);
     await key("ArrowRight");
     await p.reload();
+    await p.click("#startBtn");
     assert.deepEqual(await ev("selected"), [12, 24]);
     await ev("change(1,1);listOpen(0);selectTeam(24);render()");
     await p.reload();
-    assert.deepEqual(await ev("selected"), [24, 11]);
+    await p.click("#startBtn");
+    assert.deepEqual(await ev("selected"), [24, 25]);
     await ev("shuffleTeams();change(1,-1);render()");
+    const cpu = await ev("selected[1]");
     await p.reload();
-    assert.deepEqual(await ev("selected"), [24, 11]);
-    await ev('localStorage.setItem("bfl.homeTeam","unknown")');
+    await p.click("#startBtn");
+    assert.deepEqual(await ev("selected"), [24, cpu === 24 ? 11 : cpu]);
+    await ev('localStorage.setItem("bfl.homeTeam","unknown");localStorage.removeItem("bfl.opponent")');
     await p.reload();
+    await p.click("#startBtn");
     assert.deepEqual(await ev("selected"), [11, 24]);
     await key("o");
     assert.equal(await ev("mode"), "menu");
     await click(280, 210);
     assert.equal(await ev("mode"), "kick");
     await p.reload();
+    await p.click("#startBtn");
     await click(65, 212);
-    assert.deepEqual(await ev("[mode,g.time]"), ["kick", 18000]);
+    assert.deepEqual(await ev("[mode,g.time]"), ["kick", 7200]);
     assert.deepEqual(errors, []);
     console.log(
       "Standard kickoffs, post-score placement, halftime, OT, rematches, series, shuffle, single player and narrow screens passed.",

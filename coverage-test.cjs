@@ -13,6 +13,7 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
+    await p.click("#startBtn");
     await p.evaluate(async () => {
       await document.fonts.ready;
       newGame();

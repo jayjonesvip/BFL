@@ -16,6 +16,7 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
+    await p.click("#startBtn");
     const ev = (s) => p.evaluate(s);
     const photo = async (name, code = "") => {
       await ev(code + ";render()");

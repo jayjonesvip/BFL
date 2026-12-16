@@ -11,6 +11,7 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
+    await p.click("#startBtn");
     await p.evaluate("document.fonts.ready");
     const counts = await p.evaluate(() => {
       function check(ok, msg) {

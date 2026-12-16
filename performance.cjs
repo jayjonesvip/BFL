@@ -11,6 +11,7 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
+    await p.click("#startBtn");
     await p.click("#music");
     await p.click("#listen");
     const audio = await p.evaluate(() => {

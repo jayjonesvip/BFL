@@ -18,6 +18,7 @@ const { chromium } = require("playwright-core"),
         : require("url").pathToFileURL(require("path").resolve("index.html"))
             .href,
     );
+    await p.click("#startBtn");
     const ev = (s) => p.evaluate(s),
       key = (k) => p.keyboard.press(k);
     const pic = async (n) => {
@@ -91,6 +92,7 @@ const { chromium } = require("playwright-core"),
     await key("Enter");
     assert.equal(await ev("g.rival"), null);
     await p.reload();
+    await p.click("#startBtn");
     assert.deepEqual(await ev("simRecord"), [1, 1]);
     assert.deepEqual(errors, []);
   } finally {

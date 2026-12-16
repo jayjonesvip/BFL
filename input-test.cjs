@@ -39,6 +39,7 @@ const url = require("url").pathToFileURL(
         await p.screenshot({ path: "../inputs-" + name + ".png" });
     };
     await p.goto(url);
+    await p.click("#startBtn");
     await ev("render()");
     await key("Enter");
     await ev("drive(0,200);render()");
@@ -89,6 +90,7 @@ const url = require("url").pathToFileURL(
     await snap("menu");
     await ev('localStorage.setItem("bfl.mouseOnly","true")');
     await p.reload();
+    await p.click("#startBtn");
     await ev("render()");
     await key("Enter");
     await ev("drive(0,200);render()");

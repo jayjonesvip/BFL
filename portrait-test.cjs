@@ -16,6 +16,7 @@ const { chromium } = require("playwright-core"),
         require("node:path").resolve("index.html"),
       ).href,
     );
+    await page.click("#startBtn");
     const ev = (code) => page.evaluate(code);
     await ev("document.fonts.ready");
     await ev("render()");
@@ -23,7 +24,7 @@ const { chromium } = require("playwright-core"),
       page
         .locator("nav button:visible,nav select:visible")
         .evaluateAll((elements) => elements.map((el) => el.id));
-    assert.deepEqual(await visibleNav(), ["help", "music", "audio"]);
+    assert.deepEqual(await visibleNav(), ["homeBtn", "help", "music"]);
     const tapMenu = async (x, y) => {
       const field = await page.locator("canvas").boundingBox();
       const [w, h] = await ev("[viewWidth(),viewHeight()]");

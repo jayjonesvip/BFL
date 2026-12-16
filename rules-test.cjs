@@ -12,6 +12,7 @@ const { chromium } = require("playwright-core"),
         : require("url").pathToFileURL(require("path").resolve("index.html"))
             .href,
     );
+    await p.click("#startBtn");
     await p.evaluate(() => document.fonts.ready);
     assert.equal(await p.locator("#lineups, #lineup-panel").count(), 0);
     await ev(

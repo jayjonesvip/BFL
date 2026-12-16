@@ -11,7 +11,7 @@ const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
 const keys = [
   ["ArrowUp", "ArrowLeft", "ArrowRight", "ArrowDown", "KeyX", "KeyZ"],
 ];
-let observePlay = null;
+let observePlay = null, onGameFinished = null;
 let selected = [11, 24],
   side = 0,
   quarters = 5,
@@ -3175,6 +3175,7 @@ function proceed() {
     if (g.score[0] !== g.score[1]) {
       g.series[Number(g.score[1] > g.score[0])]++;
       if (g.rival) finishRival();
+      else onGameFinished?.(g);
       phase("final");
       tone("start");
       return;

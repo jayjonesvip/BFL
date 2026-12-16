@@ -28,18 +28,8 @@ function createMusicPlayer() {
     for (const id of list) group.append(new Option(songs[id].name, String(id)));
     select.append(group);
   }
-  const saved = (key, def) => {
-    try {
-      return localStorage.getItem("bfl.audio." + key) ?? def;
-    } catch {
-      return def;
-    }
-  };
-  const save = (key, value) => {
-    try {
-      localStorage.setItem("bfl.audio." + key, value);
-    } catch {}
-  };
+  const saved = (key, def) => readSetting("audio." + key, def);
+  const save = (key, value) => saveSetting("audio." + key, value);
   level.value = saved("level", "42");
   const fxLevel = $("#effects-level"),
     buffers = new Map(),
@@ -237,7 +227,7 @@ function createMusicPlayer() {
     previousPeriod = g?.q;
   }
   function sync() {
-    if (touchLandscape.matches) {
+    if (touchLandscape.matches || (atTitle && !panel.open)) {
       for (const key of channels.keys()) stopEffect(key);
       stop();
       return;
@@ -266,14 +256,13 @@ function createMusicPlayer() {
     const time =
       Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
     readout.textContent = !sound
-      ? "Sound is off. Turn it on below."
+      ? "Game sound is off."
       : Number(level.value) === 0
         ? "Volume is at zero"
         : (testing ? "Playing" : "Selected") +
           "  ·  " +
           time +
           (song.loop >= 0 ? "  ·  Loops" : "");
-    $("#unmute").hidden = sound;
   }
   function startTest(restart) {
     if (!sound) {
@@ -287,12 +276,15 @@ function createMusicPlayer() {
     sync();
     updatePanel();
   }
-  $("#music").onclick = () => {
+  $("#prefBtn").onclick = $("#music").onclick = () => {
     held.clear();
     unlock();
     testing = false;
     testCue = { id: gameCue.id || 59, offset: 0 };
     select.value = String(testCue.id);
+    $("#qtime").value = String(quarters);
+    $("#qrow").hidden = !!g;
+    $("#viewtype").value = wideField ? "wide" : "classic";
     panel.showModal();
     sync();
     updatePanel();
@@ -331,8 +323,9 @@ function createMusicPlayer() {
     save("enabled", String(enable.checked));
     sync();
   };
-  $("#unmute").onclick = () => {
-    $("#audio").click();
+  $("#master").onchange = () => {
+    toggleSound();
+    sync();
     updatePanel();
   };
   function closePanel() {
@@ -340,7 +333,7 @@ function createMusicPlayer() {
     testing = false;
     held.clear();
     sync();
-    canvas.focus();
+    if (!atTitle) canvas.focus();
   }
   $("#music-close").onclick = closePanel;
   panel.oncancel = (e) => {

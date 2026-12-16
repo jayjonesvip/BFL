@@ -211,8 +211,44 @@ body:has(#portrait-only[open]){overflow:hidden}
  #pad #fire button.held{transform:translateY(4px);background:#fffde9;box-shadow:0 0 0 6px #091827}
  #fire button:after{content:attr(data-action);position:absolute;top:calc(100% + 12px);font:600 clamp(10px,2.65vw,14px) Arial,sans-serif;letter-spacing:.06em;color:#d6e6f7}
 }
+__SHELL__
 </style></head>
-<body><main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Browser Football League. Use arrows to select a team and Enter to start."></canvas></div>
+<body class="at-title">
+<section id="titleScene" aria-label="Browser Football League">
+  <img alt="" id="skyline">
+  <div id="mast">
+  <h1>
+  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL">
+  <defs>
+    <path id="spark" d="M0-19 5-6 19-6 8 3 12 17 0 9 -12 17 -8 3 -19-6 -5-6Z"/>
+    <path fill-rule="evenodd" id="mark" d="M132 0H234L248 14V46L237 56L249 65V101L234 116H132ZM172 25V44H207V25ZM172 70V91H207V70ZM261 0H371V29H302V47H361V76H302V116H261ZM384 0H425V85H492V116H384Z"/>
+    <g id="wing"><path d="M4 0H128L124 17H21Z" fill="#6af1d9"/><path d="M30 27H122L118 44H47Z" fill="#ffc952"/><path d="M56 54H116L112 71H73Z" fill="#ff7959"/></g>
+    <linearGradient id="face" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fffef8"/><stop offset=".52" stop-color="#fffdf0"/><stop offset=".53" stop-color="#d9f0ee"/><stop offset="1" stop-color="#a9dedc"/></linearGradient>
+  </defs>
+  <g transform="translate(305 23)" fill="#ffcd55" stroke="#061528" stroke-linejoin="round" stroke-width="6" paint-order="stroke"><use href="#spark"/><use href="#spark" transform="translate(-47 5) scale(.68)" fill="#59edcf"/><use href="#spark" transform="translate(47 5) scale(.68)" fill="#59edcf"/></g>
+  <use href="#wing" transform="translate(0 69)"/><use href="#wing" transform="translate(610 69) scale(-1 1)"/>
+  <g transform="translate(5,53) skewX(-12)">
+    <use href="#mark" transform="translate(2,7)" fill="#021126" stroke="#041329" stroke-width="18" stroke-linejoin="round"/>
+    <use href="#mark" transform="translate(2,9)" fill="#0b878c"/>
+    <use href="#mark" transform="translate(1,5)" fill="#4be2c9"/>
+    <use href="#mark" fill="url(#face)"/>
+  </g>
+  </svg>
+  <span>Browser Football League</span>
+  </h1>
+  <div id="titleActions">
+    <div class="record" aria-label="Your record"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></div>
+    <button id="startBtn"><i></i>Start Game<i></i></button>
+    <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
+    <small id="noSave" hidden>Local storage unavailable · This session only</small>
+  </div>
+  </div>
+</section>
+  <dialog id="guide" aria-label="Controls">
+    <header>Controls<button id="closeGuide">Done</button></header>
+    <div id="guideList"></div>
+  </dialog>
+<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Browser Football League. Use arrows to select a team and Enter to start."></canvas></div>
 <div id="game-stats">
 <table aria-label="Game stats">
 <thead><tr><th scope="col">TEAM</th><th scope="col">RUSH YDS</th><th scope="col">PASS YDS</th><th scope="col">TURNOVERS</th></tr></thead>
@@ -222,11 +258,13 @@ body:has(#portrait-only[open]){overflow:hidden}
 </tbody>
 </table>
 </div>
-<nav><div id="hint"></div>
+<nav>
+<button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><span id="navRecord"></span>
+<div id="hint"></div>
 <button id="pause" hidden aria-label="Game options" title="Pause and game options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button id="aspect" hidden title="Change field view">16:9</button>
-<button id="help"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
-<button id="music" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 17V5L20 3v12M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>Music</button>
+<button id="help" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
+<button id="music" aria-haspopup="dialog">Settings</button>
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
@@ -244,13 +282,16 @@ body:has(#portrait-only[open]){overflow:hidden}
 <div id="events"></div>
 <button id="replay-exit">Back to game</button>
 </div></section>
+</main>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">BFL SOUND</h2><button id="music-close" autofocus>Done</button></div>
-<small>BFL Originals · Browser Football League</small>
+<div class="row"><h2 id="music-title">SETTINGS</h2><button id="music-close" autofocus>Done</button></div>
+<div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
+<div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
+<div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
 <label for="track">Soundtrack</label>
 <select id="track"></select>
 <div class="row"><button id="track-prev">Previous</button><button id="listen">Play</button><button id="track-next">Next</button></div>
-<div id="music-state" role="status"></div><button id="unmute">Turn sound on</button>
+<div id="music-state" role="status"></div>
 <hr>
 <div class="row"><label for="music-level">Music volume</label><output id="level-label" for="music-level"></output></div>
 <input id="music-level" type="range" min="0" max="100" value="42">
@@ -259,7 +300,7 @@ body:has(#portrait-only[open]){overflow:hidden}
 <label for="field-mode">On-field themes</label>
 <select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
 <label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
-</dialog></main>
+</dialog>
 <dialog id="portrait-only" aria-labelledby="rotate-title">
 <svg viewBox="0 0 80 80" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <rect x="21" y="6" width="38" height="68" rx="6" stroke="#61e8d4" fill="#0a1929"/>

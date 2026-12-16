@@ -27,6 +27,7 @@ page = page
         .join("\n") + "</head>",
   );
 for (const [id, content] of Object.entries({
+  SHELL: read("shell.css"),
   DATA: JSON.stringify(league),
   ENGINE: read("engine.js"),
   SYNTH: read("music.js"),
@@ -45,6 +46,8 @@ for (const [id, content] of Object.entries({
     "playbook.js",
     "broadcast.js",
     "halftime.js",
+    "title-art.js",
+    "shell.js",
     "display.js",
   ]
     .map(read)
