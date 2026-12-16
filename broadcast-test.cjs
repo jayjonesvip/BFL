@@ -81,6 +81,79 @@ const { chromium } = require("playwright-core"),
     };
     for (const wide of [true, false]) {
       const key = wide ? "W" : "N";
+      const tracking = await p.evaluate((wide) => {
+        wideField = wide;
+        newGame();
+        drive(1, 400);
+        g.calls = [0, 5];
+        lineup();
+        const saved = pointerTriangle,
+          trace = [];
+        let markers = [];
+        pointerTriangle = (x, y, color, up) => {
+          markers.push({ x, y, color, up });
+          saved(x, y, color, up);
+        };
+        function check(expectedX) {
+          markers = [];
+          render();
+          const reds = markers.filter((m) => m.color === ballInk);
+          if (expectedX == null) return reds.length === 0;
+          return (
+            reds.length === 1 &&
+            Math.abs(reds[0].x - (expectedX - fieldCam())) < 0.01
+          );
+        }
+        try {
+          trace.push(check(g.snapX));
+          snap();
+          g.exchange = 0;
+          const runner = g.carrier,
+            d = defenders()[g.chosen];
+          d.x = runner.x;
+          d.y = runner.y;
+          trace.push(check(runner.x));
+          const blueMark = markers.find((m) => m.color === sky),
+            redMark = markers.find((m) => m.color === ballInk);
+          trace.push(Math.abs(blueMark.y - redMark.y) >= 9);
+          g.transfer = { a: runner, b: g.actors[2], n: 1, t: 2 };
+          trace.push(check((runner.x + g.actors[2].x) / 2));
+          g.transfer = null;
+          g.flight = {
+            a: g.actors[3],
+            x: 380,
+            y: 80,
+            z: 15 * 256,
+            toX: 325,
+            toY: 70,
+            tip: true,
+          };
+          trace.push(
+            check(380),
+            markers.some((m) => m.color === ballInk && m.y === 100),
+          );
+          g.flight.y = 1;
+          trace.push(
+            check(380),
+            markers.some((m) => m.color === ballInk && m.up),
+          );
+          interception(d);
+          trace.push(check(null));
+          startTurnoverReturn(defenders()[1], 0, true);
+          trace.push(check(g.carrier.x));
+          startFumble(defenders()[2]);
+          trace.push(check(g.loose.x));
+          dead("END", call);
+          trace.push(check(null));
+          kick(0, "kickoff");
+          launchAt(0.9);
+          trace.push(check(g.kickBall.x));
+        } finally {
+          pointerTriangle = saved;
+        }
+        return trace;
+      }, wide);
+      assert(tracking.every(Boolean), key + JSON.stringify(tracking));
       await photo(
         key + "power",
         "wideField=" + wide + ";newGame();g.meter=.87",

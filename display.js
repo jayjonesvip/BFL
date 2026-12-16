@@ -325,6 +325,8 @@ function onField() {
     d = defenders()[g.chosen],
     c = g.carrier;
   let stance = mode === "ready";
+  const trackBall =
+    BFL_DATA.modern && playing(1 - g.off) && (stance || mode === "live");
   let f = g.flight;
   if (f && f.toY >= 0 && f.toY <= 160) {
     const x = f.toX - cam,
@@ -337,7 +339,9 @@ function onField() {
   drawPlayers(cam, stance);
   if (f) {
     if (BFL_DATA.modern) passTrail(cam);
-    ball(f.x - cam, 47 + f.y, 6 + (f.z >> 8), false, f.pose ?? null);
+    const height = 6 + (f.z >> 8);
+    ball(f.x - cam, 47 + f.y, height, false, f.pose ?? null);
+    if (trackBall) ballPointer(f.x - cam, 47 + f.y - height - 6, cam, true);
   } else if (mode === "dead" && g.passBounce) {
     const frames = g.passBounce,
       n = Math.min(g.age, frames.length - 1);
@@ -378,18 +382,18 @@ function onField() {
     ctx.restore();
   } else if (g.transfer) {
     const { a, b, n, t } = g.transfer,
-      u = n / t;
-    ball(
-      a.x + (b.x - a.x) * u - cam,
-      47 + a.y + (b.y - a.y) * u,
-      5 + 5 * Math.sin(u * Math.PI),
-    );
+      u = n / t,
+      x = a.x + (b.x - a.x) * u - cam,
+      y = 47 + a.y + (b.y - a.y) * u;
+    ball(x, y, 5 + 5 * Math.sin(u * Math.PI));
+    if (trackBall) ballPointer(x, y - 16, cam);
   } else if (g.loose) {
     const b = g.loose;
     ball(b.x - cam, 47 + b.y, b.z, false, b.pose);
+    if (trackBall) ballPointer(b.x - cam, 47 + b.y - b.z - 6, cam, true);
     if (mode === "live") {
       const x = clamp(b.x - cam, 26 - pad, 230 + pad),
-        y = b.y < 44 ? 47 + b.y + 18 : 47 + b.y - 31;
+        y = b.y < 44 ? 47 + b.y + 18 : 47 + b.y - (trackBall ? 40 : 31);
       panel(x - 24, y - 6, 48, 12, 2, black, yellow);
       yardText("FUMBLE!", x, y + 1, 13, yellow, 43);
       lettering(
@@ -421,16 +425,17 @@ function onField() {
       ctx.save();
       ctx.translate(react.x, react.y - react.z);
     }
+    const x = g.snapX + (c.x - g.snapX) * u - cam,
+      y = 47 + g.hash + (c.y - g.hash) * u;
     ball(
-      g.snapX +
-        (c.x + (tossing ? 0 : (cocked ? -5 : 4) * c.f) - g.snapX) * u -
-        cam,
-      47 + g.hash + (c.y - g.hash) * u,
+      x + (tossing ? 0 : (cocked ? -5 : 4) * c.f) * u,
+      y,
       tossing
         ? 5 + 28 * u * (1 - u)
         : (cocked ? 12 : BFL_DATA.modern && c.fall ? 1 : 5) * u,
       !stance && !tossing && u === 1,
     );
+    if (trackBall) ballPointer(x, y - (cocked ? 18 : 16), cam);
     if (react) ctx.restore();
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
@@ -638,7 +643,10 @@ function kickScreen() {
       false,
       BFL_DATA.modern ? kickPose(s) : null,
     );
-    if (coveringKick()) return;
+    if (coveringKick()) {
+      ballPointer(b.x - cam, 47 + (b.y ?? 80) - b.z - 6, cam, true);
+      return;
+    }
     const who =
       rx >= -pad && rx < 256 + pad
         ? "RETURN  " + last(receiver.p)

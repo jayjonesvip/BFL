@@ -58,14 +58,39 @@ function marker(x, y, col) {
   const pad = fieldPad(),
     px = clamp(x, 8 - pad, 248 + pad),
     py = clamp(y, 48, 205);
+  pointerTriangle(px, py - 14, col);
+}
+const ballInk = "#ff4857";
+// Keep the two pointers separate at the tackle and below the scoreboard.
+function ballPointer(x, tip, cam, airborne = false) {
+  const pad = fieldPad(),
+    left = 8 - pad,
+    right = 248 + pad;
+  x = clamp(x, left, right);
+  const up = airborne && tip < 30;
+  tip = up ? Math.max(23, tip + 12) : Math.max(30, tip);
+  const d = defenders()[g.chosen];
+  if (d && playing(d.i)) {
+    const dx = clamp(d.x - cam, left, right),
+      dy = clamp(47 + d.y, 48, 205) - 14;
+    const center = tip + (up ? 4 : -4);
+    if (Math.abs(x - dx) < 14 && Math.abs(center - (dy - 4)) < 9) {
+      if (!up && dy >= 39) tip = dy - 9;
+      else if (up) tip = dy + 2;
+      else x = dx + 14 <= right ? dx + 14 : dx - 14;
+    }
+  }
+  pointerTriangle(x, tip, ballInk, up);
+}
+function pointerTriangle(px, tip, col, up = false) {
   // Grow away from the tip so the pointer stays anchored to the player.
   const pulse = quietMotion.matches
     ? 0
     : (1 - Math.cos((ticks * Math.PI) / 36)) / 2;
   const scale = 1 + 0.15 * pulse;
   ctx.save();
-  ctx.translate(Math.round(px) + 0.5, Math.round(py) - 14);
-  ctx.scale(scale, scale);
+  ctx.translate(Math.round(px) + 0.5, Math.round(tip));
+  ctx.scale(scale, up ? -scale : scale);
   ctx.translate(-0.5, -5);
   for (let k = 0; k < 6; k++) rect(k - 5, k - 1, 11 - 2 * k, 1, black);
   for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, col);
