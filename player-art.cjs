@@ -205,21 +205,33 @@ function leg(x, y, k, l, u, v, far, face = 0) {
     v - 1,
     far
       ? [".kkkk...", "kbadakk.", "kddabbak", ".kakkak."]
-      : [".kkkk...", "kbwackk.", "kddacwwk", ".kWkkWk."],
+      : [".kkkk...", "kbwackk.", "kddabcwk", ".kckkck."],
     flip,
+  );
+}
+function glove(a, b, far) {
+  area = 0;
+  stamp(
+    a - 2, b - 2,
+    far
+      ? [".kkk.", "kcwck", "kbbak", ".kdk.", ".kkk."]
+      : [".kkk.", "kwWWk", "kcwwk", "kdbk.", ".kk.."],
   );
 }
 function arm(x, y, u, v, a, b, far) {
   area = 0;
-  bar(x, y, u, v, 3, "m", far ? "n" : "N", far ? "n" : "N");
-  bar(u, v, a, b, 3, "m", "n", far ? "n" : "N");
-  stamp(
-    a - 2,
-    b - 2,
-    far
-      ? [".kkk.", "kcbak", "kbcdk", ".kak.", "..k.."]
-      : [".kkk.", "kwWWk", "kcbwk", "kawk.", ".kk.."],
-  );
+  // Outline both segments together to avoid a black seam at the elbow.
+  line(x, y, u, v, "k", 5);
+  line(u, v, a, b, "k", 5);
+  line(x, y, u, v, "m", 3);
+  line(u, v, a, b, "m", 3);
+  line(x, y, u, v, "n", 2);
+  line(u, v, a, b, "n", 2);
+  if (!far) {
+    line(x, y - 1, u, v - 1, "N");
+    line(u, v - 1, a, b - 1, "N");
+  }
+  glove(a, b, far);
   area = 3;
   stamp(
     x - 3,
@@ -303,12 +315,12 @@ function pose(r, i) {
     const down = act === "Down",
       yy = down ? 32 : 25;
     leg(17, yy, 12, yy - 2, 7, yy - (down ? 1 : 7), true, -1);
-    arm(26, yy - 3, 33, yy - 2, 42, yy - (down ? 0 : 5), true);
+    arm(26, yy - 3, 32, yy - 2, 38, yy - (down ? 0 : 5), true);
     area = 3;
     bar(17, yy - 1, 25, yy - 1, 7, "t", "v", "x");
     leg(18, yy + 1, 12, yy + 1, 6, yy + (down ? 1 : 3), false, -1);
     helmet(32, yy - (down ? 2 : 5), 0);
-    arm(25, yy, 32, yy + 2, 41, yy + (down ? 2 : 0), false);
+    arm(25, yy, 31, yy + 2, 37, yy + (down ? 2 : 0), false);
     return;
   }
   function limb(far) {
@@ -353,9 +365,10 @@ function pose(r, i) {
       );
     }
   }
+  let frontGlove;
   function arms(far) {
     const s = far ? 1 : -1;
-    let sx = top + s * (dir === 0 ? 6 : 7),
+    const sx = top + s * (straight ? 6 : block || act === "Catch" ? (far ? 5 : 3) : 5),
       sy = cy - 2;
     let elbowX, elbowY, handX, handY;
     if (r === 8) {
@@ -363,62 +376,66 @@ function pose(r, i) {
       const gestures = [
         [
           [33, 20, 34, 17],
-          [13, 20, 19, 16],
+          [15, 21, 20, 18],
         ],
         [
           [33, 20, 34, 17],
-          [11, 15, 19, 10],
+          [14, 15, 19, 10],
         ],
         [
           [33, 21, 34, 18],
-          [12, 13, 20, 9],
+          [14, 13, 19, 9],
         ],
         [
-          [38, 17, 41, 13],
-          [10, 17, 7, 13],
+          [35, 17, 40, 14],
+          [13, 17, 8, 14],
         ],
         [
-          [36, 11, 35, 5],
-          [12, 11, 13, 5],
+          [33, 12, 33, 6],
+          [15, 12, 15, 6],
         ],
         [
           [33, 19, 38, 20],
-          [12, 16, 7, 14],
+          [14, 16, 9, 14],
         ],
       ];
       [elbowX, elbowY, handX, handY] = gestures[i][far ? 0 : 1];
     } else if (block) {
-      // Plant the far glove high and drive the near forearm up from the hip.
-      elbowX = top + (far ? 9 : 2) + Math.round(swing);
-      elbowY = sy + (far ? 3 : 7) - Math.round(swing);
-      handX = top + (far ? 14 : 12) + Math.round(swing);
-      handY = sy + (far ? -4 : 3) + Math.round(lift);
+      const drive = Math.round(swing);
+      elbowX = sx + (far ? 5 : 4) + drive;
+      elbowY = sy + (far ? 3 : 6) - drive;
+      handX = elbowX + (far ? 5 : 6);
+      handY = elbowY - (far ? 4 : 3) + Math.round(lift);
     } else if (act === "Throw") {
-      [elbowX, elbowY, handX, handY] = far ? [30, 17, 35, 13] : [12, 14, 13, 7];
+      [elbowX, elbowY, handX, handY] = far ? [32, 19, 36, 15] : [12, 15, 12, 9];
     } else if (act === "Ready") {
       [elbowX, elbowY, handX, handY] = far
-        ? [32, 21, 34, 18]
-        : [17, 23, 29, 22];
+        ? [34, 21, 32, 17]
+        : [21, 23, 27, 22];
     } else if (act === "Set") {
       [elbowX, elbowY, handX, handY] = far
-        ? [37, 26, 36, 34]
-        : [24, 28, 28, 34];
+        ? [36, 26, 35, 32]
+        : [23, 26, 27, 31];
     } else if (act === "Catch") {
-      [elbowX, elbowY, handX, handY] = far ? [34, 9, 38, 5] : [28, 15, 37, 10];
+      [elbowX, elbowY, handX, handY] = far ? [35, 10, 38, 5] : [28, 15, 34, 11];
     } else if (r === 1 && !far) {
-      [elbowX, elbowY, handX, handY] = [sx, sy + 7, top + 5, sy + 6];
+      [elbowX, elbowY, handX, handY] = [sx + 2, sy + 7, top + 3, sy + 5];
     } else if (straight) {
+      const reach = dir * s * swing;
       elbowX = sx + s * 2;
-      elbowY = sy + 4;
-      handX = sx + s;
-      handY = Math.round(sy + 5 + 5 * dir * s * swing);
+      elbowY = sy + 5;
+      handX = sx - s * Math.round(1 - reach);
+      handY = Math.round(sy + 5 + 4 * reach);
     } else {
-      let h = s * swing;
-      elbowX = Math.round(sx + h * 6 - 2);
-      elbowY = Math.round(sy + 5 - Math.abs(h) * 2);
-      handX = Math.round(elbowX + 4 + h);
-      handY = Math.round(elbowY - 1 - h * 5);
+      // Opposite arm leads the planted foot. Keep the fist clear of the hip.
+      const phase = (i + (far ? 3 : 0)) % 6;
+      elbowX = sx + [-5, -4, 0, 3, 1, -3][phase];
+      elbowY = sy + [2, 4, 6, 5, 6, 5][phase];
+      handX = elbowX + [2, 5, 5, 5, 5, 5][phase];
+      handY = elbowY + [5, 3, -2, -4, -3, 1][phase];
     }
+    if (!far && (act === "Catch" || (r === 8 && (i === 1 || i === 2))))
+      frontGlove = [handX, handY];
     arm(sx, sy, elbowX, elbowY, handX, handY, far);
   }
   limb(true);
@@ -430,14 +447,7 @@ function pose(r, i) {
 
   arms(false);
   helmet(hx, hy + (r === 8 && i === 2 ? 1 : 0), dir);
-  if (r === 8 && (i === 1 || i === 2)) {
-    area = 0;
-    stamp(17, i === 1 ? 8 : 7, [".kkk.", "kwWWk", "kcbwk", "kawk.", ".kk.."]);
-  }
-  if (r === 1) {
-    area = 0;
-    stamp(top + 4, cy + 3, ["..kWwk", "kkcwwk", "..kkk."]);
-  }
+  if (frontGlove) glove(...frontGlove, false);
 }
 for (let r = 0; r < rows.length; r++)
   for (let i = 0; i < cols; i++) {
