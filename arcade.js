@@ -15,25 +15,42 @@ function nextOpponent() {
 }
 function arcadeMenu() {
   previewKits();
-  for (const sim of [false, true]) {
-    const x = sim ? 179 : 12;
-    const hot = hit(x, 199, 161, 27, sim ? findRival : () => newGame());
-    const ink = hot ? white : sim ? sky : yellow;
-    rect(x + 1, 201, 161, 27, sim ? "#146761" : "#9b411d");
-    panel(x, 199, 161, 27, 3, ink, white);
-    panel(x + 7, 205, 25, 15, 2, navy);
-    lettering(sim ? "O" : "ENTER", x + 19.5, 212.5, 5.6, ink, "center", 21);
-    lettering(
-      sim ? "ONLINE SIM" : "VS CPU",
-      x + 94,
-      212.5,
-      10.8,
-      black,
-      "center",
-      105,
-    );
-    arrow(x + 148, 212, 1, black, 5);
-  }
+  if (!onlineSimEnabled) {
+    const hot = hit(12, 199, 328, 27, () => newGame());
+    rect(13, 201, 328, 27, "#9b411d");
+    panel(12, 199, 328, 27, 3, hot ? white : yellow, white);
+    panel(20, 205, 30, 15, 2, navy);
+    lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
+    lettering("KICK OFF", 176, 212.5, 12, black, "center", 108);
+    for (const d of [-1, 1])
+      for (let j = 0; j < 3; j++)
+        arrow(
+          176 + d * (48 + 9 * j),
+          212,
+          d,
+          ["#091d32", "#805f30", "#c68c30"][j],
+          6,
+        );
+  } else
+    for (const sim of [false, true]) {
+      const x = sim ? 179 : 12;
+      const hot = hit(x, 199, 161, 27, sim ? findRival : () => newGame());
+      const ink = hot ? white : sim ? sky : yellow;
+      rect(x + 1, 201, 161, 27, sim ? "#146761" : "#9b411d");
+      panel(x, 199, 161, 27, 3, ink, white);
+      panel(x + 7, 205, 25, 15, 2, navy);
+      lettering(sim ? "O" : "ENTER", x + 19.5, 212.5, 5.6, ink, "center", 21);
+      lettering(
+        sim ? "ONLINE SIM" : "VS CPU",
+        x + 94,
+        212.5,
+        10.8,
+        black,
+        "center",
+        105,
+      );
+      arrow(x + 148, 212, 1, black, 5);
+    }
   button("SHUFFLE", 12, 231, 92, shuffleTeams, navy, sky, 19);
   button("SWAP JERSEYS", 108, 231, 116, swapKits, navy, sky, 19);
   button(quarters + " MIN QTR", 228, 231, 112, changeTime, navy, sky, 19);

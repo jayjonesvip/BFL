@@ -1,4 +1,5 @@
 // Online Sim is local. All profiles, records and signal readings are fictional.
+const onlineSimEnabled = false;
 let search = null;
 const simRecord = [0, 0];
 try {

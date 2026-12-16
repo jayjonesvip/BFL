@@ -29,11 +29,11 @@ const { chromium } = require("playwright-core"),
     };
     await ev("document.fonts.ready");
     await pic("menu");
-    await key("o");
+    await ev("findRival();render()");
     assert.equal(await ev("mode"), "matching");
     await key("Escape");
     assert.equal(await ev("mode"), "menu");
-    await key("o");
+    await ev("findRival();render()");
     assert(await ev("search.found>=180&&search.found<=540"));
     await ev("for(let i=0;i<125;i++)step()");
     await pic("search");

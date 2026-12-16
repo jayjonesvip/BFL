@@ -8,7 +8,7 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
-Pick your home helmet, then choose how to play. **VS CPU** (Enter) starts immediately against the selected visitor. **Online Sim** (O) finds a fictional rival who picks a team. You always control the home team. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+Pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
 ## Overtime and injuries
 
@@ -16,7 +16,9 @@ Pick your home helmet, then choose how to play. **VS CPU** (Enter) starts immedi
 
 Each game has an 8% chance to schedule one injury on an eligible tackle. Only starting quarterbacks, running backs, wide receivers and tight ends can be hurt. If that tackle never happens, everyone stays healthy. Teammates kneel while the player is down, and the injury report shows both jersey numbers. The backup plays the rest of the game, including overtime. A rematch restores both starting teams.
 
-## Online Sim
+## Online Sim (shelved)
+
+The simulator is retained in the source but disabled in the game. The following notes describe its behavior when enabled.
 
 Matchmaking, profiles, connection bars, reactions and play selection are simulated locally. No other person connects. Press Escape or choose Cancel during the 3–9 second search or the team reveal.
 

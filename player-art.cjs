@@ -101,20 +101,50 @@ function bar(x, y, X, Y, sz, base, mid, lit) {
   line(x, y - 1, X, Y - 1, mid, sz - 2);
   line(x - 1, y - 1, X - 1, Y - 1, lit);
 }
+// Side shell, inset ear guard, tinted visor and a two-bar cage.
 const side = [
+  "....kkkkkk.....",
+  "..kkYYyyYWkk...",
+  ".kOYyyYYOWWOk..",
+  ".kOYYOOOOWWOk..",
+  "kYOOOOOOWWOOOk.",
+  "kOOOWWOookkkkkk",
+  "kOoOOWookbXWXXk",
+  "koooWWokkaddkk.",
+  "kroWookckNnnNkk",
+  ".krrokoakccccck",
+  "..krrrkkakmdkck",
+  "...kkkk.kcwwwck",
+  ".........kkkkk.",
+];
+const quarterBack = [
   "...kkkkkk....",
-  "..kOYYyyYWk..",
-  ".kOYyyYOWWOk.",
-  ".kYOOOOWWOOk.",
-  "kOOOOOOOOook.",
-  "kOoWWWookkkkk",
-  "koooWWOkkbXWk",
-  "koOWWookkddkk",
-  "kroookooNnnNk",
-  ".krrkokodkkkk",
-  "..kkkrkmaWkck",
-  ".....kkkdccck",
-  "........kkkk.",
+  "..kOOWWYYkk..",
+  ".kYOOWWOYOk..",
+  ".kOOOWWOOOOk.",
+  "kOOOOWWOOOOOk",
+  "kOoooWWWWook.",
+  "kooooWWwooOk.",
+  "krooooWWoork.",
+  "krooorWWorrk.",
+  ".krrrroorrk..",
+  "..kkkWWWkk...",
+  "....kkkkk....",
+];
+const quarterFront = [
+  "...kkkkkk....",
+  "..kOYYYWYkk..",
+  ".kYOOWWOYOk..",
+  ".kOOOWWOOOOk.",
+  "kOOOOWWOOOOOk",
+  "kOoookkkkkkkk",
+  "kooOkbXWkkXWk",
+  "kroOkdddkddkk",
+  "krrkkNnnkNnNk",
+  ".krkbccccccck",
+  "..kkakakkkck.",
+  "....kccccck..",
+  ".....kkkkk...",
 ];
 const ahead = [
   "....kkkkk....",
@@ -147,36 +177,17 @@ const back = [
 ];
 function helmet(x, y, dir) {
   area = 1;
-  stamp(x - 6, y - 6, dir === 1 ? ahead : dir === -1 ? back : side);
-  if (dir === 2 || dir === -2) {
-    // oblique shell and face mask
-    if (dir === -2) {
-      stamp(x - 6, y - 5, [
-        "..OOWWYY",
-        "..YOOWWO",
-        ".YOOOWWO",
-        ".OOOOWWO",
-        ".oooooWWWWook",
-        ".ooooooWWook",
-        ".rooooWWorok",
-        "..rrroorrkk.",
-        "...kWWWkk...",
-      ]);
-    } else
-      stamp(x - 6, y - 5, [
-        "..OYYYWY",
-        "..YOOWWO",
-        ".YOOOWWO",
-        ".OOOOWWO",
-        "..ooookkkkkk",
-        "..oookbXWkXWk",
-        "..rookdddkddk",
-        "...rokNnnkNnk",
-        "....kbcccccck",
-        ".....kacakkck",
-        "......kcccck.",
-      ]);
-  }
+  const shell =
+    dir === -2
+      ? quarterBack
+      : dir === 2
+        ? quarterFront
+        : dir === 1
+          ? ahead
+          : dir === -1
+            ? back
+            : side;
+  stamp(x - 6, y - 6, shell);
 }
 function leg(x, y, k, l, u, v, far, face = 0) {
   area = 7;
@@ -192,18 +203,22 @@ function leg(x, y, k, l, u, v, far, face = 0) {
     u - (flip ? 4 : 2),
     v - 1,
     far
-      ? [".kkk...", "kbadkk.", "kdddaak", ".kakkak"]
-      : [".kkk...", "kbcakk.", "kdawwwk", ".kWkkWk"],
+      ? [".kkkk...", "kbadakk.", "kddabbak", ".kakkak."]
+      : [".kkkk...", "kbwackk.", "kddacwwk", ".kWkkWk."],
     flip,
   );
 }
 function arm(x, y, u, v, a, b, far) {
   area = 0;
-  bar(x, y, u, v, 3, far ? "m" : "m", far ? "n" : "N", far ? "n" : "N");
-  bar(u, v, a, b, 3, "m", far ? "n" : "n", far ? "n" : "N");
-  line(a, b, a, b, "k", 5);
-  line(a, b, a, b, far ? "b" : "w", 3);
-  box(a - 1, b - 1, 2, 1, far ? "c" : "W");
+  bar(x, y, u, v, 3, "m", far ? "n" : "N", far ? "n" : "N");
+  bar(u, v, a, b, 3, "m", "n", far ? "n" : "N");
+  stamp(
+    a - 2,
+    b - 2,
+    far
+      ? [".kkk.", "kcbak", "kbcdk", ".kak.", "..k.."]
+      : [".kkk.", "kwWWk", "kcbwk", "kawk.", ".kk.."],
+  );
   area = 3;
   stamp(
     x - 3,
@@ -220,12 +235,12 @@ function arm(x, y, u, v, a, b, far) {
         ]
       : [
           "..kkk..",
-          ".kXxxk.",
+          ".kXXxk.",
           "kxxvvvk",
           "kvvvvuk",
           "kuuuutk",
-          ".kYYYk.",
-          "..kook..",
+          "kYYYYYk",
+          ".kkkkk.",
         ],
   );
 }
@@ -246,7 +261,7 @@ function chest(x, y, dir) {
     "..kcwwwwwck..",
     "...kbbccbk...",
   ]);
-  numberPos = [x - 3 + (dir === 0 ? 1 : 0), y - 2];
+  numberPos = [x - 3 + (dir === 0 ? 1 : 0), y - 3];
 }
 
 function pose(r, i) {
@@ -258,7 +273,7 @@ function pose(r, i) {
   const t = (i * Math.PI) / 3,
     swing = Math.cos(t),
     lift = Math.sin(t);
-  const bob = [-1, 0, 1, -1, 0, 1][i];
+  const bob = [-1, 1, 0, -1, 1, 0][i];
   let x = 23,
     y = run
       ? 23 + bob
@@ -298,21 +313,20 @@ function pose(r, i) {
   function limb(far) {
     let s = far ? -1 : 1,
       h = swing * s,
-      q = lift * s,
       offset = straight ? s * 3 : r === 2 || r === 3 ? s * 2 : 0;
     if (run) {
       const sx = straight ? 0 : r >= 2 ? 0.72 : 1;
       const dep = straight ? dir : 0;
-      const fy = Math.round(
-        34 - 6 * Math.max(0, -q) - Math.max(0, Math.abs(h) * 2) + dep * h * 2,
-      );
-      const ankle = Math.round(x + offset + sx * (9 * h - 3 * Math.max(0, -q)));
-      const knee = Math.round(x + offset + sx * (5 * h + 2));
+      // Contact, weight transfer, push-off, extension, heel lift, knee drive.
+      const phase = (i + (far ? 3 : 0)) % 6;
+      const fy = [32, 35, 34, 31, 25, 28][phase] + Math.round(dep * h * 2);
+      const ankle = Math.round(x + offset + sx * [9, 3, -5, -11, -9, 2][phase]);
+      const knee = Math.round(x + offset + sx * [7, 5, 1, -4, -1, 6][phase]);
       leg(
         x + offset,
         y,
         knee,
-        Math.round(y + 5 - Math.max(0, h) * 2 + dep * h),
+        Math.round(y + [3, 4, 5, 5, 4, 2][phase] + dep * h),
         ankle,
         fy,
         far,
@@ -337,20 +351,21 @@ function pose(r, i) {
   }
   function arms(far) {
     const s = far ? 1 : -1;
-    let sx = top + s * (straight ? 5 : dir === 0 ? 3 : 4),
+    let sx = top + s * (dir === 0 ? 6 : 7),
       sy = cy - 2;
     let elbowX, elbowY, handX, handY;
     if (block) {
-      elbowX = sx + 5;
-      elbowY = sy + 3;
-      handX = top + 14 + (far ? 0 : 1) + Math.round(swing);
-      handY = sy + (far ? -2 : 3) + Math.round(lift);
+      // Plant the far glove high and drive the near forearm up from the hip.
+      elbowX = top + (far ? 9 : 2) + Math.round(swing);
+      elbowY = sy + (far ? 3 : 7) - Math.round(swing);
+      handX = top + (far ? 14 : 12) + Math.round(swing);
+      handY = sy + (far ? -4 : 3) + Math.round(lift);
     } else if (act === "Throw") {
       [elbowX, elbowY, handX, handY] = far ? [30, 17, 35, 13] : [12, 14, 13, 7];
     } else if (act === "Ready") {
       [elbowX, elbowY, handX, handY] = far
         ? [32, 21, 34, 18]
-        : [20, 23, 30, 20];
+        : [17, 23, 29, 22];
     } else if (act === "Set") {
       [elbowX, elbowY, handX, handY] = far
         ? [37, 26, 36, 34]
@@ -358,7 +373,7 @@ function pose(r, i) {
     } else if (act === "Catch") {
       [elbowX, elbowY, handX, handY] = far ? [34, 9, 38, 5] : [28, 15, 37, 10];
     } else if (r === 1 && !far) {
-      [elbowX, elbowY, handX, handY] = [sx - 2, sy + 6, top + 5, sy + 5];
+      [elbowX, elbowY, handX, handY] = [sx, sy + 7, top + 5, sy + 6];
     } else if (straight) {
       elbowX = sx + s * 2;
       elbowY = sy + 4;
@@ -378,13 +393,13 @@ function pose(r, i) {
   limb(false);
   chest(top, cy, dir);
   const hx = top + (straight ? 0 : act === "Set" ? 6 : block ? 4 : 2),
-    hy = cy - (act === "Set" ? 3 : block ? 6 : 7);
+    hy = cy - (act === "Set" ? 4 : block ? 7 : act === "Catch" ? 7 : 9);
 
   arms(false);
   helmet(hx, hy, dir);
   if (r === 1) {
     area = 0;
-    stamp(top + 4, cy + 2, ["..kWwk", "kkcwwk", "..kkk."]);
+    stamp(top + 4, cy + 3, ["..kWwk", "kkcwwk", "..kkk."]);
   }
 }
 for (let r = 0; r < rows.length; r++)

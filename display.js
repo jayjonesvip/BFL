@@ -739,7 +739,9 @@ function render() {
   let hint =
     {
       menu: BFL_DATA.modern
-        ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
+        ? onlineSimEnabled
+          ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
+          : "Enter Kick Off  ·  S Shuffle  ·  T Quarter length"
         : "Click a helmet to pick a team  ·  Enter to kick off",
       matching: "Local simulation  ·  Esc to cancel",
       list: "Arrow keys to browse  ·  Enter to select",
@@ -1071,7 +1073,7 @@ function press(code) {
   }
   if (mode === "menu") {
     if (start) newGame();
-    else if (code === "KeyO") findRival();
+    else if (onlineSimEnabled && code === "KeyO") findRival();
     else if (BFL_DATA.modern && code === "KeyS") shuffleTeams();
     else if (a || code === "Space") listOpen(side);
     else if (dirkey === 0 || dirkey === 3 || b) {
@@ -1239,7 +1241,7 @@ window.addEventListener("keydown", (e) => {
       "KeyH",
       "KeyT",
       "KeyU",
-      "KeyO",
+      ...(onlineSimEnabled ? ["KeyO"] : []),
       "KeyN",
     ].includes(e.code) ||
     e.code.startsWith("Digit")
@@ -1329,7 +1331,7 @@ observePlay = (first) => {
 if (BFL_DATA.modern) {
   canvas.setAttribute(
     "aria-label",
-    "BFL Browser Football League. Enter starts VS CPU. O starts Online Sim against a simulated opponent. S shuffles teams. H opens controls.",
+    "BFL Browser Football League. Enter starts a game against the CPU. S shuffles teams. H opens controls.",
   );
 }
 let previous = 0,
