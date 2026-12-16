@@ -1258,6 +1258,133 @@ function routeGoal(side, x, y, u, v, ref) {
     clamp((relative ? y : ref === "middle" ? 80 : g.hash) + v, 4, 156),
   ];
 }
+// A rollout bends the last leg of a fly without shortening the original route.
+function rollout() {
+  if (!g.open || g.carrier !== g.qb) return 0;
+  const dy = g.qb.y - g.hash;
+  return Math.sign(dy) * clamp(Math.abs(dy) - 12, 0, 44);
+}
+
+function adjustFly(a) {
+  const s = dir(a.i);
+  if ((a.goal[0] - a.x) * s < 1.6) {
+    // Repeated fly segments terminate at the back of the end zone.
+    return a.goal[0] === 870 || a.goal[0] === -70 ? "settle" : null;
+  }
+  const roll = rollout();
+  if (!roll || g.flight || g.release) return null;
+  a.flyLane ??= a.y;
+  const shift = clamp(a.flyLane + roll, 5, 155) - a.y;
+  if (Math.sign(roll) * shift <= 1) return null;
+  moveAngle(a, heading(s * 48, clamp(shift, -17, 17)));
+  a.goal[1] = a.y;
+  return "move";
+}
+
+// Look for a throwing window, keeping the receiver within six yards of the
+// original break. Reserve teammates' destinations as well as their positions.
+function findWindow(a, drill) {
+  const s = dir(a.i),
+    roll = rollout();
+  const opponents = defenders().filter((d) => !d.lock && !d.fall);
+  const covered = opponents.some((d) => dist(a, d) < 18);
+  const side = Math.sign(roll);
+  const reach = Math.sqrt(Math.max(0, 48 ** 2 - (a.x - drill.x) ** 2));
+  const shift = clamp(drill.y + clamp(roll, -reach, reach), 7, 153) - a.y;
+  if (!covered && (!side || shift * side < 5)) return null;
+  let best = null,
+    high = -Infinity;
+  const q = g.qb;
+  function consider(dx, dy) {
+    const x = a.x + dx,
+      y = a.y + dy;
+    if (
+      x < -70 ||
+      x > 870 ||
+      y < 5 ||
+      y > 155 ||
+      Math.hypot(x - drill.x, y - drill.y) > 48.01
+    )
+      return;
+    // Stay across the line after a downfield break, and in the end zone
+    // after a scoring route. A screen can still work upfield.
+    if (s * (drill.x - g.snapX) >= 0 && s * (x - g.snapX) < 0) return;
+    if (yard(drill.x, a.i) >= 100 && yard(x, a.i) < 100) return;
+    if (side && shift * side > 5 && dy * side < -0.01) return;
+    const tx = x - q.x,
+      ty = y - q.y;
+    const length = Math.max(1, Math.hypot(tx, ty));
+    let room = 34,
+      lane = 14;
+    for (const d of opponents) {
+      room = Math.min(room, Math.hypot(x - d.x, y - d.y));
+      // Avoid breaking directly through a defender to get to open grass.
+      if (Math.hypot(a.x + dx * 0.5 - d.x, a.y + dy * 0.5 - d.y) < 7) return;
+      // A defender between the QB and the catch point can undercut a pass.
+      const u = d.x - q.x,
+        v = d.y - q.y;
+      const along = (u * tx + v * ty) / length;
+      if (along > 10 && along < length)
+        lane = Math.min(lane, Math.abs(u * ty - v * tx) / length);
+    }
+    if (room < (covered ? 10 : 18)) return;
+    for (const mate of g.targets) {
+      if (mate === a) continue;
+      const goal = mate.drill?.goal || mate;
+      if (
+        Math.hypot(x - mate.x, y - mate.y) < 18 ||
+        Math.hypot(x - goal.x, y - goal.y) < 22
+      )
+        return;
+    }
+    const score =
+      room +
+      lane * 0.85 +
+      s * dx * 0.12 -
+      Math.hypot(dx, dy) * 0.18 -
+      (side ? Math.abs(shift - dy) * 0.7 : 0);
+    if (score > high) {
+      high = score;
+      best = { x, y, speed: a.max * (covered ? 0.84 : 0.6) };
+    }
+  }
+  if (covered) {
+    // Eight field pixels per yard. Leave room for the arrival tolerance.
+    for (const radius of [26, 36, 48])
+      for (let j = 0; j < 12; j++) {
+        const angle = (j * Math.PI) / 6;
+        consider(s * radius * Math.cos(angle), radius * Math.sin(angle));
+      }
+  } else {
+    // Slide with the pocket, preserving the depth of an already open route.
+    consider(0, shift);
+  }
+  return best;
+}
+function scrambleDrill(a) {
+  const drill = a.drill;
+  if (g.flight) return;
+  // Don't start another cut once the QB starts his throwing motion.
+  if (
+    !drill.goal &&
+    !g.release &&
+    !g.pending &&
+    !g.grab &&
+    g.open &&
+    g.carrier === g.qb &&
+    g.live >= drill.read
+  ) {
+    drill.goal = findWindow(a, drill);
+    drill.read = g.live + 12 + stagger(a);
+  }
+  const goal = drill.goal;
+  if (goal && !toward(a, goal.x, goal.y, goal.speed)) return;
+  if (goal) {
+    drill.goal = null;
+    drill.read = g.live + 26 + stagger(a);
+  }
+  a.f = Math.sign(g.qb.x - a.x) || -dir(a.i);
+}
 // Resolve one assigned movement at a time. Relative breaks are measured
 // from where the player reached the previous mark, including fast cuts.
 function progress(a) {
@@ -1272,6 +1399,10 @@ function progress(a) {
       case "pull": {
         if (!a.goal) a.goal = routeGoal(a.i, a.x, a.y, u, v, ref);
         if (cmd === "pull" && findBlock(a, 20)) return "protect";
+        if (g.pass && a.order != null && a.route[a.step + 1]?.[0] === "repeat") {
+          const action = adjustFly(a);
+          if (action) return action;
+        }
         if (!toward(a, ...a.goal)) {
           if (cmd === "drop") a.f = dir(a.i);
           return cmd;
@@ -1282,6 +1413,9 @@ function progress(a) {
         if (a === g.snapTo && g.live < g.snapReady) return "snap";
         break;
       case "wait":
+        // Earlier waits are part of the pattern, including delayed screens.
+        if (g.pass && a.order != null && a.step === a.route.length - 1)
+          return "settle";
         if (a.timer == null)
           a.timer = u + (v ? randomRoll() % Math.max(1, v - u) : 0);
         if (--a.timer >= 0) return "wait";
@@ -1792,6 +1926,7 @@ function screenScramble(off, def, first) {
       if (a === q) continue;
       a.focus = a.assignment = null;
       a.task = "screen";
+      a.drill = null;
       a.cut = false;
       a.mask = a.seek = 0xffe0;
       if (!a.lock) a.passSet = 0;
@@ -1879,9 +2014,11 @@ function offense(a) {
   }
   if (g.flight?.tip && a.k >= 1 && a.k <= 5) return pursueTip(a);
   if (a === g.carrier && g.grab) return;
-  if (g.flight && a === g.flight.a && a.airRead) {
-    trackPass(a);
-    return;
+  if (g.flight && a === g.flight.a) {
+    if (a.airRead) return trackPass(a);
+    // A receiver improvising a route commits to the pass at release.
+    if (a.drill || a.flyLane != null)
+      return toward(a, g.flight.toX, g.flight.toY);
   }
   if (a === g.qb && (g.release || g.flight)) {
     if (a.arm) a.arm--;
@@ -1899,8 +2036,12 @@ function offense(a) {
   }
   if (a === g.runPlan?.lead) return;
   if (BFL_DATA.modern && g.pass && a.k >= 6) return;
-  let task = progress(a);
+  const task = a.drill ? "settle" : progress(a);
   a.task = task;
+  if (task === "settle") {
+    a.drill ??= { x: a.x, y: a.y, read: g.live + 5 + stagger(a) };
+    return scrambleDrill(a);
+  }
   if (!a.def && a === g.carrier && !g.transfer) {
     if (!g.open && g.live > 370 && a === g.runner) g.open = true;
     if (g.open && playing(a.i)) {
@@ -2634,10 +2775,18 @@ function aimPass() {
   const vx = wrong ? Math.trunc((ux * v) / 256) : Math.round(a.dx * 256);
   const vy = wrong ? Math.trunc((uy * v) / 256) : Math.round(a.dy * 256);
   let x = Math.floor(a.x) + Math.trunc((lead * vx) / 256);
+  let y = Math.floor(a.y) + Math.floor((lead * vy) / 256);
+  // Lead a drifting target only as far as the chosen window. Inaccurate
+  // throws still use the QB's normal over/underthrow and miss calculations.
+  const goal = a.drill?.goal;
+  if (goal && !off) {
+    if ((x - goal.x) * vx > 0) x = Math.floor(goal.x);
+    if ((y - goal.y) * vy > 0) y = Math.floor(goal.y);
+  }
   if (x >= 872) x = 872 + pick(16);
   if (x <= -72) x = -72 - pick(16);
   aim.x = x;
-  aim.y = clamp(Math.floor(a.y) + Math.floor((lead * vy) / 256), -47, 208);
+  aim.y = clamp(y, -47, 208);
 }
 function releasePass() {
   const a = g.send,

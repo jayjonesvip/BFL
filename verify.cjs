@@ -10,6 +10,7 @@ for (const name of [
   "fourth-test",
   "coverage-test",
   "separation-test",
+  "drill-test",
   "first-down-test",
   "turnover-test",
   "broadcast-test",

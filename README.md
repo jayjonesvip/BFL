@@ -32,6 +32,12 @@ Progress and trophies are local to this browser and site. The offline copy and G
 
 In Exhibition, pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
+## Scramble drill
+
+If your first read is covered, stay behind the line and give the play time to develop. Open receivers settle at the end of their routes. Covered receivers look for a gap 3–6 yards away. Roll toward a sideline and receivers work toward that side, with deep routes continuing downfield.
+
+Use **Z** to change targets and **X** to throw. The QB leads a drifting receiver toward the opening. Once the ball leaves his hand, the target tracks the pass. Cross the line of scrimmage with the ball and your receivers switch to blocking.
+
 ## Overtime and injuries
 
 **No ties.** If regulation ends level, you receive the overtime kickoff. There is no clock. The first touchdown, field goal or safety wins immediately, with no extra point.
