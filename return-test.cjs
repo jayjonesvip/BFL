@@ -18,6 +18,48 @@ eval(
     ")()",
 );
 function test() {
+  // Change only top speed in a single lane, holding kick, team and timing fixed.
+  for (const kind of ["kickoff", "punt"])
+    for (const side of [0, 1]) {
+      const player = person(side, 19),
+        original = player.ms;
+      function sample(ms) {
+        player.ms = ms;
+        newGame();
+        kick(side, kind);
+        launchAt(0.66);
+        const d = defenders()[2],
+          start = d.x,
+          frames = g.kickBall.frames;
+        while (g.age < Math.floor(frames * 0.65)) step();
+        const mid = (d.x - start) * dir(side),
+          stride = d.anim;
+        while (mode === "airKick") step();
+        return {
+          mid,
+          stride,
+          end: (d.x - start) * dir(side),
+          land: g.land,
+          frames,
+        };
+      }
+      const slow = sample(3),
+        fast = sample(9);
+      player.ms = original;
+      assert.equal(fast.frames, slow.frames);
+      assert.equal(fast.land, slow.land);
+      assert(
+        fast.mid > slow.mid &&
+          fast.stride > slow.stride &&
+          fast.end > slow.end + 8,
+      );
+      console.log(
+        kind,
+        side,
+        "coverage yards at catch, MS 3/9",
+        [slow.end, fast.end].map((x) => (x / 8).toFixed(1)),
+      );
+    }
   function start(n, kind = "kickoff") {
     let seed = n * 400313 + 119;
     Math.random = () =>

@@ -149,7 +149,12 @@ const url = require("url").pathToFileURL(
         );
         await key(a);
         const chosen = () => ev("g.chosen");
-        assert.equal(await chosen(), 6);
+        assert.equal(
+          await chosen(),
+          await ev(
+            "defenders().sort((a,b)=>Math.hypot(a.hx-g.land,a.hy-80)-Math.hypot(b.hx-g.land,b.hy-80))[0].k",
+          ),
+        );
         const seen = new Set([await chosen()]);
         for (let i = 0; i < 10; i++) {
           await key(a);
@@ -165,17 +170,23 @@ const url = require("url").pathToFileURL(
         await ev("while(mode==='airKick')step();render()");
         assert.deepEqual(await ev("[mode,g.chosen]"), ["live", 3]);
         await key(a);
-        assert.equal(await chosen(), 6);
+        const closest = await chosen();
+        assert.equal(
+          closest,
+          await ev(
+            "defenders().filter(d=>d.k!==3).sort((a,b)=>dist(a,g.carrier)-dist(b,g.carrier))[0].k",
+          ),
+        );
         await snap(kind + "return" + side);
-        const y = await ev("defenders()[6].y");
+        const y = await ev("defenders()[g.chosen].y");
         await down("ArrowUp");
         await tick(3);
         await up("ArrowUp");
-        assert.ok((await ev("defenders()[6].y")) < y);
+        assert.ok((await ev("defenders()[g.chosen].y")) < y);
         await key(b);
-        assert.ok(await ev("defenders()[6].wind"));
+        assert.ok(await ev("defenders()[g.chosen].wind"));
         await key(a);
-        assert.notEqual(await chosen(), 6);
+        assert.notEqual(await chosen(), closest);
         await ev(
           "(()=>{const d=defenders()[g.chosen];d.lock=4;d.partner=g.actors[1];d.taps=0})()",
         );

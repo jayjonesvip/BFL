@@ -346,12 +346,8 @@ function prepareReturn(style) {
   for (let n = 0; n < 11; n++)
     add(
       k,
-      !kickoff && n === 5 ? 29 : 17 + n,
-      clamp(
-        g.land + s * scale * (155 + (n % 3) * 23 + (n === 5 ? 90 : 0)),
-        5,
-        795,
-      ),
+      n === 5 ? (kickoff ? 28 : 29) : 17 + n,
+      clamp(g.land + s * scale * (n === 5 ? 255 : 180), 5, 795),
       10 + 14 * n,
       j,
     );
@@ -363,6 +359,14 @@ function prepareReturn(style) {
     } else {
       a.startX = a.hx - s * (a.k ? 30 + (a.k % 3) * 7 : 14);
       a.startY = a.hy;
+    }
+    // A common lane depth sets the unit's pace. Individual ratings determine
+    // how much ground each player actually covers before the catch.
+    if (a.def && style !== "ONSIDE") {
+      const advance = (a.startX - a.hx) * s;
+      const cushion = (a.startX - g.land) * s - 117 * scale;
+      const travel = Math.max(0, Math.min(advance * a.stride, cushion));
+      a.hx = a.startX - s * travel;
     }
     a.x = a.startX;
     a.y = a.startY;
@@ -455,7 +459,7 @@ function advanceOnside(b, t) {
     const manual = vx || vy;
     const dx = manual ? vx : b.x - a.x + (t < 1 ? a.readX : 0),
       dy = manual ? vy : b.y - a.y + (t < 1 ? a.readY : 0);
-    const speed = 1.24 + 0.048 * a.p.rs;
+    const speed = (1.24 + 0.048 * a.p.rs) * (1 + (a.stride - 1) * 0.5);
     const scale =
       !manual && g.age < a.reaction
         ? 0
@@ -464,7 +468,7 @@ function advanceOnside(b, t) {
     a.dy = dy * scale;
     a.x = clamp(a.x + a.dx, 0, 800);
     a.y = clamp(a.y + a.dy, 4, 156);
-    if (a.dx || a.dy) a.anim++;
+    if (a.dx || a.dy) a.anim += a.stride;
     const distance = dist(a, b);
     if (eligible && distance < nearest) {
       winner = a;
@@ -498,17 +502,21 @@ function snapPunt(b) {
     const distance = punter
       ? 14 * step
       : wide
-        ? (a.def ? 1.35 : 1.05) * g.age
+        ? (a.def ? 1.35 : 1.05) * g.age * a.stride
         : a.stance === 3
           ? (a.def ? -3 : -9) * Math.min(1, g.age / 14)
           : 0;
     const x = a.startX + s * distance;
     a.dx = x - a.x;
     a.x = x;
-    if (a.dx) a.anim++;
+    if (a.dx) a.anim += a.stride;
     // The outside return players turn to run with the gunners on release.
     if (wide && !a.def) a.f = s;
-    if (g.age === puntContact) a.startX = x;
+    if (g.age === puntContact) {
+      a.startX = x;
+      // On very short punts, a gunner can already be past his projected lane.
+      if (a.def && (a.hx - x) * s < 0) a.hx = x;
+    }
   }
   if (g.age === 22) tone("catch");
   if (g.age === puntContact) tone("kick");
@@ -536,14 +544,21 @@ function advanceKick() {
     (edge < ramp ? (edge * edge) / (2 * ramp) : edge - ramp / 2) / (1 - ramp);
   g.cam = b.fromCam + (b.toCam - b.fromCam) * (t < 0.5 ? pan : 1 - pan);
   for (const a of g.actors) {
-    const u = a === receiver ? clamp((t - 0.56) / 0.37, 0, 1) : t;
+    // The returner must settle under the kick. Blockers run to their
+    // lanes at their own pace and may still be getting set at the catch.
+    const u =
+      a === receiver
+        ? clamp(((t - 0.56) * a.stride) / 0.34, 0, 1)
+        : a.def
+          ? t
+          : Math.min(1, t * a.stride);
     const x = a.startX + (a.hx - a.startX) * u,
       y = a.startY + (a.hy - a.startY) * u;
     a.dx = x - a.x;
     a.dy = y - a.y;
     // Run toward the catch point. The returner stays square to the punt.
     if (delay && !a.def && a !== receiver && a.dx) a.f = Math.sign(a.dx);
-    if (Math.abs(a.dx) + Math.abs(a.dy) > 0.01) a.anim++;
+    if (Math.abs(a.dx) + Math.abs(a.dy) > 0.01) a.anim += a.stride;
     a.x = x;
     a.y = y;
   }
@@ -706,8 +721,7 @@ function unit(angle) {
       return [x, y];
   }
 }
-// Spread normal sprint caps around the middle rating. Scripted route
-// speeds, acceleration, contact and dive speeds retain their own timing.
+// Sprint caps include a small spread around the middle rating.
 function sprintCap(p, def) {
   const base = (def ? ft.defMax : ft.offMax)[p.ms];
   const spread =
@@ -717,6 +731,7 @@ function sprintCap(p, def) {
 function add(i, r, x, y, offenseSide = g.off) {
   const p = person(i, r),
     def = i !== offenseSide;
+  const max = sprintCap(p, def);
   const a = {
     i,
     r,
@@ -732,7 +747,16 @@ function add(i, r, x, y, offenseSide = g.off) {
     dy: 0,
     v: ft.initial[p.rs],
     start: p.rs,
-    max: sprintCap(p, def),
+    max,
+    // Normalize the different offense/defense speed tables for scripted runs.
+    stride: clamp(
+      1 +
+        0.021 * (max - (def ? 44 : 27)) +
+        0.016 * (p.rs - 5) +
+        0.005 * (p.rp - (def ? 7 : 10)),
+      0.8,
+      1.2,
+    ),
     hp: ft.hit[p.hp],
     rp: p.rp,
     fall: 0,
@@ -775,7 +799,7 @@ function moveAngle(a, angle, speed) {
   a.dy = Math.trunc((vy * v) / 256) / 256;
   a.x += a.dx;
   a.y += a.dy;
-  a.anim++;
+  a.anim += a.stride;
   if (Math.abs(a.dx) > 0.045) a.f = Math.sign(a.dx);
   if (a !== g.carrier) {
     a.y = clamp(a.y, 2, 158);
@@ -1226,12 +1250,10 @@ function progress(a) {
       case "mirror":
         break;
       case "start":
-        a.start = clamp(u, 0, 15);
+        a.start = clamp(u + a.p.rs - 5, 0, 15);
         break;
       case "top":
-        a.max = u
-          ? (a.def ? ft.defMax : ft.offMax)[clamp(u, 0, 15)]
-          : sprintCap(a.p, a.def);
+        a.max = u ? sprintCap(a.p, a.def) + u - 5 : sprintCap(a.p, a.def);
         break;
       case "startPlus":
         a.start = clamp(a.start + u, 0, 15);

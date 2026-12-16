@@ -268,7 +268,8 @@ function fieldEffects(first) {
       const primary =
         (a === g.carrier && !g.flight) ||
         (a.def && playing(a.i) && a.k === g.chosen);
-      if ((a.anim + a.k * 3) % (primary ? 7 : 24) !== 0) continue;
+      // Fractional strides can cross a footfall without landing exactly on it.
+      if ((a.anim + a.k * 3) % (primary ? 7 : 24) >= a.stride) continue;
       const speed = Math.hypot(a.dx, a.dy);
       list.push({
         t: ticks,
