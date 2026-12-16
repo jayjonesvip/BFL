@@ -669,8 +669,12 @@ function kickScreen() {
   center(
     playing(i)
       ? g.kind === "kickoff"
-        ? "X / CLICK   ONSIDE · SQUIB · DEEP"
-        : "X OR CLICK WHEN THE METER IS FULL"
+        ? touchLayout.matches
+          ? "TAP X   ONSIDE · SQUIB · DEEP"
+          : "X / CLICK   ONSIDE · SQUIB · DEEP"
+        : touchLayout.matches
+          ? "TAP X WHEN THE METER IS FULL"
+          : "X OR CLICK WHEN THE METER IS FULL"
       : "GET READY TO RETURN",
     128,
     214,
@@ -681,30 +685,8 @@ const portraitPad = matchMedia(
   "(orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:720px)",
 );
 let wideField = true;
-let mouseOnly = false;
-const playInput = $("#play-input");
+const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
 if (BFL_DATA.modern) {
-  const pref = "bfl.mouseOnly";
-  try {
-    mouseOnly = localStorage.getItem(pref) === "true";
-  } catch {}
-  function showPlayInput() {
-    playInput.setAttribute("aria-pressed", String(mouseOnly));
-    playInput.textContent = mouseOnly ? "Mouse only ✓" : "Mouse only";
-    playInput.title = mouseOnly
-      ? "Enable keyboard play selection"
-      : "Choose plays only by clicking or tapping a diagram";
-  }
-  showPlayInput();
-  playInput.onclick = () => {
-    mouseOnly = !mouseOnly;
-    g.hover = -1;
-    held.clear();
-    showPlayInput();
-    try {
-      localStorage.setItem(pref, String(mouseOnly));
-    } catch {}
-  };
   const toggle = $("#aspect"),
     key = "bfl.field";
   let preferredWide = true;
@@ -736,15 +718,17 @@ if (BFL_DATA.modern) {
 function render() {
   soundtrack.sync();
   if (g && portraitPad.matches) showActions();
-  playInput.hidden = !BFL_DATA.modern || mode !== "call" || !!overlay;
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
   main.classList.toggle("live", game);
+  main.classList.toggle("options", overlay === "pause" && !touchLayout.matches);
   main.classList.toggle("wide", wideField);
   main.classList.toggle("classic", !wideField);
   fitDisplay(w, game ? 224 : 256);
   $("#pause").hidden = !game || mode === "final";
-  $("#pause").textContent = overlay ? "Resume" : "Pause";
+  const expanded = String(!!overlay && overlay !== "replay");
+  if ($("#pause").getAttribute("aria-expanded") !== expanded)
+    $("#pause").setAttribute("aria-expanded", expanded);
   hits = [];
   replay.update();
   if (overlay === "replay") {
@@ -769,12 +753,9 @@ function render() {
       list: "Arrow keys to browse  ·  Enter to select",
       call: g?.waiting
         ? "Waiting for play selection"
-        : mouseOnly
-          ? "Click or tap a play"
-          : mode === "call" &&
-              g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
-            ? "Release the controls or click a play"
-            : "Click a play or press 1–8",
+        : mode === "call" && g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
+          ? "Release the controls or click a play"
+          : "Click a play or press 1–8",
       ready:
         game && playing(g.off)
           ? g.pass
@@ -1071,6 +1052,7 @@ function help() {
 }
 function pause() {
   overlay = overlay ? "" : g ? "pause" : "";
+  clearTouchPad();
   held.clear();
 }
 function press(code) {
@@ -1148,7 +1130,7 @@ function press(code) {
     return;
   }
   if (mode === "call") {
-    if (mouseOnly || g.waiting) return;
+    if (g.waiting) return;
     if (
       playing(g.off) &&
       g.calls[g.off] < 0 &&
@@ -1309,7 +1291,7 @@ function showActions() {
   let x = "",
     z = "";
   if (overlay) x = "CLOSE";
-  else if (mode === "call" && !mouseOnly) {
+  else if (mode === "call") {
     x = "TOP";
     z = "BOTTOM";
   } else if (mode === "ready") {
@@ -1412,7 +1394,7 @@ for (let b of document.querySelectorAll("#pad button")) {
 }
 $("#help").onclick = help;
 $("#pause").onclick = pause;
-$("#audio").onclick = () => {
+function toggleSound() {
   sound = !sound;
   unlock();
   $("#audio span").textContent = sound ? "Sound on" : "Sound off";
@@ -1421,7 +1403,8 @@ $("#audio").onclick = () => {
     sound ? "M16 8q4 4 0 8m3-11q7 7 0 14" : "M16 9l6 6m0-6l-6 6",
   );
   tone("tap");
-};
+}
+$("#audio").onclick = toggleSound;
 $("#full").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();

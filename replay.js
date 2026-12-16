@@ -1,7 +1,6 @@
 // Record only what the renderer needs. Do not retain the full collision graph.
 function createReplay() {
   const panel = $("#review"),
-    button = $("#replay"),
     bar = $("#timeline"),
     toggle = $("#replay-play");
   let owner = null,
@@ -207,7 +206,7 @@ function createReplay() {
         : "Play";
   }
   function open() {
-    if (!done || overlay || !g) return;
+    if (!done || (overlay && overlay !== "pause") || !g) return;
     held.clear();
     overlay = "replay";
     panel.hidden = false;
@@ -253,7 +252,6 @@ function createReplay() {
       done = false;
       frames = [];
     }
-    button.hidden = !done || !!overlay;
   }
   function tick() {
     if (running && !document.hidden) seek(at + speed, true);
@@ -261,7 +259,6 @@ function createReplay() {
   function play() {
     seek(at === frames.length - 1 ? 0 : at, !running);
   }
-  button.onclick = open;
   toggle.onclick = play;
   bar.oninput = () => seek(+bar.value);
   $("#back-frame").onclick = () => seek(Math.floor(at) - 1);
@@ -280,5 +277,13 @@ function createReplay() {
     else if (code === "Home") seek(0);
     else if (code === "End") seek(frames.length - 1);
   }
-  return { open, draw, key, capture, tick, update };
+  return {
+    open,
+    draw,
+    key,
+    capture,
+    tick,
+    update,
+    available: () => done && owner === g,
+  };
 }

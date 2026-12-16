@@ -18,7 +18,34 @@ const { chromium } = require("playwright-core"),
     );
     const ev = (code) => page.evaluate(code);
     await ev("document.fonts.ready");
+    await ev("render()");
+    const visibleNav = () =>
+      page
+        .locator("nav button:visible,nav select:visible")
+        .evaluateAll((elements) => elements.map((el) => el.id));
+    assert.deepEqual(await visibleNav(), ["help", "music", "audio"]);
+    const tapMenu = async (x, y) => {
+      const field = await page.locator("canvas").boundingBox();
+      await page.touchscreen.tap(
+        field.x + (field.width * x) / 298,
+        field.y + (field.height * y) / 224,
+      );
+    };
     await ev("newGame();drive(0,320);g.calls=[1,6];lineup();render()");
+    assert.deepEqual(await visibleNav(), ["pause"]);
+    const frame = await ev("g.frame");
+    await page.tap("#pause");
+    assert.deepEqual(await ev("step();[overlay,g.frame]"), ["pause", frame]);
+    assert.deepEqual(await visibleNav(), ["pause"]);
+    const soundOn = await ev("sound");
+    await tapMenu(195, 133);
+    assert.equal(await ev("sound"), !soundOn);
+    await tapMenu(100, 133);
+    assert.equal(await ev("overlay"), "help");
+    await tapMenu(149, 199);
+    assert.equal(await ev("overlay"), "pause");
+    await tapMenu(149, 95);
+    assert.equal(await ev("overlay"), "");
     const client = await page.context().newCDPSession(page);
     const touch = (type, ...touchPoints) =>
       client.send("Input.dispatchTouchEvent", { type, touchPoints });
@@ -56,6 +83,14 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(await ev("[vector(0),held.has('KeyZ')]"), [[0, -1], true]);
     await touch("touchCancel");
     assert.equal(await ev("held.size"), 0);
+    await ev(
+      "for(let i=0;i<20;i++)step();endOfPlay(340,'');for(let i=0;i<130&&mode==='dead';i++)step();render()",
+    );
+    assert.equal(await ev("replay.available()"), true);
+    await page.tap("#pause");
+    await tapMenu(149, 148);
+    assert.equal(await ev("overlay"), "replay");
+    await page.tap("#replay-exit");
     await ev("drive(0,320);render()");
     for (const [width, height] of [
       [320, 568],
@@ -66,6 +101,7 @@ const { chromium } = require("playwright-core"),
       await page.setViewportSize({ width, height });
       await ev("render()");
       const field = await page.locator("canvas").boundingBox();
+      assert.equal(field.y, 0);
       assert(Math.abs(field.width / field.height - 4 / 3) < 0.002);
       assert.equal(await ev("viewWidth()"), 298);
       assert.equal(await page.locator("#pad .stack").isVisible(), false);

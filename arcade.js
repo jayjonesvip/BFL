@@ -19,8 +19,10 @@ function arcadeMenu() {
     const hot = hit(12, 199, 328, 27, () => newGame());
     rect(13, 201, 328, 27, "#9b411d");
     panel(12, 199, 328, 27, 3, hot ? white : yellow, white);
-    panel(20, 205, 30, 15, 2, navy);
-    lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
+    if (!touchLayout.matches) {
+      panel(20, 205, 30, 15, 2, navy);
+      lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
+    }
     lettering("KICK OFF", 176, 212.5, 12, black, "center", 108);
     for (const d of [-1, 1])
       for (let j = 0; j < 3; j++)

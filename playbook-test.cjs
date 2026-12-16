@@ -34,7 +34,9 @@ const { chromium } = require("playwright-core"),
     });
     const hashes = new Set();
     for (let i = 0; i < 3; i++) {
+      await p.click("#pause");
       await p.selectOption("#font-choice", String(i));
+      await p.click("#pause");
       const data = await p.evaluate((i) => {
         render();
         const c = comparison.getContext("2d");

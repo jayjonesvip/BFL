@@ -48,9 +48,11 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 ## Controls
 
+On mobile, use the main menu for Controls, Music and Sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
+
 | Situation | Controls |
 | --- | --- |
-| Play selection | Click a diagram or hold an arrow and press **X** or **Z**. The mouse-only setting disables keyboard play calls. |
+| Play selection | Tap or click a diagram, or hold a direction and press **X** for the top row or **Z** for the bottom row. |
 | Offense | **X** snaps, then cycles receivers. **Z** throws to the marked target. Cross the line of scrimmage to run behind downfield blocks. |
 | Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
 | Defense | Choose a coverage with **1–8** or click a diagram. **X** cycles defenders, **C** selects the nearest available defender. You can also click a free defender. **Z** dives during the play. |

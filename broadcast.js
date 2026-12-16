@@ -363,16 +363,17 @@ function modal() {
     ribbon(x - 134, y - 101, 268, 25, "#14354c");
     badge(ctx, x - 112, y - 88, 33);
     lettering("CONTROLS", x - 88, y - 88, 10, white);
-    lettering("KEYBOARD", x + 85, y - 88, 7, sky, "center");
+    const touch = touchLayout.matches;
+    lettering(touch ? "TOUCH" : "KEYBOARD", x + 85, y - 88, 7, sky, "center");
     const rows = [
-      ["MOVE", "ARROW KEYS"],
+      ["MOVE", touch ? "D-PAD" : "ARROW KEYS"],
       ["SNAP / CYCLE / KICK / TRUCK", "X"],
       ["THROW / DIVE", "Z"],
       ["SWITCH DEFENDER", "X"],
-      ["NEAREST DEFENDER", "C"],
+      touch ? ["SELECT DEFENDER", "TAP PLAYER"] : ["NEAREST DEFENDER", "C"],
       ["BREAK FREE / TACKLE", "TAP X"],
-      mouseOnly
-        ? ["PLAY OR COVERAGE", "CLICK / TAP"]
+      touch
+        ? ["PLAY OR COVERAGE", "TAP CARD"]
         : ["TOP / BOTTOM ROW", "DIR + X / Z"],
     ];
     rows.forEach(([label, key], j) => {
@@ -382,8 +383,8 @@ function modal() {
       lettering(key, x + 85, v, 7, yellow, "center", 78);
     });
     lettering(
-      mouseOnly
-        ? "CLICK A PLAY OR KICK  /  MOUSE ONLY"
+      touch
+        ? "D-PAD + X   TOP ROW      D-PAD + Z   BOTTOM ROW"
         : "1–8   PLAY OR COVERAGE      P   PUNT      F   FIELD GOAL",
       x,
       y + 51,
@@ -393,7 +394,9 @@ function modal() {
       250,
     );
     lettering(
-      "ESC   PAUSE       R   REPLAY       H   HELP",
+      touch
+        ? "TAP THE GEAR TO PAUSE OR WATCH A REPLAY"
+        : "ESC   PAUSE       R   REPLAY       H   HELP",
       x,
       y + 65,
       6.5,
@@ -411,26 +414,43 @@ function modal() {
       true,
     );
   } else {
-    panel(x - 94, y - 68, 188, 136, 5, navy, "#39647c");
-    ribbon(x - 91, y - 65, 182, 26, "#14354c");
-    badge(ctx, x, y - 52, 36);
+    const exit = overlay === "end",
+      saved = replay.available();
+    const height = exit ? 130 : saved ? 180 : 147,
+      top = y - height / 2;
+    panel(x - 103, top, 206, height, 5, navy, "#39647c");
+    ribbon(x - 100, top + 3, 200, 31, "#14354c");
+    badge(ctx, x - 76, top + 18, 33);
     lettering(
-      overlay === "end" ? "END THIS GAME?" : "GAME PAUSED",
-      x,
-      y - 32,
+      exit ? "END THIS GAME?" : "GAME PAUSED",
+      x + 12,
+      top + 18,
       10,
       white,
       "center",
     );
-    actionButton("RESUME", x - 77, y - 19, 154, 22, () => (overlay = ""), true);
-    actionButton("CONTROLS", x - 77, y + 8, 154, 22, help);
+    actionButton("RESUME", x - 92, top + 41, 184, 32, pause, true);
+    if (exit) {
+      actionButton("CONFIRM EXIT", x - 92, top + 81, 184, 32, goMenu);
+      return;
+    }
+    actionButton("CONTROLS", x - 92, top + 79, 89, 28, help);
     actionButton(
-      overlay === "end" ? "CONFIRM EXIT" : "TEAM SELECT",
-      x - 77,
-      y + 35,
-      154,
-      22,
-      () => (overlay === "end" ? goMenu() : (overlay = "end")),
+      sound ? "SOUND ON" : "SOUND OFF",
+      x + 3,
+      top + 79,
+      89,
+      28,
+      toggleSound,
+    );
+    if (saved) actionButton("REPLAY", x - 92, top + 113, 184, 27, replay.open);
+    actionButton(
+      "TEAM SELECT",
+      x - 92,
+      top + (saved ? 146 : 113),
+      184,
+      27,
+      () => (overlay = "end"),
     );
   }
 }

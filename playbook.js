@@ -152,13 +152,11 @@ function playHeader(left, width, who) {
   );
   if (g.rival) return rivalStatus(left, width);
   lettering(
-    attack
-      ? mouseOnly
-        ? "CLICK OR TAP A PLAY"
-        : "CLICK OR PRESS 1–8"
-      : mouseOnly
-        ? "CLICK OR TAP A COVERAGE"
-        : "CLICK OR PRESS 1–8",
+    touchLayout.matches
+      ? attack
+        ? "TAP A PLAY"
+        : "TAP A COVERAGE"
+      : "CLICK OR PRESS 1–8",
     left + width - 8,
     38,
     5.8,
@@ -465,31 +463,29 @@ function callCard(x, y, w, k, who, hi) {
   } else {
     lettering(call.tag, 4, 64, 5.3, ink, "left", w - 29);
   }
-  if (!mouseOnly) {
-    const ax = w - 18;
-    ctx.save();
-    ctx.translate(ax, 64);
-    ctx.rotate([-Math.PI / 2, Math.PI, 0, Math.PI / 2][k % 4]);
-    ctx.beginPath();
-    ctx.moveTo(-3, 0);
-    ctx.lineTo(3, 0);
-    ctx.moveTo(0.5, -2.5);
-    ctx.lineTo(3, 0);
-    ctx.lineTo(0.5, 2.5);
-    ctx.strokeStyle = "#b0cedd";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-    panel(w - 12, 59.5, 9, 9, 1.5, "#213e52");
-    lettering(
-      keys[0][pass ? 5 : 4].slice(-1),
-      w - 7.5,
-      64,
-      5.3,
-      "#cbe6f4",
-      "center",
-    );
-  }
+  const ax = w - 18;
+  ctx.save();
+  ctx.translate(ax, 64);
+  ctx.rotate([-Math.PI / 2, Math.PI, 0, Math.PI / 2][k % 4]);
+  ctx.beginPath();
+  ctx.moveTo(-3, 0);
+  ctx.lineTo(3, 0);
+  ctx.moveTo(0.5, -2.5);
+  ctx.lineTo(3, 0);
+  ctx.lineTo(0.5, 2.5);
+  ctx.strokeStyle = "#b0cedd";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+  panel(w - 12, 59.5, 9, 9, 1.5, "#213e52");
+  lettering(
+    keys[0][pass ? 5 : 4].slice(-1),
+    w - 7.5,
+    64,
+    5.3,
+    "#cbe6f4",
+    "center",
+  );
   ctx.translate(0, 13);
   ctx.scale(w / 92, 1);
   if (g.off) {
@@ -521,7 +517,7 @@ function callScreen() {
       y = k < 4 ? 48 : 123;
     const over = !g.waiting && hit(x, y, w, 71, () => choose(who, k));
     if (over) hoverPlay = k;
-    callCard(x, y, w, k, who, over || (!mouseOnly && g.hover === k % 4));
+    callCard(x, y, w, k, who, over || g.hover === k % 4);
   }
   if (g.waiting) return waitScreen();
   if (who !== i) {
@@ -569,8 +565,8 @@ function callScreen() {
     const dist = Math.round(117 - yard(g.spot, i));
     const name = j ? "FIELD GOAL" : "PUNT";
     const cx = x + sw / 2;
-    const offset = mouseOnly ? 0 : 8;
-    if (!mouseOnly) {
+    const offset = touchLayout.matches ? 0 : 8;
+    if (!touchLayout.matches) {
       const bx = x + 6;
       panel(bx, y + 4, 12, 12, 2, "#0b1b29", "#577486");
       lettering(j ? "F" : "P", bx + 6, 209, 6.4, "#cfdee7", "center");

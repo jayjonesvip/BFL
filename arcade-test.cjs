@@ -77,7 +77,7 @@ const url = require("url").pathToFileURL(
     await key("Enter");
     assert.deepEqual(
       await ev(
-        "[mode,g.series,g.score,g.q,g.time,selected,document.querySelector('#replay').hidden]",
+        "[mode,g.series,g.score,g.q,g.time,selected,!replay.available()]",
       ),
       ["kick", [1, 0], [0, 0], 1, 18000, [11, 24], true],
     );
