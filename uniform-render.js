@@ -8,9 +8,68 @@ function uniformSide(i) {
   return i ^ Number(whiteFirst) ^ Number(reverseKits);
 }
 const suitCache = new Map();
-// Player 07 uses 48 x 40 cells. Keep numbers legible in both directions.
-const art = BFL_DATA.playerArt,
-  playerPixels = Uint8Array.from(atob(art.tiles), (c) => c.charCodeAt(0));
+// Decode the little-endian indices once. The live renderer only sees 48 x 40 frames.
+const art = BFL_DATA.playerArt;
+const playerPixels = (() => {
+  const raw = atob(art.tiles);
+  const indices = new Uint16Array(raw.length / 2);
+  for (let i = 0; i < indices.length; i++)
+    indices[i] = raw.charCodeAt(2 * i) | (raw.charCodeAt(2 * i + 1) << 8);
+  return indices;
+})();
+const kitPalettes = new WeakMap();
+function playerPalette(kit) {
+  if (kitPalettes.has(kit)) return kitPalettes.get(kit);
+  const colors = art.inks.map((ink) => {
+    if (!ink) return null;
+    const [role, shade] = ink;
+    const value = role ? parseInt(kit[role - 1].slice(1), 16) : shade;
+    return [16, 8, 0].map((bit) => {
+      const channel = (value >> bit) & 255;
+      return !role
+        ? channel
+        : Math.round(
+            shade > 0
+              ? channel + (255 - channel) * shade
+              : channel * (1 + shade),
+          );
+    });
+  });
+  const palette = new Uint8ClampedArray(4 * art.recipes.length);
+  const labels = [];
+  art.recipes.forEach((recipe, id) => {
+    if (!recipe) return;
+    const [number, ...samples] = recipe;
+    if (number) labels.push([id, number - 1]);
+    for (let ch = 0; ch < 3; ch++) {
+      let v = colors[samples[0]][ch];
+      if (samples.length > 1) {
+        v =
+          samples.reduce((sum, idx) => sum + colors[idx][ch], 0) /
+          samples.length;
+        if (samples.length === 4) v = v * 0.48 + colors[samples[2]][ch] * 0.52;
+        v = Math.round((v - 120) * 1.1 + 120);
+      }
+      palette[4 * id + ch] = v;
+    }
+    palette[id * 4 + 3] = 255;
+  });
+  const numberInk = new Uint8Array(4);
+  numberInk.set(
+    kit[4]
+      .slice(1)
+      .match(/../g)
+      .map((hex) => parseInt(hex, 16)),
+  );
+  numberInk[3] = 255;
+  const result = {
+    base: new Uint32Array(palette.buffer),
+    labels,
+    ink: new Uint32Array(numberInk.buffer)[0],
+  };
+  kitPalettes.set(kit, result);
+  return result;
+}
 const digits = [
   "75557",
   "26227",
@@ -19,7 +78,7 @@ const digits = [
   "55711",
   "74717",
   "74757",
-  "71111",
+  "71122",
   "75757",
   "75717",
 ];
@@ -30,48 +89,29 @@ function uniformSprite(pose, i, num = 7, left = false) {
   if (suitCache.has(key)) return suitCache.get(key);
   const kit = team.uniforms[side],
     number = String(num);
-  const palette = art.palette.map((entry) => {
-    if (!entry) return [0, 0, 0, 0];
-    let [role, s, n, b] = entry;
-    if (!role) return [s, n, b, 255];
-    if (n) {
-      let x = (n - 1) % 7,
-        y = Math.floor((n - 1) / 7);
-      if (left) x = 6 - x;
-      if (number.length === 1) x -= 2;
-      const digit = digits[number[Math.floor(x / 4)]];
-      if (x >= 0 && x % 4 !== 3 && digit && Number(digit[y]) & (4 >> (x % 4))) {
-        role = 5;
-        s = 128;
-      }
-    }
-    const value = parseInt(kit[role - 1].slice(1), 16);
-    return [16, 8, 0]
-      .map((bit) => {
-        const c = (value >> bit) & 255;
-        return s <= 128 ? (c * s) / 128 : c + ((255 - c) * (s - 128)) / 127;
-      })
-      .concat(255);
-  });
+  const { base, labels, ink } = playerPalette(kit);
+  const palette = base.slice();
+  for (const [id, cell] of labels) {
+    let x = cell % 7;
+    if (left) x = 6 - x;
+    if (number.length === 1) x -= 2;
+    const digit = digits[number[Math.floor(x / 4)]];
+    if (
+      x >= 0 &&
+      x % 4 !== 3 &&
+      digit &&
+      Number(digit[Math.floor(cell / 7)]) & (4 >> (x % 4))
+    )
+      palette[id] = ink;
+  }
   const sheet = document.createElement("canvas");
   sheet.width = 48;
   sheet.height = 40;
   const c = sheet.getContext("2d"),
     image = c.createImageData(48, 40);
+  const pixels = new Uint32Array(image.data.buffer);
   for (let j = 0; j < 1920; j++)
-    image.data.set(palette[playerPixels[pose * 1920 + j]], 4 * j);
-  // One-pixel rim on upper edges, with softer reflected turf light below.
-  const pixels = image.data;
-  for (let n = 48; n < 1872; n++) {
-    const pos = n * 4;
-    if (!pixels[pos + 3]) continue;
-    const rim = !pixels[pos - 192 + 3],
-      low = !pixels[pos + 192 + 3];
-    if (rim && n < 48 * 26) {
-      for (let k = 0; k < 3; k++)
-        pixels[pos + k] = pixels[pos + k] * 0.64 + [151, 204, 240][k] * 0.36;
-    } else if (low && n > 48 * 25) pixels[pos + 1] += 15;
-  }
+    pixels[j] = palette[playerPixels[pose * 1920 + j]];
   c.putImageData(image, 0, 0);
   if (suitCache.size >= 2600) suitCache.delete(suitCache.keys().next().value);
   suitCache.set(key, sheet);

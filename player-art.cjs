@@ -1,516 +1,532 @@
-// Player 07, adapted for a separately rendered football and roster numbers.
-const { PNG } = require("pngjs");
-const colors = {
-  k: "0b1024",
-  d: "172743",
-  a: "2c4560",
-  b: "567692",
-  c: "92adc6",
-  w: "d9ecf5",
-  W: "fffdf0",
-  r: "912b23",
-  o: "e5541b",
-  O: "ff9022",
-  Y: "ffca55",
-  y: "ffeb98",
-  t: "023c51",
-  u: "006673",
-  v: "009a97",
-  x: "15cdb2",
-  X: "6af1cf",
-  m: "64352f",
-  n: "ad6040",
-  N: "ec9a60",
-  f: "70321d",
-  F: "bb5729",
-  G: "f19146",
-};
-const width = 48,
-  height = 40,
-  cols = 6;
-const rows = [
-  "Sprint",
-  "Carry",
-  "Upfield",
-  "Downfield",
-  "Away",
-  "Toward",
-  "Block",
-  "Actions",
-  "Warmup",
-];
-const moves = ["Ready", "Set", "Throw", "Catch", "Dive", "Down"];
-const atlas = new PNG({ width: width * cols, height: height * rows.length }),
-  frames = [];
-const p = Array.from({ length: height }, () => Array(width).fill(" "));
-const mask = new PNG({ width: atlas.width, height: atlas.height }),
-  regions = p.map((r) => r.slice());
+// Draw at 96 x 80. Compile each 2 x 2 group into a palette recipe once,
+// so the game only needs a cached table lookup for each 48 x 40 pixel.
+const inks = [null];
+function ink(...values) {
+  return inks.push(values) - 1;
+}
+const color = (hex) => ink(0, parseInt(hex.slice(1), 16));
+const tint = (role, amount = 0) => ink(role, amount);
+const [hat, stripe, jersey, pants, trim, socks] = [1, 2, 3, 4, 6, 7];
+const k = color("#080f23"),
+  d = color("#17263e"),
+  a = color("#3c526e"),
+  b = color("#7190af"),
+  c = color("#b2c9dc"),
+  w = color("#e0eff9"),
+  W = color("#fffef2"),
+  M = color("#6d332a"),
+  S = color("#b45d39"),
+  L = color("#eb9458"),
+  H = color("#ffc07c"),
+  j = tint(jersey),
+  jl = tint(jersey, 0.33),
+  js = tint(jersey, -0.36),
+  jd = tint(jersey, -0.65),
+  jt = tint(jersey, 0.63),
+  t = tint(trim),
+  ts = tint(trim, -0.34),
+  p = tint(pants),
+  ps = tint(pants, -0.2),
+  pd = tint(pants, -0.48),
+  pn = tint(pants, -0.65),
+  sk = tint(socks),
+  sd = tint(socks, -0.47),
+  h = tint(hat),
+  hs = tint(hat, -0.19),
+  hd = tint(hat, -0.44),
+  st = tint(stripe);
 
-atlas.data.fill(0);
-mask.data.fill(0);
-let area = 0,
-  numberPos;
-function region(c) {
-  if (!area || c === "k") return [0, 0];
-  if (area === 1) {
-    if ("roOYy".includes(c))
-      return [1, [40, 80, 128, 175, 213]["roOYy".indexOf(c)]];
-    if ("wW".includes(c)) return [2, c === "W" ? 128 : 90];
-    return [0, 0];
+const glass = color("#6addec");
+function draw(pose, i) {
+  const buf = new Uint8Array(96 * 80);
+  // Separate number mask lets gloves and the cage obscure the jersey naturally.
+  const label = new Uint8Array(buf.length);
+  function dot(x, y, v) {
+    if (
+      !Number.isInteger(x) ||
+      !Number.isInteger(y) ||
+      x < 0 ||
+      x >= 96 ||
+      y < 0 ||
+      y >= 80
+    )
+      throw Error([pose, i, x, y]);
+    const index = x + 96 * y;
+    buf[index] = v;
+    label[index] = 0;
   }
-  if (area === 5) return [5, c === "W" ? 128 : 90];
-  if ("oOY".includes(c)) return [6, c === "o" ? 94 : 145];
-  if ("tuvxX".includes(c))
-    return [area === 7 ? 7 : 3, [50, 87, 128, 162, 195]["tuvxX".indexOf(c)]];
-  if ("dabcwW".includes(c))
-    return [area, [38, 55, 80, 102, 120, 144]["dabcwW".indexOf(c)]];
-  return [0, 0];
-}
-let minX, minY, maxX, maxY;
-function put(x, y, col) {
-  x = Math.round(x);
-  y = Math.round(y);
-  if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1)
-    throw Error([x, y, col]);
-  p[y][x] = col;
-  regions[y][x] = region(col);
-}
-function box(x, y, w, h, col) {
-  for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) put(x + i, y + j, col);
-}
-function stamp(x, y, lines, flip = false) {
-  lines.forEach((str, j) =>
-    [...str].forEach((v, i) => {
-      if (v !== ".") put(x + (flip ? str.length - 1 - i : i), y + j, v);
-    }),
-  );
-}
-function line(x, y, X, Y, col, size = 1) {
-  const steps = Math.max(1, Math.abs(x - X), Math.abs(y - Y));
-  for (let j = 0; j <= steps; j++) {
-    let cx = Math.round(x + ((X - x) * j) / steps),
-      cy = Math.round(y + ((Y - y) * j) / steps);
-    for (let i = -size; i <= size; i++)
-      for (let k = -size; k <= size; k++)
-        if (i * i + k * k <= (size / 2) ** 2 + 0.27) put(cx + i, cy + k, col);
+  function box(x, y, l, r, v) {
+    for (let f = y; f < y + r; f++)
+      for (let e = x; e < x + l; e++) dot(e, f, v);
   }
-}
-function bar(x, y, X, Y, sz, base, mid, lit) {
-  line(x, y, X, Y, "k", sz + 2);
-  line(x, y, X, Y, base, sz);
-  line(x, y - 1, X, Y - 1, mid, sz - 2);
-  line(x - 1, y - 1, X - 1, Y - 1, lit);
-}
-// Side shell, inset ear guard, tinted visor and a two-bar cage.
-const side = [
-  "....kkkkkk.....",
-  "..kkYYyyYWkk...",
-  ".kOYyyYYOWWOk..",
-  ".kOYYOOOOWWOk..",
-  "kYOOOOOOWWOOOk.",
-  "kOOOWWOookkkkkk",
-  "kOoOOWookbXWXXk",
-  "koooWWokkaddkk.",
-  "kroWookckNnnNkk",
-  ".krrokoakccccck",
-  "..krrrkkakmdkck",
-  "...kkkk.kcwwwck",
-  ".........kkkkk.",
-];
-const quarterBack = [
-  "...kkkkkk....",
-  "..kOOWWYYkk..",
-  ".kYOOWWOYOk..",
-  ".kOOOWWOOOOk.",
-  "kOOOOWWOOOOOk",
-  "kOoooWWWWook.",
-  "kooooWWwooOk.",
-  "krooooWWoork.",
-  "krooorWWorrk.",
-  ".krrrroorrk..",
-  "..kkkWWWkk...",
-  "....kkkkk....",
-];
-const quarterFront = [
-  "...kkkkkk....",
-  "..kOYYYWYkk..",
-  ".kYOOWWOYOk..",
-  ".kOOOWWOOOOk.",
-  "kOOOOWWOOOOOk",
-  "kOoookkkkkkkk",
-  "kooOkbXWkkXWk",
-  "kroOkdddkddkk",
-  "krrkkNnnkNnNk",
-  ".krkbccccccck",
-  "..kkakakkkck.",
-  "....kccccck..",
-  ".....kkkkk...",
-];
-const ahead = [
-  "....kkkkk....",
-  "..kkYYWWYkk..",
-  ".kOYYOWWOYOk.",
-  ".kYOOOWWOOOk.",
-  "kOOOOOWWOOOOk",
-  "kOoookkkooook",
-  "kokkkabbkkkkk",
-  "krkbXWkXWbkOk",
-  "korkddkddkrok",
-  ".kocNNnNNcok.",
-  ".kkbcccccbkk.",
-  "...kakckak...",
-  "....kccck....",
-];
-const back = [
-  "....kkkkk....",
-  "..kkYYWWYkk..",
-  ".kOYYOWWOYOk.",
-  ".kYOOOWWOOOk.",
-  "kYOOOOWWOOOOk",
-  "kOOOoOWWOOOOk",
-  "koOOoOWWOOook",
-  "kooooowwoorok",
-  "kroooowwoorrk",
-  ".krrrroorrrk.",
-  "..kkkWWWkkk..",
-  "....kkkkk....",
-];
-function helmet(x, y, dir) {
-  area = 1;
-  const shell =
-    dir === -2
-      ? quarterBack
-      : dir === 2
-        ? quarterFront
-        : dir === 1
-          ? ahead
-          : dir === -1
-            ? back
-            : side;
-  stamp(x - 6, y - 6, shell);
-}
-function leg(x, y, k, l, u, v, far, face = 0) {
-  area = 7;
-  bar(k, l, u, v, 3, far ? "d" : "t", far ? "a" : "u", far ? "b" : "v");
-  line(k, l + 2, Math.round((k + u) / 2), Math.round((l + v) / 2), "o", 2);
-  area = 4;
-  bar(x, y, k, l, 5, far ? "a" : "b", far ? "b" : "w", far ? "c" : "W");
-  line(x - 1, y - 1, k - 1, l - 1, far ? "u" : "v");
-  put(x - 2, y, "o");
-  area = 0;
-  const flip = face < 0;
-  stamp(
-    u - (flip ? 4 : 2),
-    v - 1,
-    far
-      ? [".kkkk...", "kbadakk.", "kddabbak", ".kakkak."]
-      : [".kkkk...", "kbwackk.", "kddabcwk", ".kckkck."],
-    flip,
-  );
-}
-function glove(a, b, far) {
-  area = 0;
-  stamp(
-    a - 2, b - 2,
-    far
-      ? [".kkk.", "kcwck", "kbbak", ".kdk.", ".kkk."]
-      : [".kkk.", "kwWWk", "kcwwk", "kdbk.", ".kk.."],
-  );
-}
-function arm(x, y, u, v, a, b, far) {
-  area = 0;
-  // Outline both segments together to avoid a black seam at the elbow.
-  line(x, y, u, v, "k", 5);
-  line(u, v, a, b, "k", 5);
-  line(x, y, u, v, "m", 3);
-  line(u, v, a, b, "m", 3);
-  line(x, y, u, v, "n", 2);
-  line(u, v, a, b, "n", 2);
-  if (!far) {
-    line(x, y - 1, u, v - 1, "N");
-    line(u, v - 1, a, b - 1, "N");
-  }
-  glove(a, b, far);
-  area = 3;
-  stamp(
-    x - 3,
-    y - 3,
-    far
-      ? [
-          "..kkk..",
-          ".kvuuk.",
-          "kvuuutk",
-          "kuuuutk",
-          "ktttttk",
-          ".koook.",
-          "..kkk..",
-        ]
-      : [
-          "..kkk..",
-          ".kXXxk.",
-          "kxxvvvk",
-          "kvvvvuk",
-          "kuuuutk",
-          "kYYYYYk",
-          ".kkkkk.",
-        ],
-  );
-}
-function chest(x, y, dir) {
-  area = 4;
-  stamp(x - 6, y - 5, [
-    "..kkkkkkkkk..",
-    ".kxxXXXXxxxk.",
-    "kxxvvvvvvvvvk",
-    "kvvvvuuuvvvuk",
-    "kuvvvvuuvvuuk",
-    ".kuvvvvvvvuk.",
-    ".kuuvvvvuutk.",
-    "..kuuuuuttk..",
-    "..ktttttttk..",
-    "..kkkoYokkk..",
-    "..kbccwcwbk..",
-    "..kcwwwwwck..",
-    "...kbbccbk...",
-  ]);
-  numberPos = [x - 3 + (dir === 0 ? 1 : 0), y - 3];
-}
-
-function pose(r, i) {
-  const act = r === 8 ? "Ready" : r === 7 ? moves[i] : "",
-    dir = [0, 0, -2, 2, -1, 1, 0, 0, 0][r];
-  const block = r === 6,
-    run = r < 6,
-    straight = r === 4 || r === 5;
-  const t = (i * Math.PI) / 3,
-    swing = Math.cos(t),
-    lift = Math.sin(t);
-  const bob = [-1, 1, 0, -1, 1, 0][i];
-  let x = 23,
-    y = run
-      ? 23 + bob
-      : block
-        ? 25 + [0, 1, 0, -1, 0, 1][i]
-        : act === "Set"
-          ? 27
-          : act === "Catch"
-            ? 19
-            : 23;
-  const lean = straight
-    ? 0
-    : block
-      ? 5
-      : act === "Set"
-        ? 6
-        : act === "Throw"
-          ? -1
-          : act === "Ready"
-            ? 1
-            : 3;
-  if (block) x += [-1, 0, 1, 2, 1, 0][i];
-  const top = x + lean,
-    cy = y - 5;
-  if (act === "Dive" || act === "Down") {
-    const down = act === "Down",
-      yy = down ? 32 : 25;
-    leg(17, yy, 12, yy - 2, 7, yy - (down ? 1 : 7), true, -1);
-    arm(26, yy - 3, 32, yy - 2, 38, yy - (down ? 0 : 5), true);
-    area = 3;
-    bar(17, yy - 1, 25, yy - 1, 7, "t", "v", "x");
-    leg(18, yy + 1, 12, yy + 1, 6, yy + (down ? 1 : 3), false, -1);
-    helmet(32, yy - (down ? 2 : 5), 0);
-    arm(25, yy, 31, yy + 2, 37, yy + (down ? 2 : 0), false);
-    return;
-  }
-  function limb(far) {
-    let s = far ? -1 : 1,
-      h = swing * s,
-      offset = straight ? s * 3 : r === 2 || r === 3 ? s * 2 : 0;
-    if (r === 8 && i === 5) {
-      if (far) leg(x, y, x + 7, y + 1, x + 16, y - 4, true);
-      else leg(x, y, x - 1, 29, x - 3, 34, false);
-    } else if (run) {
-      const sx = straight ? 0 : r >= 2 ? 0.72 : 1;
-      const dep = straight ? dir : 0;
-      // Contact, weight transfer, push-off, extension, heel lift, knee drive.
-      const phase = (i + (far ? 3 : 0)) % 6;
-      const fy = [32, 35, 34, 31, 25, 28][phase] + Math.round(dep * h * 2);
-      const ankle = Math.round(x + offset + sx * [9, 3, -5, -11, -9, 2][phase]);
-      const knee = Math.round(x + offset + sx * [7, 5, 1, -4, -1, 6][phase]);
-      leg(
-        x + offset,
-        y,
-        knee,
-        Math.round(y + [3, 4, 5, 5, 4, 2][phase] + dep * h),
-        ankle,
-        fy,
-        far,
-        straight ? s : 1,
-      );
-    } else {
-      let a = block ? (far ? 3 : -8) : s * 5,
-        b = act === "Catch" ? s * 4 : a;
-      if (act === "Set") a = far ? 3 : -10;
-      if (act === "Throw") a = far ? 8 : -6;
-      if (block) a += Math.round(Math.cos(t) * 2) * s;
-      leg(
-        x + s * 2,
-        y,
-        x + Math.round(a / 2) + 3,
-        y + 4,
-        x + a,
-        act === "Catch" ? (far ? 26 : 29) : 34,
-        far,
-      );
+  function path(v, width, ...pts) {
+    let rad = width / 2;
+    for (let m = 2; m < pts.length; m += 2) {
+      const x = pts[m - 2],
+        y = pts[m - 1],
+        u = pts[m],
+        q = pts[m + 1],
+        dx = u - x,
+        dy = q - y;
+      for (
+        let e = Math.floor(Math.min(x, u) - rad);
+        e <= Math.max(x, u) + rad;
+        e++
+      )
+        for (
+          let f = Math.floor(Math.min(y, q) - rad);
+          f <= Math.max(y, q) + rad;
+          f++
+        ) {
+          let r = Math.min(
+            1,
+            Math.max(
+              0,
+              ((e - x) * dx + (f - y) * dy) / (dx * dx + dy * dy || 1),
+            ),
+          );
+          if ((e - x - dx * r) ** 2 + (f - y - dy * r) ** 2 <= rad * rad)
+            dot(e, f, v);
+        }
     }
   }
-  let frontGlove;
-  function arms(far) {
-    const s = far ? 1 : -1;
-    const sx = top + s * (straight ? 6 : block || act === "Catch" ? (far ? 5 : 3) : 5),
-      sy = cy - 2;
-    let elbowX, elbowY, handX, handY;
-    if (r === 8) {
-      // Reach to the helmet, lift both arms, or follow through on a punt.
+  function stamp(x, y, rows, keys) {
+    rows.forEach((row, f) =>
+      [...row].forEach((z, e) => {
+        if (z !== ".") {
+          if (!keys[z]) throw Error(z);
+          dot(x + e, y + f, keys[z]);
+        }
+      }),
+    );
+  }
+
+  const run = pose < 6,
+    block = pose === 6,
+    carry = pose === 1;
+  const straight = pose === 4 || pose === 5,
+    diagonal = pose === 2 || pose === 3;
+  const action = pose === 7 ? i : -1,
+    warm = pose === 8;
+  const set = action === 1,
+    throwing = action === 2,
+    catching = action === 3;
+  const prone = action >= 4,
+    down = action === 5;
+  const bob = block
+    ? [0, 2, 0, -2, 0, 2][i]
+    : run
+      ? [-2, 2, 0, -2, 2, 0][i]
+      : 0;
+  const hip = block ? 46 + [-2, 0, 2, 2, 2, 0][i] : 46;
+  const base =
+    (block ? 51 : set ? 55 : catching ? 41 : warm || action === 0 ? 48 : 46) +
+    bob;
+  const x =
+      hip +
+      (block
+        ? 10
+        : set
+          ? 12
+          : throwing
+            ? -2
+            : straight
+              ? 0
+              : run || catching
+                ? 6
+                : 2),
+    y = base - 11;
+  const floor = down ? 64 : 50;
+  function leg(far) {
+    let r = (i + (far ? 3 : 0)) % 6;
+    let X = hip + (far ? -2 : 2),
+      Y = base,
+      U = X + [13, 9, 2, -8, -2, 11][r],
+      V = Y + [6, 9, 11, 8, 7, 3][r],
+      A = X + [18, 6, -10, -22, -18, 2][r],
+      B = [64, 70, 68, 62, 50, 56][r];
+    if (straight || diagonal) {
+      const s = far ? -1 : 1,
+        dep = pose === 4 ? -1 : 1;
+      X += s * (straight ? 6 : 4);
+      U = X + Math.round((U - hip) * (straight ? 0.12 : 0.7));
+      A = X + Math.round((A - hip) * (straight ? 0.06 : 0.7));
+      if (straight) B += dep * [3, 1, -1, -3, -1, 1][r];
+    } else if (prone) {
+      [X, Y, U, V, A, B] = far
+        ? [34, floor, 24, floor - 4, 14, floor - (down ? 2 : 14)]
+        : [36, floor + 2, 24, floor + 2, 12, floor + (down ? 2 : 6)];
+    } else if (!run && !block) {
+      const side = far ? -1 : 1;
+      const offset = catching
+        ? side * 8
+        : set
+          ? far
+            ? 6
+            : -20
+          : throwing
+            ? far
+              ? 16
+              : -12
+            : side * 10;
+      X = hip + side * 4;
+      U = hip + offset / 2 + 6;
+      V = Y + 8;
+      A = hip + offset;
+      B = catching ? (far ? 52 : 58) : 68;
+      if (warm && i === 5)
+        [U, V, A, B] = far ? [60, 48, 78, 38] : [44, 58, 40, 68];
+    }
+    if (block) {
+      U = X + (far ? 11 : -5);
+      V = Y + 8;
+      A = far ? 59 : 27;
+      B = 69 - (far ? Math.max(0, bob) : 0);
+    }
+    path(k, 11, U, V, A, B);
+    path(sd, 7, U, V, A, B);
+    path(far ? sd : sk, 4, U + 1, V, A + 1, B);
+    const ax = Math.round(A * 0.68 + U * 0.32),
+      ay = Math.round(B * 0.68 + V * 0.32);
+    path(far ? b : w, 6, ax, ay, A, B);
+    path(k, 14, X, Y, U, V);
+    path(far ? pn : pd, 10, X, Y, U, V);
+    path(far ? pd : ps, 8, X, Y - 1, U, V - 1);
+    path(far ? ps : p, 5, X + 1, Y - 2, U + 1, V - 2);
+    path(far ? ts : t, 2, X - 1, Y - 1, U - 1, V - 1);
+    path(far ? pn : b, 2, U - 2, V + 3, U + 1, V + 3);
+    let toe = run && r === 4;
+    if (straight) {
+      stamp(
+        A - 5,
+        B - 3,
+        [
+          "..kkkkkkk..",
+          ".kbwwwbbbk.",
+          "kacbbbaaaak",
+          "kabbwcccbak",
+          "kdabbbbbadk",
+          "kkkddddkkk.",
+          "..kkkkkk...",
+        ],
+        {
+          k,
+          a: far ? d : a,
+          b: far ? a : b,
+          c: far ? b : c,
+          w: far ? c : W,
+          d,
+        },
+      );
+      return;
+    }
+    stamp(
+      A - 5,
+      B - 3,
+      toe
+        ? [
+            "...kkkkkk....",
+            "..kcccbbkk...",
+            ".kwbdaaaak...",
+            ".kbakdddakk..",
+            "..kkkbcdack..",
+            "....kkacwwk..",
+            "......kkkk...",
+          ]
+        : [
+            "..kkkkkkk......",
+            ".kbwwbcckk.....",
+            "kbacdabackkk...",
+            "kaadddaccwwkk..",
+            "kddddaaabcwwkkk",
+            "kkkaaaabbbbbbbk",
+            ".kkkkkkkkkkkkk.",
+            "..kwk..kwk.kw..",
+          ],
+      { k, a: far ? d : a, b: far ? a : b, c: far ? b : c, w: far ? c : W, d },
+    );
+  }
+  function glove(X, Y, far, open = false) {
+    stamp(
+      X - 4,
+      Y - 4,
+      open
+        ? [
+            "....kk..kk.",
+            "..kkwwkkwk.",
+            ".kwkwwkwkk.",
+            ".kwcwcwwkkk",
+            "..kwwwccwwk",
+            "kkcwwccckk.",
+            "kwbccbbkk..",
+            ".kkbbakk...",
+            "..kkkkk....",
+          ]
+        : [
+            "...kkkkk..",
+            "..kwwwwwk.",
+            ".kwccwwwkk",
+            ".kwbbcccwk",
+            "kawwwbbcck",
+            "kbbccwwbk.",
+            ".kabbcckk.",
+            "..kkkkk...",
+          ],
+      { k, w: far ? c : W, c: far ? b : w, b: far ? a : b, a: far ? d : a },
+    );
+  }
+  let front;
+  function arm(far) {
+    const r = (i + (far ? 3 : 0)) % 6;
+    let X = x + (far ? 9 : -10),
+      Y = y - 3;
+    let U = X + [-10, -6, 2, 7, 3, -4][r],
+      V = Y + [6, 10, 12, 10, 12, 11][r],
+      A = U + [5, 10, 11, 8, 10, 11][r],
+      B = V + [10, 5, -4, -10, -7, 1][r];
+    if (straight) {
+      const side = far ? 1 : -1;
+      const reach = (pose === 4 ? -1 : 1) * side * [2, 1, -1, -2, -1, 1][i];
+      X = x + side * 14;
+      U = X + side * 4;
+      V = Y + 10;
+      A = X - side * (2 - reach);
+      B = Y + 10 + 4 * reach;
+    } else if (prone) {
+      [X, Y, U, V, A, B] = far
+        ? [52, floor - 6, 64, floor - 4, 76, floor - (down ? 0 : 10)]
+        : [50, floor, 62, floor + 4, 74, floor + (down ? 4 : 0)];
+    } else if (warm) {
       const gestures = [
         [
-          [33, 20, 34, 17],
-          [15, 21, 20, 18],
+          [66, 40, 68, 34],
+          [30, 42, 40, 36],
         ],
         [
-          [33, 20, 34, 17],
-          [14, 15, 19, 10],
+          [66, 40, 68, 34],
+          [28, 30, 38, 20],
         ],
         [
-          [33, 21, 34, 18],
-          [14, 13, 19, 9],
+          [66, 42, 68, 36],
+          [28, 26, 38, 18],
         ],
         [
-          [35, 17, 40, 14],
-          [13, 17, 8, 14],
+          [70, 34, 80, 28],
+          [26, 34, 16, 28],
         ],
         [
-          [33, 12, 33, 6],
-          [15, 12, 15, 6],
+          [66, 24, 66, 12],
+          [30, 24, 30, 12],
         ],
         [
-          [33, 19, 38, 20],
-          [14, 16, 9, 14],
+          [66, 38, 76, 40],
+          [28, 32, 18, 28],
         ],
       ];
-      [elbowX, elbowY, handX, handY] = gestures[i][far ? 0 : 1];
-    } else if (block) {
-      const drive = Math.round(swing);
-      elbowX = sx + (far ? 5 : 4) + drive;
-      elbowY = sy + (far ? 3 : 6) - drive;
-      handX = elbowX + (far ? 5 : 6);
-      handY = elbowY - (far ? 4 : 3) + Math.round(lift);
-    } else if (act === "Throw") {
-      [elbowX, elbowY, handX, handY] = far ? [32, 19, 36, 15] : [12, 15, 12, 9];
-    } else if (act === "Ready") {
-      [elbowX, elbowY, handX, handY] = far
-        ? [34, 21, 32, 17]
-        : [21, 23, 27, 22];
-    } else if (act === "Set") {
-      [elbowX, elbowY, handX, handY] = far
-        ? [36, 26, 35, 32]
-        : [23, 26, 27, 31];
-    } else if (act === "Catch") {
-      [elbowX, elbowY, handX, handY] = far ? [35, 10, 38, 5] : [28, 15, 34, 11];
-    } else if (r === 1 && !far) {
-      [elbowX, elbowY, handX, handY] = [sx + 2, sy + 7, top + 3, sy + 5];
-    } else if (straight) {
-      const reach = dir * s * swing;
-      elbowX = sx + s * 2;
-      elbowY = sy + 5;
-      handX = sx - s * Math.round(1 - reach);
-      handY = Math.round(sy + 5 + 4 * reach);
-    } else {
-      // Opposite arm leads the planted foot. Keep the fist clear of the hip.
-      const phase = (i + (far ? 3 : 0)) % 6;
-      elbowX = sx + [-5, -4, 0, 3, 1, -3][phase];
-      elbowY = sy + [2, 4, 6, 5, 6, 5][phase];
-      handX = elbowX + [2, 5, 5, 5, 5, 5][phase];
-      handY = elbowY + [5, 3, -2, -4, -3, 1][phase];
+      [U, V, A, B] = gestures[i][far ? 0 : 1];
+    } else if (throwing) {
+      [U, V, A, B] = far ? [64, 38, 72, 30] : [24, 30, 24, 18];
+    } else if (set) {
+      [U, V, A, B] = far ? [72, 52, 70, 65] : [46, 54, 54, 66];
+    } else if (catching) {
+      if (!far) X += 4;
+      [U, V, A, B] = far ? [70, 20, 76, 10] : [56, 30, 68, 22];
+    } else if (action === 0) {
+      [U, V, A, B] = far ? [68, 42, 64, 34] : [42, 48, 54, 47];
     }
-    if (!far && (act === "Catch" || (r === 8 && (i === 1 || i === 2))))
-      frontGlove = [handX, handY];
-    arm(sx, sy, elbowX, elbowY, handX, handY, far);
+    if (carry && !far) {
+      U = X + 3;
+      V = Y + 13;
+      A = 59;
+      B = 45 + bob;
+    }
+    if (block) {
+      const drive = [-2, 0, 2, 3, 1, 0][i];
+      X += far ? 0 : 4;
+      U = X + (far ? 8 : 10) + drive;
+      V = Y + (far ? 6 : 12) - drive;
+      A = U + (far ? 9 : 13);
+      B = V - (far ? 6 : 5);
+    }
+    path(k, 11, X, Y, U, V, A, B);
+    path(M, 7, X, Y, U, V, A, B);
+    path(far ? M : S, 5, X, Y - 1, U, V - 1, A, B - 1);
+    path(far ? S : L, 3, X, Y - 2, U, V - 2, A, B - 2);
+    path(
+      far ? S : H,
+      1,
+      U,
+      V - 3,
+      Math.round((U + A) / 2),
+      Math.round((V + B) / 2) - 3,
+    );
+    let wx = Math.round(0.43 * U + 0.57 * A),
+      wy = Math.round(0.43 * V + 0.57 * B);
+    path(far ? a : b, 7, wx, wy, wx, wy);
+    path(far ? b : w, 5, wx, wy - 1, wx, wy - 1);
+    glove(A, B, far, block || catching);
+    if (!far && (catching || (warm && (i === 1 || i === 2)))) front = [A, B];
+    stamp(
+      X - 7,
+      Y - 6,
+      [
+        "....kkkkkkk....",
+        "..kkLLLLLLLkk..",
+        ".kLLHHLLLLLLLk.",
+        ".kHLLLJJJJJJLk.",
+        "kLLJJJJJJJJJJSK",
+        "kLJJJJJJJJJJSSK",
+        "kJJJJJJJJJSSSSK",
+        "kJJJJJJJSSSSSDK",
+        "kSSSSSSSSSSDDDK",
+        "kwwwwwwwwwwwwk.",
+        "kTTTTTTTTTTTTk.",
+        ".kTTTTTTTTTtk..",
+        "..kDDDDDDDDk...",
+        "...kkkkkkkk....",
+      ],
+      {
+        k,
+        K: k,
+        L: far ? j : jl,
+        H: far ? jl : jt,
+        J: far ? js : j,
+        S: far ? jd : js,
+        D: jd,
+        w: far ? b : w,
+        T: far ? ts : t,
+        t: ts,
+      },
+    );
   }
-  limb(true);
-  arms(true);
-  limb(false);
-  chest(top, cy, dir);
-  const hx = top + (straight ? 0 : act === "Set" ? 6 : block ? 4 : 2),
-    hy = cy - (act === "Set" ? 4 : block ? 7 : act === "Catch" ? 7 : 9);
-
-  arms(false);
-  helmet(hx, hy + (r === 8 && i === 2 ? 1 : 0), dir);
-  if (frontGlove) glove(...frontGlove, false);
-}
-for (let r = 0; r < rows.length; r++)
-  for (let i = 0; i < cols; i++) {
-    p.forEach((row) => row.fill(" "));
-    try {
-      numberPos = null;
-      pose(r, i);
-    } catch (e) {
-      console.error(r, i);
-      throw e;
-    }
-    minX = width;
-    minY = height;
-    maxX = maxY = 0;
-    for (let j = 0; j < height; j++)
-      for (let k = 0; k < width; k++) {
-        const v = p[j][k];
-        if (v === " ") continue;
-        if (!colors[v]) throw Error(v);
-        const addr = ((r * height + j) * atlas.width + i * width + k) * 4;
-        const [role, shade] = regions[j][k];
-        mask.data[addr] = role;
-        mask.data[addr + 1] = shade;
-        if (role === 3 && numberPos) {
-          const u = k - numberPos[0],
-            v = j - numberPos[1];
-          if (u >= 0 && u < 7 && v >= 0 && v < 5)
-            mask.data[addr + 2] = 1 + v * 7 + u;
-        }
-        atlas.data.writeUInt32BE(parseInt(colors[v] + "ff", 16), addr);
-        minX = Math.min(minX, k);
-        maxX = Math.max(maxX, k);
-        minY = Math.min(minY, j);
-        maxY = Math.max(maxY, j);
+  function torso() {
+    path(k, 26, x + 1, y, hip, base - 7);
+    path(jd, 22, x + 1, y, hip, base - 7);
+    path(js, 20, x + 1, y - 1, hip + 1, base - 9);
+    path(j, 18, x, y - 1, hip + 4, base - 10);
+    path(jl, 4, x - 5, y - 8, x + 4, y - 8);
+    box(hip - 8, base - 3, 17, 5, k);
+    box(hip - 8, base - 2, 16, 2, a);
+    box(hip, base - 2, 5, 2, w);
+    box(hip - 5, base + 2, 10, 2, pd);
+    const left = x - (straight ? 6 : 2),
+      top = 2 * Math.round((y - 5) / 2);
+    for (let r = 0; r < 10; r++)
+      for (let u = 0; u < 14; u++) {
+        const z = left + u + 96 * (top + r);
+        if ([j, js, jd, jl].includes(buf[z]))
+          label[z] = 1 + (u >> 1) + (r >> 1) * 7;
       }
-    frames.push({
-      name: r === 7 ? moves[i] : rows[r] + "-" + (i + 1),
-      x: i * width,
-      y: r * height,
-      w: width,
-      h: height,
-      bounds: [minX, minY, maxX, maxY],
-    });
+  }
+  function head(X, Y) {
+    stamp(
+      X - 14,
+      Y - 12,
+      [
+        ".........kkkkkkkkkk..........",
+        "......kkkhhhhhhhhhkkk........",
+        "....kkhhWWWWWWWhhsshhkk......",
+        "...khhWWWWWhhhhhhhsshhhk.....",
+        "..khhWWWWhhhhhhhhhssshhhk....",
+        ".khhWWWhhhhhhhhhhhhssshhhk...",
+        ".khhWhhhhhhhhhhhhhhssshhhk...",
+        "khhWhhhhhhhhhhhhhhhhssshhhk..",
+        "khhhhhhhhhhhhhhhhhhhssshhhk..",
+        "khhhhhhhhhhhhhhhhhhhhhhhhhkk.",
+        "khhhhhhhhhhhhhhhkkkkkkkkkkkkk",
+        "khhhhhhhsshhhhhkdaaaaxWWxxxkk",
+        "kpphhhhhsssphhkdaaaaxWWxxxxk.",
+        "kppphhpsssspphkddaaxWWxxxbbk.",
+        "kpppphsssppppkkdddddddddk....",
+        "kppppppppppkkbkkkkkkkkkkk....",
+        ".kpppppppkkbcakSLHLLSSLLk....",
+        ".kqqppppkbbdakSSLSLLLSSLkkk..",
+        "..kqqqpkbcdakkMMkbbbbbbbbbbkk",
+        "...kqqqkbaakacccccccccccccckk",
+        "....kkqkddkbkkkbbkkkkkkkbbkk.",
+        "......kkkkkbkMMbbkk....kbbkk.",
+        "...........kcbkbbkk....kbbkk.",
+        "............kbkbbkkkkkkkbbkk.",
+        ".............kkccccccccccck..",
+        "..............kbbbbbbbbbbbk..",
+        "...............kkkkkkkkkkk...",
+      ],
+      { k, h, W, s: st, p: hs, q: hd, d, a, b, c, x: glass, S, L, H, M },
+    );
   }
 
-const palette = [null],
-  tiles = Buffer.alloc(width * height * frames.length),
-  keys = new Map();
-for (let n = 0; n < frames.length; n++)
-  for (let j = 0; j < 1920; j++) {
-    const offset =
-      4 *
-      ((Math.floor(n / 6) * 40 + Math.floor(j / 48)) * 288 +
-        (n % 6) * 48 +
-        (j % 48));
-    if (!atlas.data[offset + 3]) continue;
-    const [role, shade, num] = mask.data.subarray(offset, offset + 3);
-    const entry = role
-      ? [role, shade, num]
-      : [0, ...atlas.data.subarray(offset, offset + 3)];
-    const key = entry.join();
-    if (!keys.has(key)) keys.set(key, palette.push(entry) - 1);
-    tiles[n * 1920 + j] = keys.get(key);
+  // Straight and three-quarter views share the shell and rotate the stripe and cage.
+  function turnedHead(X, Y) {
+    const offset = diagonal ? 4 : 0;
+    path(k, 26, X - 1, Y, X + 1, Y);
+    path(hd, 22, X - 1, Y, X + 1, Y);
+    path(hs, 21, X - 1, Y - 1, X + 1, Y - 1);
+    path(h, 18, X - 2, Y - 3, X + 2, Y - 3);
+    path(W, 2, X - 8, Y - 6, X - 5, Y - 9, X, Y - 10);
+    path(st, 4, X + offset, Y - 10, X + offset * 2, Y + 9);
+    if (pose === 2 || pose === 4) {
+      box(X - 5 + offset, Y + 7, 10, 3, hd);
+      box(X - 4 + offset, Y + 7, 8, 2, w);
+      return;
+    }
+    const cx = X + offset;
+    path(k, 8, cx - 7, Y + 1, cx + 7, Y + 1);
+    path(a, 3, cx - 7, Y, cx + 7, Y);
+    for (const m of [-7, 2]) {
+      box(cx + m, Y - 1, 6, 2, glass);
+      box(cx + m + 2, Y - 1, 2, 2, W);
+    }
+    box(cx - 9, Y + 4, 18, 9, k);
+    box(cx - 7, Y + 4, 14, 2, L);
+    box(cx - 9, Y + 6, 18, 2, c);
+    box(cx - 7, Y + 10, 14, 2, b);
+    for (const m of [-8, 0, 6]) box(cx + m, Y + 8, 2, 2, b);
   }
-if (palette.length > 256) throw Error("Palette limit");
-module.exports = { palette, tiles: tiles.toString("base64") };
+  leg(true);
+  arm(true);
+  if (prone) {
+    path(k, 19, 34, floor - 2, 50, floor - 2);
+    path(js, 15, 34, floor - 2, 50, floor - 2);
+    path(j, 9, 34, floor - 4, 50, floor - 4);
+    path(jl, 2, 34, floor - 8, 50, floor - 8);
+    leg(false);
+    head(64, floor - (down ? 4 : 10));
+    arm(false);
+  } else {
+    leg(false);
+    torso();
+    arm(false);
+    if (straight || diagonal) turnedHead(x + (diagonal ? 4 : 0), y - 19);
+    else if (set) head(x + 12, y - 9);
+    else if (block) head(x + 8, 2 * Math.round((y - 16) / 2));
+    else head(x + 4, y - (catching ? 17 : warm && i === 2 ? 17 : 21));
+    if (front) glove(...front, false, catching);
+  }
+  return { buf, label };
+}
+// Deduplicate color combinations across the 54 poses. Omit cells with less
+// than half coverage and retain the lower-left sample for sharp diagonals.
+const recipes = [null],
+  keys = new Map(),
+  tiles = Buffer.alloc(54 * 48 * 40 * 2);
+for (let frame = 0; frame < 54; frame++) {
+  const { buf, label } = draw(Math.floor(frame / 6), frame % 6);
+  for (let pixel = 0; pixel < 1920; pixel++) {
+    const start = Math.floor(pixel / 48) * 192 + 2 * (pixel % 48);
+    const indices = [start, start + 1, start + 96, start + 97];
+    const samples = indices.map((q) => buf[q]).filter(Boolean);
+    if (samples.length < 2) continue;
+    const dominant = samples.find(
+      (v) => samples.filter((q) => q === v).length > samples.length / 2,
+    );
+    const number = indices.map((q) => label[q]).filter(Boolean);
+    const entry = [
+      number.length >= 3 ? number[0] : 0,
+      ...(dominant ? [dominant] : samples),
+    ];
+    const key = entry.join();
+    if (!keys.has(key)) keys.set(key, recipes.push(entry) - 1);
+    tiles.writeUInt16LE(keys.get(key), 2 * (frame * 1920 + pixel));
+  }
+}
+module.exports = { inks, recipes, tiles: tiles.toString("base64") };

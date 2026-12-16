@@ -80,6 +80,49 @@ const { chromium } = require("playwright-core"),
     await p.keyboard.press("1");
     await photo("classic");
     assert.equal(await ev("viewWidth()"), 298);
+    await ev("goMenu()");
+    await p.evaluate(() => {
+      // Check every kit and pose, including mirrored two-digit jerseys.
+      for (let team = 0; team < teams.length; team++) {
+        selected = [team, (team + 1) % teams.length];
+        for (const swap of [false, true]) {
+          reverseKits = swap;
+          const kit = club(0).uniforms[uniformSide(0)];
+          const ink = playerPalette(kit).ink;
+          for (let pose = 0; pose < 54; pose++) {
+            const sprite = uniformSprite(pose, 0, 27, swap);
+            const image = sprite.getContext("2d").getImageData(0, 0, 48, 40);
+            const pixels = new Uint32Array(image.data.buffer);
+            if (
+              sprite.width !== 48 ||
+              sprite.height !== 40 ||
+              pixels.filter(Boolean).length < 180
+            )
+              throw Error("Invalid sprite " + [team, swap, pose]);
+            if (pose === 0 || pose === 6 || pose === 42) {
+              let cells = 0;
+              for (let i = 0; i < 1920; i++) {
+                const cell = art.recipes[playerPixels[pose * 1920 + i]]?.[0];
+                if (!cell) continue;
+                cells++;
+                const col = (cell - 1) % 7,
+                  row = Math.floor((cell - 1) / 7);
+                const x = swap ? 6 - col : col;
+                if (
+                  ["1110111", "0010001", "1110001", "1000010", "1110010"][row][
+                    x
+                  ] === "1" &&
+                  pixels[i] !== ink
+                )
+                  throw Error("Missing jersey pixel");
+              }
+              if (cells !== 35) throw Error("Clipped jersey " + pose);
+            }
+          }
+        }
+      }
+    });
+    console.log("All 54 poses across 64 uniforms passed");
     assert.deepEqual(errors, []);
   } finally {
     await b.close();
