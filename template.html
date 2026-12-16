@@ -201,7 +201,12 @@ __SHELL__
  main.live.classic :is(#pause,#full){width:min(calc(var(--room) / 2 - 5px),clamp(38px,11dvh,48px));height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
  main.live.classic :is(#pause,#full) svg{color:#68e4d0;width:55%;height:55%}
  main.live.classic:not(.reviewing) #pad{display:contents}
- main.live.classic #cross{position:absolute;left:var(--mid);top:54%;transform:translate(-50%,-50%);touch-action:none;-webkit-touch-callout:none;filter:drop-shadow(0 4px 1px #020b18a6)}
+ main.live.classic #cross{
+  /* Inset the art inside the touch area and account for the 6px field frame. */
+  padding:clamp(3px,.55vw,5px);background-origin:content-box;background-repeat:no-repeat;
+  position:absolute;left:calc(var(--mid) - 3px);top:54%;transform:translate(-50%,-50%);
+  touch-action:none;-webkit-touch-callout:none;filter:drop-shadow(0 4px 1px #020b18a6)
+ }
  main.live.classic #pad button{touch-action:none;-webkit-tap-highlight-color:transparent}
  main.live.classic #fire{
   position:absolute;right:var(--mid);top:54%;transform:translate(50%,-50%);

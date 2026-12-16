@@ -185,6 +185,11 @@ const { chromium } = require("playwright-core"),
       assert(Math.abs(field.x * 2 + field.width - width) < 1);
       assert(Math.abs(field.y * 2 + field.height - height) < 1);
       assert(pad.x >= 0 && pad.x + pad.width < field.x);
+      const left = await bounds('#cross [data-key="ArrowLeft"]');
+      const right = await bounds('#cross [data-key="ArrowRight"]');
+      const gap = field.x - 6 - (right.x + right.width);
+      assert(gap >= 8 && Math.abs(gap - left.x) < 1);
+      assert(right.x + right.width <= pad.x + pad.width - 3);
       assert(top.x > field.x + field.width && top.x === bottom.x);
       assert(gear.y + gear.height < top.y && top.y + top.height < bottom.y);
       assert(bottom.y + bottom.height + 24 < height);
