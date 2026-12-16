@@ -160,12 +160,14 @@ function gameBar() {
     lettering(
       team.abbr,
       edge + d * 24,
-      10,
+      i && g.rival ? 6.5 : 10,
       8.5,
       white,
       i ? "right" : "left",
       sw - 51,
     );
+    if (i && g.rival)
+      lettering(g.rival.handle, edge + d * 24, 15, 5, white, "right", sw - 47);
     lettering(g.score[i], end - d * 13, 10, 11, white, "center", 20);
     if (i === g.off) arrow(end + d * 2, 10, d, yellow, 3);
   }
@@ -501,6 +503,18 @@ function matchReport(final) {
       );
   });
   if (final) {
+    if (g.rival)
+      lettering(
+        g.rival.handle +
+          " WANTS A REMATCH    /    SIM RECORD  " +
+          simRecord.join("-"),
+        128,
+        182,
+        6.2,
+        sky,
+        "center",
+        w - 30,
+      );
     actionButton("REMATCH", 6, 190, 78, 25, rematch, true);
     actionButton("NEXT RIVAL", 89, 190, 92, 25, nextOpponent);
     actionButton("MENU", 186, 190, 64, 25, goMenu);

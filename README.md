@@ -8,13 +8,29 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
-Pick two helmets and press **Enter**. You control the home team. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+Pick your home helmet, then choose how to play. **VS CPU** (Enter) starts immediately against the selected visitor. **Online Sim** (O) finds a fictional rival who picks a team. You always control the home team. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
 ## Overtime and injuries
 
 **No ties.** If regulation ends level, you receive the overtime kickoff. There is no clock. The first touchdown, field goal or safety wins immediately, with no extra point.
 
 Each game has an 8% chance to schedule one injury on an eligible tackle. Only starting quarterbacks, running backs, wide receivers and tight ends can be hurt. If that tackle never happens, everyone stays healthy. Teammates kneel while the player is down, and the injury report shows both jersey numbers. The backup plays the rest of the game, including overtime. A rematch restores both starting teams.
+
+## Online Sim
+
+Matchmaking, profiles, connection bars, reactions and play selection are simulated locally. No other person connects. Press Escape or choose Cancel during the 3–9 second search or the team reveal.
+
+| Rival style | What to watch for |
+| --- | --- |
+| Gunslinger | Passes often and looks for deep routes. |
+| Ground & Pound | Keeps running, especially on short downs. |
+| Blitz Happy | Sends six rushers frequently. |
+| Conservative | Checks down, favors zones and kicks on fourth down. |
+| Gambler | Goes for short fourth downs near midfield. |
+| Balanced | Mixes calls according to down and distance. |
+| Clock Killer | Takes longer to choose and leans on the run. |
+
+Your rival decides while you browse the playbook. The status changes to **Play Locked** when ready. Choosing first locks your own call until both teams are ready. Rematch keeps the same opponent. Next Rival starts a new search. Completed Online Sim wins and losses are saved in this browser when local storage is available.
 
 ## Kickoffs
 

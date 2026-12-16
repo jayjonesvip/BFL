@@ -5,32 +5,35 @@ function shuffleTeams() {
   tone("tap");
 }
 function rematch() {
-  newGame(g.series.slice());
+  newGame(g.series.slice(), g.rival);
 }
 function nextOpponent() {
+  if (g.rival) return findRival();
   const pool = teams.map((_, i) => i).filter((i) => !selected.includes(i));
   selected[1] = pool[pick(pool.length)];
   newGame();
 }
 function arcadeMenu() {
   previewKits();
-  const hot = hit(12, 199, 328, 27, () => newGame());
-  const ink = hot ? white : yellow;
-  rect(13, 201, 328, 27, "#9b411d");
-  panel(12, 199, 328, 27, 3, ink, white);
-  rect(14, 200, 324, 1, "#ffffff92");
-  rect(14, 224, 324, 1, "#af4b1859");
-  lettering("KICK OFF", 176, 212, 12, black, "center");
-  for (const side of [-1, 1])
-    for (let n = 0; n < 3; n++)
-      for (let row = -6; row <= 6; row++)
-        rect(
-          174 + side * (48 + 10 * n - Math.abs(row)),
-          212 + row,
-          5,
-          1,
-          ["#0a1b30", "#0a1b3099", "#0a1b304d"][n],
-        );
+  for (const sim of [false, true]) {
+    const x = sim ? 179 : 12;
+    const hot = hit(x, 199, 161, 27, sim ? findRival : () => newGame());
+    const ink = hot ? white : sim ? sky : yellow;
+    rect(x + 1, 201, 161, 27, sim ? "#146761" : "#9b411d");
+    panel(x, 199, 161, 27, 3, ink, white);
+    panel(x + 7, 205, 25, 15, 2, navy);
+    lettering(sim ? "O" : "ENTER", x + 19.5, 212.5, 5.6, ink, "center", 21);
+    lettering(
+      sim ? "ONLINE SIM" : "VS CPU",
+      x + 94,
+      212.5,
+      10.8,
+      black,
+      "center",
+      105,
+    );
+    arrow(x + 148, 212, 1, black, 5);
+  }
   button("SHUFFLE", 12, 231, 92, shuffleTeams, navy, sky, 19);
   button("SWAP JERSEYS", 108, 231, 116, swapKits, navy, sky, 19);
   button(quarters + " MIN QTR", 228, 231, 112, changeTime, navy, sky, 19);

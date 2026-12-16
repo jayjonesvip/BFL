@@ -148,8 +148,9 @@ function playHeader(left, width, who) {
     7.3,
     white,
     "left",
-    width - 141,
+    width - (g.rival ? 186 : 141),
   );
+  if (g.rival) return rivalStatus(left, width);
   lettering(
     attack
       ? mouseOnly
@@ -511,17 +512,18 @@ function callScreen() {
   const left = -fieldPad(),
     width = viewWidth(),
     i = g.off,
-    who = g.calls[i] < 0 ? i : 1 - i;
+    who = g.rival ? 0 : g.calls[i] < 0 ? i : 1 - i;
   const w = (width - 28) / 4;
   hoverPlay = -1;
   playHeader(left, width, who);
   for (let k = 0; k < 8; k++) {
     const x = left + 8 + (k % 4) * (w + 4),
       y = k < 4 ? 48 : 123;
-    const over = hit(x, y, w, 71, () => choose(who, k));
+    const over = !g.waiting && hit(x, y, w, 71, () => choose(who, k));
     if (over) hoverPlay = k;
     callCard(x, y, w, k, who, over || (!mouseOnly && g.hover === k % 4));
   }
+  if (g.waiting) return waitScreen();
   if (who !== i) {
     if (hoverPlay >= 0)
       lettering(
@@ -554,7 +556,7 @@ function callScreen() {
   for (const [j, kind] of ["punt", "fg"].entries()) {
     const x = left + 8 + j * (sw + 4),
       y = 199,
-      over = hit(x, y, sw, 20, () => kick(i, kind));
+      over = hit(x, y, sw, 20, () => specialCall(i, kind));
     panel(
       x,
       y,

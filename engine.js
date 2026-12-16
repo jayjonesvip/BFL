@@ -74,11 +74,68 @@ function randomRoll() {
   return [sum + x + (sum >> 8), sum, y, z][x & 3] & 255;
 }
 const stagger = (a) => (g.frame + 22 - a.i * 11 - a.k) & 3;
-function newGame(series = [0, 0]) {
+// These tendencies are chosen once per simulated rival, never in response to a user's call.
+const rivalStyles = [
+  { name: "Gunslinger", tip: "Attacks deep downfield", pass: 0.79, deep: 1 },
+  {
+    name: "Ground & Pound",
+    tip: "Runs early and fights for short yardage",
+    pass: 0.24,
+  },
+  {
+    name: "Blitz Happy",
+    tip: "Sends extra rushers on defense",
+    pass: 0.52,
+    blitz: true,
+  },
+  {
+    name: "Conservative",
+    tip: "Short throws and safe fourth downs",
+    pass: 0.43,
+    deep: -1,
+    safe: true,
+  },
+  {
+    name: "Gambler",
+    tip: "Goes for it near midfield",
+    pass: 0.6,
+    gamble: true,
+  },
+  { name: "Balanced", tip: "Mixes runs and passes by down", pass: 0.51 },
+  {
+    name: "Clock Killer",
+    tip: "Takes time and favors the run",
+    pass: 0.33,
+    slow: true,
+  },
+];
+function rivalOffense(need) {
+  const style = g.rival.style;
+  let chance = style.pass;
+  if (g.down >= 3)
+    chance = need <= 3 ? chance * 0.57 : Math.min(0.96, chance + 0.34);
+  if (g.q === 4 && g.time < 2700 && g.score[1] < g.score[0])
+    chance = Math.max(0.82, chance);
+  return pick(4) + (Math.random() < chance ? 4 : 0);
+}
+function rivalDecisionTime() {
+  if (g.down === 4) return 180 + pick(121);
+  if (g.rival.style.slow) return 135 + pick(46);
+  return pick(7) === 0 ? 30 + pick(28) : 60 + pick(121);
+}
+function specialCall(i, kind) {
+  if (!g.rival) return kick(i, kind);
+  if (g.waiting) return;
+  g.waiting = { i, kind };
+  g.advanceAt = (i === 1 ? g.lockAt : Math.max(g.age, g.lockAt)) + 24;
+  tone("select");
+}
+function newGame(series = [0, 0], rival = null) {
   const period = quarters * 3600;
   g = {
     period,
     series,
+    rival,
     random: [pick(256), pick(256), pick(256)],
     frame: 0,
     q: 1,
@@ -466,9 +523,18 @@ function call() {
   let i = g.off,
     n = yard(g.spot, i),
     need = Math.abs(g.spot - g.line) / 8;
+  g.waiting = null;
+  g.lockAt = g.rival ? rivalDecisionTime() : 0;
   if (!playing(i)) {
+    const gamble =
+      g.down === 4 &&
+      g.rival?.style.gamble &&
+      (g.q !== 5 || n <= 62) &&
+      n >= 40 &&
+      (need <= 4 || (need <= 8 && n >= 50 && pick(2)));
     if (
       g.down === 4 &&
+      !gamble &&
       !(
         g.q >= 4 &&
         g.time < 3200 &&
@@ -476,12 +542,18 @@ function call() {
         g.score[1 - i] - g.score[i] > 3
       )
     ) {
-      if (n > 62) return kick(i, "fg");
-      if (need > 1 || n < 52) return kick(i, "punt");
+      if (n > 62) {
+        if (!g.rival) return kick(i, "fg");
+        specialCall(i, "fg");
+      } else if (need > 1 || n < 52 || g.rival?.style.safe) {
+        if (!g.rival) return kick(i, "punt");
+        specialCall(i, "punt");
+      }
     }
-    g.calls[i] =
-      pick(4) +
-      (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
+    g.calls[i] = g.rival
+      ? rivalOffense(need)
+      : pick(4) +
+        (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
   }
   if (!playing(1 - i)) g.calls[1 - i] = autoCoverage();
   // Leave a short input buffer between post-play animation and the playbook.
@@ -496,6 +568,7 @@ function call() {
 function choose(i, n) {
   if (
     mode !== "call" ||
+    g.waiting ||
     g.calls[i] >= 0 ||
     !playing(i) ||
     (i !== g.off && g.calls[g.off] < 0)
@@ -503,7 +576,11 @@ function choose(i, n) {
     return;
   g.calls[i] = n;
   tone("select");
-  if (!g.calls.includes(-1)) lineup();
+  if (!g.calls.includes(-1)) {
+    if (!g.rival) return lineup();
+    g.waiting = { i };
+    g.advanceAt = Math.max(g.age, g.lockAt) + 24;
+  }
 }
 // Table-driven play model. The importer resolves game offsets into football
 // actions. There is no processor, instruction emulation or cartridge runtime.
@@ -742,6 +819,8 @@ const coverages = [
   },
 ];
 function autoCoverage() {
+  if (g.rival?.style.blitz && pick(100) < 53) return 7;
+  if (g.rival?.style.safe && pick(100) < 55) return 2 + pick(3);
   const need = Math.abs(g.line - g.spot) / 8;
   const short = need <= 3 || yard(g.spot, g.off) >= 92,
     long = g.down >= 3 && need >= 7;
@@ -1206,6 +1285,17 @@ function cpuPass(a) {
       );
       break;
     }
+  }
+  const bias = g.rival?.style.deep;
+  if (bias && g.targets.length && pick(100) < 78) {
+    // Prefer depth or checkdowns, with a penalty for tight coverage.
+    const score = (r) =>
+      bias * (r.x - g.snapX) * dir(g.off) +
+      Math.min(30, ...defenders().map((d) => dist(d, r))) * 1.4;
+    g.target = g.targets.reduce(
+      (best, r, index) => (score(r) > score(g.targets[best]) ? index : best),
+      0,
+    );
   }
   throwBall();
 }
@@ -2847,6 +2937,7 @@ function endOfPlay(x, label) {
 }
 function dead(msg, next, firstDown = null) {
   g.firstDown = firstDown;
+  if (g.rival) g.reaction = rivalReaction(msg, firstDown);
   g.msg = msg;
   g.next = next;
   phase("dead");
@@ -2945,6 +3036,7 @@ function proceed() {
   if (g.q === 5 || (g.q === 4 && expired)) {
     if (g.score[0] !== g.score[1]) {
       g.series[Number(g.score[1] > g.score[0])]++;
+      if (g.rival) finishRival();
       phase("final");
       tone("start");
       return;
@@ -2973,12 +3065,24 @@ function proceed() {
 }
 function step() {
   ticks++;
+  if (mode === "matching" && !overlay) return advanceSearch();
   if (overlay || !g || mode === "menu" || mode === "list") return;
   g.frame++;
   advanceRandom();
   g.age++;
   switch (mode) {
     case "call":
+      if (g.rival) {
+        if (g.age === g.lockAt) tone("tap");
+        if (g.waiting && g.age >= g.advanceAt) {
+          const { i, kind } = g.waiting;
+          g.waiting = null;
+          held.clear();
+          if (kind) kick(i, kind);
+          else lineup();
+          break;
+        }
+      }
       keys.forEach((pad, i) => {
         if (g.callWait[i])
           g.callWait[i] = pad.some((k) => held.has(k))

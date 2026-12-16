@@ -731,6 +731,7 @@ function render() {
     return;
   }
   drawGame(false);
+  if (mode === "dead" && g.reaction && g.age >= 18) reactionToast();
   if (overlay) modal();
   canvas.style.cursor = hits.some((r) => inside(r.x, r.y, r.w, r.h))
     ? "pointer"
@@ -738,14 +739,18 @@ function render() {
   let hint =
     {
       menu: BFL_DATA.modern
-        ? "Enter Kick Off  ·  S Shuffle  ·  T Quarter length"
+        ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
         : "Click a helmet to pick a team  ·  Enter to kick off",
+      matching: "Local simulation  ·  Esc to cancel",
       list: "Arrow keys to browse  ·  Enter to select",
-      call: mouseOnly
-        ? "Click or tap a play"
-        : mode === "call" && g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
-          ? "Release the controls or click a play"
-          : "Click a play or press 1–8",
+      call: g?.waiting
+        ? "Waiting for play selection"
+        : mouseOnly
+          ? "Click or tap a play"
+          : mode === "call" &&
+              g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
+            ? "Release the controls or click a play"
+            : "Click a play or press 1–8",
       ready:
         game && playing(g.off)
           ? g.pass
@@ -823,7 +828,8 @@ function render() {
 
 function drawGame(reviewing) {
   arena();
-  if (mode === "menu") menu();
+  if (mode === "matching") searchScreen();
+  else if (mode === "menu") menu();
   else if (mode === "list") list();
   else {
     const pad = fieldPad();
@@ -1059,8 +1065,13 @@ function press(code) {
     a = code === "KeyX",
     b = code === "KeyZ",
     dirkey = keys[0].indexOf(code);
+  if (mode === "matching") {
+    if (esc || b) cancelSearch();
+    return;
+  }
   if (mode === "menu") {
     if (start) newGame();
+    else if (code === "KeyO") findRival();
     else if (BFL_DATA.modern && code === "KeyS") shuffleTeams();
     else if (a || code === "Space") listOpen(side);
     else if (dirkey === 0 || dirkey === 3 || b) {
@@ -1113,13 +1124,13 @@ function press(code) {
     return;
   }
   if (mode === "call") {
-    if (mouseOnly) return;
+    if (mouseOnly || g.waiting) return;
     if (
       playing(g.off) &&
       g.calls[g.off] < 0 &&
       (code === "KeyP" || code === "KeyF")
     ) {
-      kick(g.off, code === "KeyP" ? "punt" : "fg");
+      specialCall(g.off, code === "KeyP" ? "punt" : "fg");
       return;
     }
     if (
@@ -1228,6 +1239,7 @@ window.addEventListener("keydown", (e) => {
       "KeyH",
       "KeyT",
       "KeyU",
+      "KeyO",
       "KeyN",
     ].includes(e.code) ||
     e.code.startsWith("Digit")
@@ -1317,7 +1329,7 @@ observePlay = (first) => {
 if (BFL_DATA.modern) {
   canvas.setAttribute(
     "aria-label",
-    "BFL Browser Football League. Enter starts with a kickoff. S shuffles teams. H opens controls.",
+    "BFL Browser Football League. Enter starts VS CPU. O starts Online Sim against a simulated opponent. S shuffles teams. H opens controls.",
   );
 }
 let previous = 0,

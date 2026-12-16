@@ -91,6 +91,7 @@ function createReplay() {
       completed,
     } = g;
     const state = {
+      rival: g.rival,
       carryMove: g.carryMove && { ...g.carryMove },
       truckReady: g.truckReady,
       truckHit: g.truckHit,

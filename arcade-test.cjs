@@ -136,7 +136,9 @@ const url = require("url").pathToFileURL(
     await p.setViewportSize({ width: 390, height: 820 });
     await p.reload();
     await click(280, 210);
-    assert.equal(await ev("mode"), "kick");
+    assert.equal(await ev("mode"), "matching");
+    await key("Escape");
+    assert.equal(await ev("mode"), "menu");
     await p.reload();
     await click(65, 212);
     assert.deepEqual(await ev("[mode,g.time]"), ["kick", 18000]);

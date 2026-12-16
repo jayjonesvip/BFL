@@ -487,11 +487,68 @@ function randomRoll() {
   return [sum + x + (sum >> 8), sum, y, z][x & 3] & 255;
 }
 const stagger = (a) => (g.frame + 22 - a.i * 11 - a.k) & 3;
-function newGame(series = [0, 0]) {
+// These tendencies are chosen once per simulated rival, never in response to a user's call.
+const rivalStyles = [
+  { name: "Gunslinger", tip: "Attacks deep downfield", pass: 0.79, deep: 1 },
+  {
+    name: "Ground & Pound",
+    tip: "Runs early and fights for short yardage",
+    pass: 0.24,
+  },
+  {
+    name: "Blitz Happy",
+    tip: "Sends extra rushers on defense",
+    pass: 0.52,
+    blitz: true,
+  },
+  {
+    name: "Conservative",
+    tip: "Short throws and safe fourth downs",
+    pass: 0.43,
+    deep: -1,
+    safe: true,
+  },
+  {
+    name: "Gambler",
+    tip: "Goes for it near midfield",
+    pass: 0.6,
+    gamble: true,
+  },
+  { name: "Balanced", tip: "Mixes runs and passes by down", pass: 0.51 },
+  {
+    name: "Clock Killer",
+    tip: "Takes time and favors the run",
+    pass: 0.33,
+    slow: true,
+  },
+];
+function rivalOffense(need) {
+  const style = g.rival.style;
+  let chance = style.pass;
+  if (g.down >= 3)
+    chance = need <= 3 ? chance * 0.57 : Math.min(0.96, chance + 0.34);
+  if (g.q === 4 && g.time < 2700 && g.score[1] < g.score[0])
+    chance = Math.max(0.82, chance);
+  return pick(4) + (Math.random() < chance ? 4 : 0);
+}
+function rivalDecisionTime() {
+  if (g.down === 4) return 180 + pick(121);
+  if (g.rival.style.slow) return 135 + pick(46);
+  return pick(7) === 0 ? 30 + pick(28) : 60 + pick(121);
+}
+function specialCall(i, kind) {
+  if (!g.rival) return kick(i, kind);
+  if (g.waiting) return;
+  g.waiting = { i, kind };
+  g.advanceAt = (i === 1 ? g.lockAt : Math.max(g.age, g.lockAt)) + 24;
+  tone("select");
+}
+function newGame(series = [0, 0], rival = null) {
   const period = quarters * 3600;
   g = {
     period,
     series,
+    rival,
     random: [pick(256), pick(256), pick(256)],
     frame: 0,
     q: 1,
@@ -879,9 +936,18 @@ function call() {
   let i = g.off,
     n = yard(g.spot, i),
     need = Math.abs(g.spot - g.line) / 8;
+  g.waiting = null;
+  g.lockAt = g.rival ? rivalDecisionTime() : 0;
   if (!playing(i)) {
+    const gamble =
+      g.down === 4 &&
+      g.rival?.style.gamble &&
+      (g.q !== 5 || n <= 62) &&
+      n >= 40 &&
+      (need <= 4 || (need <= 8 && n >= 50 && pick(2)));
     if (
       g.down === 4 &&
+      !gamble &&
       !(
         g.q >= 4 &&
         g.time < 3200 &&
@@ -889,12 +955,18 @@ function call() {
         g.score[1 - i] - g.score[i] > 3
       )
     ) {
-      if (n > 62) return kick(i, "fg");
-      if (need > 1 || n < 52) return kick(i, "punt");
+      if (n > 62) {
+        if (!g.rival) return kick(i, "fg");
+        specialCall(i, "fg");
+      } else if (need > 1 || n < 52 || g.rival?.style.safe) {
+        if (!g.rival) return kick(i, "punt");
+        specialCall(i, "punt");
+      }
     }
-    g.calls[i] =
-      pick(4) +
-      (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
+    g.calls[i] = g.rival
+      ? rivalOffense(need)
+      : pick(4) +
+        (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
   }
   if (!playing(1 - i)) g.calls[1 - i] = autoCoverage();
   // Leave a short input buffer between post-play animation and the playbook.
@@ -909,6 +981,7 @@ function call() {
 function choose(i, n) {
   if (
     mode !== "call" ||
+    g.waiting ||
     g.calls[i] >= 0 ||
     !playing(i) ||
     (i !== g.off && g.calls[g.off] < 0)
@@ -916,7 +989,11 @@ function choose(i, n) {
     return;
   g.calls[i] = n;
   tone("select");
-  if (!g.calls.includes(-1)) lineup();
+  if (!g.calls.includes(-1)) {
+    if (!g.rival) return lineup();
+    g.waiting = { i };
+    g.advanceAt = Math.max(g.age, g.lockAt) + 24;
+  }
 }
 // Table-driven play model. The importer resolves game offsets into football
 // actions. There is no processor, instruction emulation or cartridge runtime.
@@ -1155,6 +1232,8 @@ const coverages = [
   },
 ];
 function autoCoverage() {
+  if (g.rival?.style.blitz && pick(100) < 53) return 7;
+  if (g.rival?.style.safe && pick(100) < 55) return 2 + pick(3);
   const need = Math.abs(g.line - g.spot) / 8;
   const short = need <= 3 || yard(g.spot, g.off) >= 92,
     long = g.down >= 3 && need >= 7;
@@ -1619,6 +1698,17 @@ function cpuPass(a) {
       );
       break;
     }
+  }
+  const bias = g.rival?.style.deep;
+  if (bias && g.targets.length && pick(100) < 78) {
+    // Prefer depth or checkdowns, with a penalty for tight coverage.
+    const score = (r) =>
+      bias * (r.x - g.snapX) * dir(g.off) +
+      Math.min(30, ...defenders().map((d) => dist(d, r))) * 1.4;
+    g.target = g.targets.reduce(
+      (best, r, index) => (score(r) > score(g.targets[best]) ? index : best),
+      0,
+    );
   }
   throwBall();
 }
@@ -3260,6 +3350,7 @@ function endOfPlay(x, label) {
 }
 function dead(msg, next, firstDown = null) {
   g.firstDown = firstDown;
+  if (g.rival) g.reaction = rivalReaction(msg, firstDown);
   g.msg = msg;
   g.next = next;
   phase("dead");
@@ -3358,6 +3449,7 @@ function proceed() {
   if (g.q === 5 || (g.q === 4 && expired)) {
     if (g.score[0] !== g.score[1]) {
       g.series[Number(g.score[1] > g.score[0])]++;
+      if (g.rival) finishRival();
       phase("final");
       tone("start");
       return;
@@ -3386,12 +3478,24 @@ function proceed() {
 }
 function step() {
   ticks++;
+  if (mode === "matching" && !overlay) return advanceSearch();
   if (overlay || !g || mode === "menu" || mode === "list") return;
   g.frame++;
   advanceRandom();
   g.age++;
   switch (mode) {
     case "call":
+      if (g.rival) {
+        if (g.age === g.lockAt) tone("tap");
+        if (g.waiting && g.age >= g.advanceAt) {
+          const { i, kind } = g.waiting;
+          g.waiting = null;
+          held.clear();
+          if (kind) kick(i, kind);
+          else lineup();
+          break;
+        }
+      }
       keys.forEach((pad, i) => {
         if (g.callWait[i])
           g.callWait[i] = pad.some((k) => held.has(k))
@@ -4155,6 +4259,7 @@ function createReplay() {
       completed,
     } = g;
     const state = {
+      rival: g.rival,
       carryMove: g.carryMove && { ...g.carryMove },
       truckReady: g.truckReady,
       truckHit: g.truckHit,
@@ -5689,32 +5794,35 @@ function shuffleTeams() {
   tone("tap");
 }
 function rematch() {
-  newGame(g.series.slice());
+  newGame(g.series.slice(), g.rival);
 }
 function nextOpponent() {
+  if (g.rival) return findRival();
   const pool = teams.map((_, i) => i).filter((i) => !selected.includes(i));
   selected[1] = pool[pick(pool.length)];
   newGame();
 }
 function arcadeMenu() {
   previewKits();
-  const hot = hit(12, 199, 328, 27, () => newGame());
-  const ink = hot ? white : yellow;
-  rect(13, 201, 328, 27, "#9b411d");
-  panel(12, 199, 328, 27, 3, ink, white);
-  rect(14, 200, 324, 1, "#ffffff92");
-  rect(14, 224, 324, 1, "#af4b1859");
-  lettering("KICK OFF", 176, 212, 12, black, "center");
-  for (const side of [-1, 1])
-    for (let n = 0; n < 3; n++)
-      for (let row = -6; row <= 6; row++)
-        rect(
-          174 + side * (48 + 10 * n - Math.abs(row)),
-          212 + row,
-          5,
-          1,
-          ["#0a1b30", "#0a1b3099", "#0a1b304d"][n],
-        );
+  for (const sim of [false, true]) {
+    const x = sim ? 179 : 12;
+    const hot = hit(x, 199, 161, 27, sim ? findRival : () => newGame());
+    const ink = hot ? white : sim ? sky : yellow;
+    rect(x + 1, 201, 161, 27, sim ? "#146761" : "#9b411d");
+    panel(x, 199, 161, 27, 3, ink, white);
+    panel(x + 7, 205, 25, 15, 2, navy);
+    lettering(sim ? "O" : "ENTER", x + 19.5, 212.5, 5.6, ink, "center", 21);
+    lettering(
+      sim ? "ONLINE SIM" : "VS CPU",
+      x + 94,
+      212.5,
+      10.8,
+      black,
+      "center",
+      105,
+    );
+    arrow(x + 148, 212, 1, black, 5);
+  }
   button("SHUFFLE", 12, 231, 92, shuffleTeams, navy, sky, 19);
   button("SWAP JERSEYS", 108, 231, 116, swapKits, navy, sky, 19);
   button(quarters + " MIN QTR", 228, 231, 112, changeTime, navy, sky, 19);
@@ -6118,6 +6226,277 @@ function interceptionToast() {
   ctx.restore();
 }
 
+// Online Sim is local. All profiles, records and signal readings are fictional.
+let search = null;
+const simRecord = [0, 0];
+try {
+  const saved = JSON.parse(localStorage.getItem("bfl.sim.record"));
+  if (
+    Array.isArray(saved) &&
+    saved.length === 2 &&
+    saved.every((n) => Number.isSafeInteger(n) && n >= 0)
+  )
+    simRecord.splice(0, 2, ...saved);
+} catch {}
+function finishRival() {
+  if (g.recorded) return;
+  g.recorded = true;
+  const win = g.score[0] > g.score[1];
+  simRecord[win ? 0 : 1]++;
+  g.rival[win ? "losses" : "wins"]++;
+  try {
+    localStorage.setItem("bfl.sim.record", JSON.stringify(simRecord));
+  } catch {}
+}
+function findRival() {
+  const handles = [
+    "BlitzKing",
+    "TurboTom",
+    "FourthDown",
+    "PocketAce",
+    "PickSix",
+    "HuddleUp",
+    "NoPuntPete",
+    "GridironDad",
+    "TurfShark",
+    "GoalLine",
+    "DeepBall",
+    "JetSweep",
+    "RedZone",
+    "SneakAttack",
+  ];
+  const style = rivalStyles[pick(rivalStyles.length)];
+  const pool = teams.map((_, i) => i).filter((i) => !selected.includes(i));
+  const wins = 5 + pick(70),
+    losses = 3 + pick(56);
+  search = {
+    age: 0,
+    found: 180 + pick(361),
+    team: pool[pick(pool.length)],
+    rival: {
+      handle: handles[pick(handles.length)] + (10 + pick(90)),
+      style,
+      wins,
+      losses,
+      level: 1 + Math.floor((2 * wins + losses) / 4),
+      ping: 22 + pick(58),
+    },
+  };
+  g = null;
+  overlay = "";
+  held.clear();
+  mode = "matching";
+  tone("select");
+}
+function cancelSearch() {
+  search = null;
+  goMenu();
+  tone("tap");
+}
+function advanceSearch() {
+  const t = ++search.age - search.found;
+  if (t === 0 || t === 90) tone("select");
+  if (t === 150 || t === 210) tone("tap");
+  if (t >= 270) {
+    const { team, rival } = search;
+    search = null;
+    selected[1] = team;
+    newGame([0, 0], rival);
+  }
+}
+function signalBars(x, y, ping) {
+  const bars = ping < 55 ? 4 : 3;
+  for (let j = 0; j < 4; j++)
+    rect(x + j * 3, y - 2 * j, 2, 2 + j * 2, j < bars ? sky : "#36526a");
+}
+function simPing(rival) {
+  return (
+    rival.ping +
+    (quietMotion.matches
+      ? 0
+      : Math.round(5 * Math.sin(Math.floor(ticks / 48) * 1.31)))
+  );
+}
+function searchScreen() {
+  const { age, found, rival: r, team } = search,
+    t = age - found,
+    ready = t >= 90,
+    ping = simPing(r);
+  lobby();
+  rect(0, 45, 352, 211, "#061322c9");
+  panel(21, 49, 310, 171, 5, "#0a1c2e", "#48788b");
+  ribbon(23, 51, 306, 21, "#15354b");
+  lettering("ONLINE SIM", 32, 62, 9, sky);
+  lettering("SIMULATED  /  LOCAL", 319, 62, 6.7, white, "right");
+  if (t < 0) {
+    const connecting = age < 72;
+    for (let j = 0; j < 12; j++) {
+      const a = (j * Math.PI) / 6;
+      rect(
+        174 + Math.cos(a) * 22,
+        103 + Math.sin(a) * 22,
+        4,
+        4,
+        j === (quietMotion.matches ? 0 : Math.floor(age / 6) % 12)
+          ? yellow
+          : "#296681",
+      );
+    }
+    ctx.save();
+    ctx.translate(176, 105);
+    ctx.scale(2.5, 2.5);
+    spinningBall(0, 0, quietMotion.matches ? 0 : (age >> 2) & 3);
+    ctx.restore();
+    yardText(
+      connecting ? "CONNECTING TO SERVER" : "FINDING OPPONENT",
+      176,
+      147,
+      23,
+      white,
+      265,
+    );
+    lettering(
+      "00:0" +
+        Math.floor(age / 60) +
+        "   /   " +
+        nameOf(0).toUpperCase() +
+        " READY",
+      176,
+      165,
+      7.6,
+      sky,
+      "center",
+      260,
+    );
+    rect(55, 179, 242, 4, "#1b384f");
+    rect(55, 179, Math.round((age / found) * 242), 4, sky);
+    lettering(
+      "YOUR SIM RECORD    " + simRecord.join(" - "),
+      176,
+      202,
+      7.4,
+      yellow,
+      "center",
+    );
+  } else {
+    lettering("OPPONENT FOUND", 176, 83, 7.4, sky, "center");
+    yardText(r.handle, 176, 101, 26, white, 212);
+    lettering(
+      "LV " +
+        r.level +
+        "    /    " +
+        r.wins +
+        " W   " +
+        r.losses +
+        " L    /    " +
+        ping +
+        " MS",
+      169,
+      118,
+      7.2,
+      "#bbd3e6",
+      "center",
+      182,
+    );
+    signalBars(248, 121, ping);
+    panel(39, 129, 274, 43, 3, "#142e44", "#2b5267");
+    const accent = r.style.blitz ? "#ff9872" : yellow;
+    rect(39, 131, 3, 39, accent);
+    if (ready) helmet(team, 68, 131, 38, false);
+    else yardText("?", 68, 151, 28, sky, 30);
+    lettering(r.style.name.toUpperCase(), 98, 142, 10, accent, "left", 205);
+    lettering(r.style.tip.toUpperCase(), 98, 159, 6.9, white, "left", 205);
+    lettering(
+      ready ? nameOf(0) + "  VS  " + teams[team].name : "SELECTING TEAM...",
+      176,
+      186,
+      9.4,
+      white,
+      "center",
+      277,
+    );
+    lettering(
+      ready ? "KICKOFF IN  " + Math.ceil((270 - t) / 60) : "MATCH CONFIRMED",
+      176,
+      204,
+      8,
+      sky,
+      "center",
+    );
+  }
+  actionButton("CANCEL", 126, 227, 100, 21, cancelSearch);
+}
+function rivalStatus(left, width) {
+  const r = g.rival,
+    locked = g.age >= g.lockAt,
+    edge = left + width - 8;
+  const pulse = quietMotion.matches ? 1 : 0.7 + 0.3 * Math.sin(g.age / 8);
+  signalBars(edge - 135, 41, simPing(r));
+  lettering(r.handle, edge - 118, 38, 6.7, white, "left", 53);
+  ctx.save();
+  if (!locked) ctx.globalAlpha = pulse;
+  lettering(
+    locked ? "PLAY LOCKED" : "SELECTING...",
+    edge,
+    38,
+    6.6,
+    locked ? sky : yellow,
+    "right",
+    62,
+  );
+  ctx.restore();
+}
+function waitScreen() {
+  const r = g.rival,
+    locked = g.age >= g.lockAt;
+  rect(-fieldPad(), 28, viewWidth(), 196, "#051526ba");
+  panel(11, 84, 234, 73, 4, navy, locked ? sky : yellow);
+  lettering(
+    "ONLINE SIM   /   " + r.style.name.toUpperCase(),
+    128,
+    98,
+    7,
+    sky,
+    "center",
+    210,
+  );
+  yardText(
+    locked ? "PLAY LOCKED" : "WAITING FOR OPPONENT",
+    128,
+    119,
+    21,
+    white,
+    218,
+  );
+  const text = locked
+    ? r.handle + " SELECTED A PLAY"
+    : r.handle + " IS THINKING" + ".".repeat(1 + (Math.floor(g.age / 18) % 3));
+  lettering(text, 128, 141, 7.4, yellow, "center", 206);
+}
+
+function rivalReaction(msg, firstDown) {
+  if (g.frame - (g.lastReaction ?? -2000) < 1200) return null;
+  const scoring = msg === "TOUCHDOWN!",
+    stop = msg === "SACK!" || msg === "TURNOVER ON DOWNS";
+  if (!scoring && !stop && !(firstDown?.gain >= 20)) return null;
+  if (pick(100) >= (scoring ? 65 : 35)) return null;
+  g.lastReaction = g.frame;
+  const replies = stop
+    ? g.off
+      ? ["OUCH!", "GOOD DEFENSE!"]
+      : ["DENIED!", "GOT YOU!"]
+    : g.off
+      ? ["LET'S GO!", "WHAT A PLAY!"]
+      : ["NICE PLAY!", "NO WAY!"];
+  return replies[pick(replies.length)];
+}
+function reactionToast() {
+  const x = viewWidth() - 116;
+  panel(x, 29, 110, 19, 3, navy, sky);
+  lettering(g.rival.handle, x + 6, 38, 6.2, sky, "left", 45);
+  lettering(g.reaction, x + 104, 38, 6.2, white, "right", 48);
+}
+
 // Letter sizes are specified in cap heights so all three faces fit the same UI.
 const typefaces = ["Anton", "Exo 2", "Jersey 10"];
 let fontIndex = 0,
@@ -6268,8 +6647,9 @@ function playHeader(left, width, who) {
     7.3,
     white,
     "left",
-    width - 141,
+    width - (g.rival ? 186 : 141),
   );
+  if (g.rival) return rivalStatus(left, width);
   lettering(
     attack
       ? mouseOnly
@@ -6631,17 +7011,18 @@ function callScreen() {
   const left = -fieldPad(),
     width = viewWidth(),
     i = g.off,
-    who = g.calls[i] < 0 ? i : 1 - i;
+    who = g.rival ? 0 : g.calls[i] < 0 ? i : 1 - i;
   const w = (width - 28) / 4;
   hoverPlay = -1;
   playHeader(left, width, who);
   for (let k = 0; k < 8; k++) {
     const x = left + 8 + (k % 4) * (w + 4),
       y = k < 4 ? 48 : 123;
-    const over = hit(x, y, w, 71, () => choose(who, k));
+    const over = !g.waiting && hit(x, y, w, 71, () => choose(who, k));
     if (over) hoverPlay = k;
     callCard(x, y, w, k, who, over || (!mouseOnly && g.hover === k % 4));
   }
+  if (g.waiting) return waitScreen();
   if (who !== i) {
     if (hoverPlay >= 0)
       lettering(
@@ -6674,7 +7055,7 @@ function callScreen() {
   for (const [j, kind] of ["punt", "fg"].entries()) {
     const x = left + 8 + j * (sw + 4),
       y = 199,
-      over = hit(x, y, sw, 20, () => kick(i, kind));
+      over = hit(x, y, sw, 20, () => specialCall(i, kind));
     panel(
       x,
       y,
@@ -6867,12 +7248,14 @@ function gameBar() {
     lettering(
       team.abbr,
       edge + d * 24,
-      10,
+      i && g.rival ? 6.5 : 10,
       8.5,
       white,
       i ? "right" : "left",
       sw - 51,
     );
+    if (i && g.rival)
+      lettering(g.rival.handle, edge + d * 24, 15, 5, white, "right", sw - 47);
     lettering(g.score[i], end - d * 13, 10, 11, white, "center", 20);
     if (i === g.off) arrow(end + d * 2, 10, d, yellow, 3);
   }
@@ -7208,6 +7591,18 @@ function matchReport(final) {
       );
   });
   if (final) {
+    if (g.rival)
+      lettering(
+        g.rival.handle +
+          " WANTS A REMATCH    /    SIM RECORD  " +
+          simRecord.join("-"),
+        128,
+        182,
+        6.2,
+        sky,
+        "center",
+        w - 30,
+      );
     actionButton("REMATCH", 6, 190, 78, 25, rematch, true);
     actionButton("NEXT RIVAL", 89, 190, 92, 25, nextOpponent);
     actionButton("MENU", 186, 190, 64, 25, goMenu);
@@ -8467,6 +8862,7 @@ function render() {
     return;
   }
   drawGame(false);
+  if (mode === "dead" && g.reaction && g.age >= 18) reactionToast();
   if (overlay) modal();
   canvas.style.cursor = hits.some((r) => inside(r.x, r.y, r.w, r.h))
     ? "pointer"
@@ -8474,14 +8870,18 @@ function render() {
   let hint =
     {
       menu: BFL_DATA.modern
-        ? "Enter Kick Off  ·  S Shuffle  ·  T Quarter length"
+        ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
         : "Click a helmet to pick a team  ·  Enter to kick off",
+      matching: "Local simulation  ·  Esc to cancel",
       list: "Arrow keys to browse  ·  Enter to select",
-      call: mouseOnly
-        ? "Click or tap a play"
-        : mode === "call" && g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
-          ? "Release the controls or click a play"
-          : "Click a play or press 1–8",
+      call: g?.waiting
+        ? "Waiting for play selection"
+        : mouseOnly
+          ? "Click or tap a play"
+          : mode === "call" &&
+              g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
+            ? "Release the controls or click a play"
+            : "Click a play or press 1–8",
       ready:
         game && playing(g.off)
           ? g.pass
@@ -8559,7 +8959,8 @@ function render() {
 
 function drawGame(reviewing) {
   arena();
-  if (mode === "menu") menu();
+  if (mode === "matching") searchScreen();
+  else if (mode === "menu") menu();
   else if (mode === "list") list();
   else {
     const pad = fieldPad();
@@ -8795,8 +9196,13 @@ function press(code) {
     a = code === "KeyX",
     b = code === "KeyZ",
     dirkey = keys[0].indexOf(code);
+  if (mode === "matching") {
+    if (esc || b) cancelSearch();
+    return;
+  }
   if (mode === "menu") {
     if (start) newGame();
+    else if (code === "KeyO") findRival();
     else if (BFL_DATA.modern && code === "KeyS") shuffleTeams();
     else if (a || code === "Space") listOpen(side);
     else if (dirkey === 0 || dirkey === 3 || b) {
@@ -8849,13 +9255,13 @@ function press(code) {
     return;
   }
   if (mode === "call") {
-    if (mouseOnly) return;
+    if (mouseOnly || g.waiting) return;
     if (
       playing(g.off) &&
       g.calls[g.off] < 0 &&
       (code === "KeyP" || code === "KeyF")
     ) {
-      kick(g.off, code === "KeyP" ? "punt" : "fg");
+      specialCall(g.off, code === "KeyP" ? "punt" : "fg");
       return;
     }
     if (
@@ -8964,6 +9370,7 @@ window.addEventListener("keydown", (e) => {
       "KeyH",
       "KeyT",
       "KeyU",
+      "KeyO",
       "KeyN",
     ].includes(e.code) ||
     e.code.startsWith("Digit")
@@ -9053,7 +9460,7 @@ observePlay = (first) => {
 if (BFL_DATA.modern) {
   canvas.setAttribute(
     "aria-label",
-    "BFL Browser Football League. Enter starts with a kickoff. S shuffles teams. H opens controls.",
+    "BFL Browser Football League. Enter starts VS CPU. O starts Online Sim against a simulated opponent. S shuffles teams. H opens controls.",
   );
 }
 let previous = 0,
