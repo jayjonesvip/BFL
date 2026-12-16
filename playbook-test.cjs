@@ -40,7 +40,7 @@ const { chromium } = require("playwright-core"),
       render();
       if (!fontAt(20).includes("Anton") || !document.fonts.check(fontAt(20)))
         throw Error("Expected Anton on the play screen");
-      if (hits.length < 10 || g.down !== 2) throw Error("Play selection");
+      if (hits.length !== 8 || g.down !== 2) throw Error("Play selection");
     });
     await p.reload();
     await p.click("#startBtn");

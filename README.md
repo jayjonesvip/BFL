@@ -84,8 +84,11 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Offense | **X** snaps, then cycles receivers. **Z** throws to the marked target. Cross the line of scrimmage to run behind downfield blocks. |
 | Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
 | Defense | Choose a coverage with **1–8** or click a diagram. **X** cycles defenders, **C** selects the nearest available defender. You can also click a free defender. **Z** dives during the play. |
-| Special teams | Choose Punt or Field Goal on the play screen. Use **X** for power on punts or aim for the center on field goals and extra points. |
+| Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |
+| Special teams | Use **X** for power on punts or aim for the center on field goals and extra points. |
 | Game | **Esc** pauses, **H** opens help and **R** opens replay after a play. |
+
+On offense, the fourth-down prompt highlights **Punt** on your side of midfield, **Field Goal** for attempts of 50 yards or less, and **Go for It** everywhere else, including midfield.
 
 Release the controls after the whistle so your next input counts as a fresh play call. When you defend, the CPU waits 1.5 seconds after lineup or a pre-snap switch. On tipped passes and live fumbles, players chase the ball automatically. Take over with the arrows after a recovery.
 

@@ -60,8 +60,10 @@ const { chromium } = require("playwright-core"),
     await ev("for(let i=0;i<24;i++)step()");
     assert(await ev("mode==='ready' && g.coverage===2"));
     await ev(
-      "drive(0,200);press('KeyP');for(let i=0;i<210&&mode==='call';i++)step()",
+      "drive(0,200);g.down=4;call();press('KeyP')",
     );
+    assert(await ev("g.waiting?.kind==='punt' && g.advanceAt===g.lockAt+24"));
+    await ev("for(let i=0, n=g.advanceAt; i<n; i++)step()");
     assert(await ev("mode==='kick' && g.kind==='punt'"));
     const results = await ev(`rivalStyles.map(style=>{
  g.rival.style=style;drive(1,400);let passes=0,blitz=0;

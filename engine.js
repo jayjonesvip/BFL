@@ -124,6 +124,7 @@ function rivalDecisionTime() {
   return pick(7) === 0 ? 30 + pick(28) : 60 + pick(121);
 }
 function specialCall(i, kind) {
+  if (g.down !== 4) return;
   if (!g.rival) return kick(i, kind);
   if (g.waiting) return;
   g.waiting = { i, kind };
@@ -640,7 +641,8 @@ function call() {
   g.pickReturn = false;
   g.flight = null;
   g.carrier = null;
-  g.special = "";
+  g.goForIt = false;
+  g.fourthChoice = null;
   g.actors = [];
   let i = g.off,
     n = yard(g.spot, i),

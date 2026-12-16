@@ -385,7 +385,7 @@ function modal() {
     lettering(
       touch
         ? "D-PAD + X   TOP ROW      D-PAD + Z   BOTTOM ROW"
-        : "1–8   PLAY OR COVERAGE      P   PUNT      F   FIELD GOAL",
+        : "1–8   PLAY     4TH DOWN     P   PUNT     F   FIELD GOAL",
       x,
       y + 51,
       7,

@@ -62,8 +62,9 @@ function playHeader(left, width, who) {
       ? "GOAL"
       : Math.round(Math.abs(g.line - g.spot) / 8);
   const yards = yard(g.spot, g.off);
-  const field =
-    (yards > 50 ? "OPP " : "OWN ") + Math.round(Math.min(yards, 100 - yards));
+  const field = yards === 50
+    ? "MIDFIELD"
+    : (yards > 50 ? "OPP " : "OWN ") + Math.round(Math.min(yards, 100 - yards));
   const sideWidth = (width - 114) / 2;
   rect(left, 0, width, 224, "#071421");
   rect(left, 0, width, 28, "#0f2435");
@@ -476,6 +477,112 @@ function callCard(x, y, w, k, who, hi) {
   else coverageDiagram(call);
   ctx.restore();
 }
+// The prompt is part of play selection, so pause and replay can sit above it.
+function fourthDownCall() {
+  return (
+    mode === "call" &&
+    playing(g.off) &&
+    g.down === 4 &&
+    g.calls[g.off] < 0 &&
+    !g.waiting
+  );
+}
+function fourthPrompt() {
+  return fourthDownCall() && !g.goForIt;
+}
+function fourthChoice() {
+  if (g.fourthChoice != null) return g.fourthChoice;
+  const position = yard(g.spot, g.off);
+  return position < 50 ? 0 : 117 - position <= 50 ? 1 : 2;
+}
+function setFourthPrompt(open) {
+  g.goForIt = !open;
+  g.fourthChoice = null;
+  g.hover = -1;
+  held.clear();
+  clearTouchPad();
+  tone("tap");
+}
+function decideFourth(index) {
+  if (!fourthDownCall()) return;
+  if (index === 2) return setFourthPrompt(false);
+  specialCall(g.off, index === 0 ? "punt" : "fg");
+}
+function fourthDownKey(code) {
+  if (!fourthDownCall()) return false;
+  if (code === "KeyP" || code === "KeyF") {
+    decideFourth(code === "KeyP" ? 0 : 1);
+    return true;
+  }
+  if (!fourthPrompt()) return false;
+  if (code === "Enter") decideFourth(fourthChoice());
+  else if (!g.callWait[0]) {
+    if (code === "KeyX") decideFourth(fourthChoice());
+    else if (code === "KeyZ") setFourthPrompt(false);
+    else if (code.startsWith("Arrow")) {
+      const prev = code === "ArrowUp" || code === "ArrowLeft";
+      g.fourthChoice = (fourthChoice() + (prev ? 2 : 1)) % 3;
+      tone("tap");
+    }
+  }
+  // Number keys and controller taps can't select a card behind the prompt.
+  return true;
+}
+function fourthDownModal(left, width) {
+  const choice = fourthChoice();
+  const distance = Math.round(117 - yard(g.spot, g.off));
+  rect(left, 28, width, 196, "#020b19d9");
+  panel(16, 40, 224, 170, 5, navy, "#50748b");
+  ribbon(19, 43, 218, 26, "#173a52");
+  badge(ctx, 44, 56, 38);
+  lettering("FOURTH DOWN", 128, 56, 11, white, "center");
+  for (let j = 0; j < 3; j++)
+    arrow(208 + j * 6, 56, 1, j === 2 ? sky : "#38857f", 4);
+  const labels = ["PUNT", "FIELD GOAL", "GO FOR IT"];
+  for (let j = 0; j < 3; j++) {
+    const y = 75 + j * 42,
+      middle = y + 18;
+    const hot = hit(25, y, 206, 36, () => decideFourth(j));
+    const selected = choice === j,
+      ink = selected ? navy : white;
+    panel(
+      25,
+      y,
+      206,
+      36,
+      3,
+      selected ? yellow : hot ? "#24516b" : "#153047",
+      hot ? white : selected ? "#ffec9e" : "#42627a",
+    );
+    panel(31, y + 5, 27, 26, 2, "#081b30");
+    if (j === 0) {
+      ctx.drawImage(leather(1), 36, middle - 10, 18, 18);
+      rect(35, middle + 4, 3, 1, sky);
+      rect(37, middle + 7, 4, 1, sky);
+    } else if (j === 1) {
+      for (const x of [37, 50]) rect(x, middle - 9, 2, 12, yellow);
+      rect(37, middle + 1, 15, 2, yellow);
+      rect(43, middle + 3, 3, 6, yellow);
+    } else {
+      for (let k = 0; k < 3; k++) arrow(38 + k * 5, middle, 1, sky, 5);
+    }
+    lettering(labels[j], 66, middle, 10, ink);
+    if (j === 1)
+      lettering(
+        distance + " YD",
+        183,
+        middle,
+        8,
+        selected ? navy : sky,
+        "right",
+        37,
+      );
+    if (!touchLayout.matches) {
+      panel(194, middle - 8, 29, 16, 2, selected ? "#ffdf87" : "#081b30");
+      lettering(["P", "F", "ESC"][j], 208.5, middle, 7, ink, "center");
+    }
+  }
+}
 function callScreen() {
   const left = -fieldPad(),
     width = viewWidth(),
@@ -484,13 +591,16 @@ function callScreen() {
   const w = (width - 28) / 4;
   hoverPlay = -1;
   playHeader(left, width, who);
+  const prompt = fourthPrompt();
   for (let k = 0; k < 8; k++) {
     const x = left + 8 + (k % 4) * (w + 4),
       y = k < 4 ? 48 : 123;
-    const over = !g.waiting && hit(x, y, w, 71, () => choose(who, k));
+    const over =
+      !prompt && !g.waiting && hit(x, y, w, 71, () => choose(who, k));
     if (over) hoverPlay = k;
     callCard(x, y, w, k, who, over || g.hover === k % 4);
   }
+  if (prompt) return fourthDownModal(left, width);
   if (g.waiting) return waitScreen();
   if (who !== i) {
     if (hoverPlay >= 0)
@@ -520,37 +630,13 @@ function callScreen() {
     return;
   }
 
-  const sw = (width - 20) / 2;
-  for (const [j, kind] of ["punt", "fg"].entries()) {
-    const x = left + 8 + j * (sw + 4),
-      y = 199,
-      over = hit(x, y, sw, 20, () => specialCall(i, kind));
-    panel(
-      x,
-      y,
-      sw,
-      20,
-      2.5,
-      over ? "#29506c" : "#142d40",
-      over ? sky : "#345064",
+  if (fourthDownCall()) {
+    actionButton("4TH DOWN OPTIONS", 68, 199, 120, 20, () =>
+      setFourthPrompt(true),
     );
-    const dist = Math.round(117 - yard(g.spot, i));
-    const name = j ? "FIELD GOAL" : "PUNT";
-    const cx = x + sw / 2;
-    const offset = touchLayout.matches ? 0 : 8;
-    if (!touchLayout.matches) {
-      const bx = x + 6;
-      panel(bx, y + 4, 12, 12, 2, "#0b1b29", "#577486");
-      lettering(j ? "F" : "P", bx + 6, 209, 6.4, "#cfdee7", "center");
-    }
-    lettering(
-      name + (j ? "   ·   " + dist + " YD" : ""),
-      cx + offset * 0.5,
-      209,
-      7.2,
-      white,
-      "center",
-      sw - 40,
-    );
+  } else {
+    lettering("1–4   RUN", 119, 208, 7, runInk, "right");
+    rect(128, 204, 1, 9, "#42627a");
+    lettering("5–8   PASS", 138, 208, 7, passInk);
   }
 }

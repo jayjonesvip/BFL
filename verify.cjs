@@ -6,6 +6,7 @@ for (const name of [
   "season-test",
   "player-stats-test",
   "playbook-test",
+  "fourth-test",
   "coverage-test",
   "separation-test",
   "first-down-test",
