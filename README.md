@@ -8,7 +8,7 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 Choose **Start Game** or press **Enter** to select teams. Use **Home** or **Esc** at team selection to return to the title screen.
 
-**Your record** counts wins and losses in completed games against the CPU, including overtime. Leaving an unfinished game has no effect. The record, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them.
+**Your record** counts wins and losses in completed games against the CPU, including overtime. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers. Games from before the history update count toward the totals only. Leaving an unfinished game has no effect. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
 
 ## Play offline
 
@@ -58,6 +58,8 @@ On phones, play in portrait. Rotating to landscape pauses the game until you tur
 
 On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 
+Adjust **Settings → Stadium crowd** independently of music and game effects. The crowd quiets during play selection and reacts to long gains, turnovers and scores.
+
 The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster music on third and fourth downs or inside the opponent’s 20. Overtime and the final minute of a one-score game use the fastest field theme. To stick with a single theme, choose one under **Settings → On-field themes**.
 
 | Situation | Controls |
@@ -85,7 +87,7 @@ The build uses `template.html` and writes two identical files. GitHub Pages serv
 
 - `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
 - `shell.js`, `shell.css` and `title-art.js` handle the title screen, preferences and local record.
-- `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates audio.
+- `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.
 
 The game uses city names, numbered players and shared helmet art. The menus use Anton and the field and halftime art use Jersey 10. Both fonts are embedded with their license notices in `fonts.json` and the standalone game.

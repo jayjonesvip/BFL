@@ -254,6 +254,7 @@ button:active,
   transform: translateY(2px);
 }
 #music-panel,
+#history,
 #guide {
   background: linear-gradient(135deg, #0f283f, #08182c 70%);
   width: min(92vw, 410px);
@@ -269,11 +270,13 @@ button:active,
   letter-spacing: 0.025em;
 }
 #music-panel::backdrop,
+#history::backdrop,
 #guide::backdrop {
   background: #030e20c9;
   backdrop-filter: blur(5px);
 }
 #music-panel h2,
+#history header,
 #guide header {
   font: 26px/1.25 var(--type);
   letter-spacing: 0.06em;
@@ -281,6 +284,7 @@ button:active,
   text-transform: uppercase;
 }
 #music-panel .row:first-child,
+#history header,
 #guide header {
   display: flex;
   justify-content: space-between;
@@ -587,5 +591,222 @@ main.live #pad {
   #guideList p {
     font-size: 14px;
     padding: 8px 0;
+  }
+}
+
+/* Match history */
+.record::after,
+#navRecord::after,
+.match-line::after {
+  content: "";
+  width: 0.46em;
+  height: 0.46em;
+  flex: none;
+  border: solid var(--mint);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+#titleActions .record {
+  padding-inline: 4%;
+  justify-content: space-between;
+  letter-spacing: 0.025em;
+}
+#navRecord {
+  font-size: 14px;
+  padding-inline: 10px 14px;
+}
+#history {
+  width: min(94vw, 520px);
+  padding: 0 14px 15px;
+  overscroll-behavior: contain;
+  scrollbar-color: #426786 #0e2338;
+}
+#history header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -14px 14px;
+  gap: 8px;
+  background-color: #123048;
+  box-shadow: 0 3px 12px #06142688;
+}
+#history-title {
+  font-size: clamp(19px, 5vw, 25px);
+}
+#past-totals {
+  font-size: clamp(12px, 3.7vw, 16px);
+  letter-spacing: 0.035em;
+  margin-right: auto;
+  color: var(--mint);
+}
+#history p {
+  font: 15px/1.45 var(--type);
+  color: #c6dfec;
+  letter-spacing: 0.025em;
+  margin: 10px 3px;
+}
+#history #history-empty {
+  text-align: center;
+  padding: 24px 10px;
+  background: #122b42;
+  border-radius: 6px;
+}
+#history button {
+  font-size: 15px;
+  min-height: 38px;
+  padding: 5px 14px;
+}
+#history #close-history {
+  background: var(--amber);
+  color: var(--ink);
+  border-color: #ffea9f;
+}
+#older-games {
+  width: 100%;
+  margin-top: 12px;
+}
+#game-list {
+  display: grid;
+  gap: 12px;
+}
+.past-game {
+  border: 1px solid #395c76;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #0b2136;
+  container-type: inline-size;
+}
+.past-game summary {
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+.past-game summary:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+.past-game summary::-webkit-details-marker {
+  display: none;
+}
+.match-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px 7px 8px;
+  background: #16354e;
+  font-size: clamp(12px, 3.5cqw, 15px);
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+.match-line::after {
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+details[open] .match-line::after {
+  transform: rotate(225deg) translate(-2px, -2px);
+}
+summary:hover .match-line {
+  background: #20425a;
+}
+.length {
+  margin-left: auto;
+  color: #b2d2e5;
+}
+.result {
+  background: var(--mint);
+  border-radius: 3px;
+  min-width: 3.1em;
+  color: #051928;
+  text-align: center;
+  padding: 2px 6px;
+}
+.lost .result {
+  background: #ff937c;
+}
+.match-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  background: #07172a;
+}
+.club {
+  display: flex;
+  gap: 1.4cqw;
+  align-items: center;
+  line-height: 1.2;
+  background: linear-gradient(105deg, var(--team), #0a2039 90%);
+  padding: 10px 2.3cqw;
+  font-size: clamp(13px, 4.4cqw, 21px);
+  text-shadow: 0 2px 2px #061427;
+}
+.club img {
+  width: 11cqw;
+  image-rendering: pixelated;
+}
+.club b {
+  margin-left: auto;
+  color: var(--amber);
+  font-size: clamp(20px, 7cqw, 32px);
+  font-weight: 400;
+}
+.lost .club:first-child b,
+.past-game:not(.lost) .club:last-child b {
+  color: #f3f4e9;
+}
+.club:last-child {
+  flex-direction: row-reverse;
+  text-align: right;
+  background: linear-gradient(255deg, var(--team), #0a2039 90%);
+}
+.club:last-child b {
+  margin-left: 0;
+  margin-right: auto;
+}
+.club:last-child img {
+  transform: scaleX(-1);
+}
+.past-game table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: center;
+  line-height: 1.3;
+}
+.past-game th,
+.past-game td {
+  padding: 6px 1px;
+  font-weight: 400;
+}
+.past-game th {
+  font-size: clamp(12px, 3.8cqw, 15px);
+  color: #c3dcec;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+.past-game thead th {
+  background: #06182b;
+  color: var(--mint);
+  padding: 8px 0;
+}
+.past-game th:nth-child(2) {
+  width: 54%;
+}
+.past-game tbody tr:nth-child(odd) {
+  background: #112d44;
+}
+.past-game td {
+  font-size: clamp(15px, 4.3cqw, 19px);
+}
+@media (max-width: 370px) {
+  #history header {
+    padding: 10px 8px;
+  }
+  #history button {
+    padding-inline: 9px;
+  }
+  #history {
+    padding-inline: 9px;
+  }
+  #history header {
+    margin-inline: -9px;
   }
 }

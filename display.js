@@ -1259,7 +1259,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (touchLandscape.matches || soundtrack.open() || $("#guide").open) return;
+  if (touchLandscape.matches || soundtrack.open() || $("#guide").open || $("#history").open) return;
   if (overlay === "replay") {
     if (
       [
@@ -1483,7 +1483,7 @@ $("#full").onclick = () => {
   else document.documentElement.requestFullscreen?.();
 };
 document.querySelector("nav").addEventListener("click", () => {
-  if (!atTitle && !soundtrack.open() && !$("#guide").open) canvas.focus();
+  if (!atTitle && !soundtrack.open() && !$("#guide").open && !$("#history").open) canvas.focus();
   render();
 });
 window.addEventListener("blur", () => {

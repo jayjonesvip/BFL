@@ -237,13 +237,32 @@ __SHELL__
   <span>Browser Football League</span>
   </h1>
   <div id="titleActions">
-    <div class="record" aria-label="Your record"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></div>
+    <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Start Game<i></i></button>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
 </section>
+<dialog id="history" aria-labelledby="history-title">
+  <header><span id="history-title">GAME HISTORY</span><span id="past-totals"></span><button id="close-history" autofocus>Done</button></header>
+  <p id="history-note" hidden>Earlier games count toward your record, but their details aren’t available.</p>
+  <p id="history-empty">Finish a game against the CPU to see the score and team stats here.</p>
+  <div id="game-list"></div>
+  <button id="older-games" hidden>Show older games</button>
+</dialog>
+<template id="game-card">
+  <details class="past-game">
+    <summary>
+      <span class="match-line"><span class="result"></span><time></time><span class="length"></span></span>
+      <span class="match-teams">
+        <span class="club"><img alt=""><span></span><b></b></span>
+        <span class="club"><img alt=""><span></span><b></b></span>
+      </span>
+    </summary>
+    <table aria-label="Team stats"></table>
+  </details>
+</template>
   <dialog id="guide" aria-label="Controls">
     <header>Controls<button id="closeGuide">Done</button></header>
     <div id="guideList"></div>
@@ -259,7 +278,7 @@ __SHELL__
 </table>
 </div>
 <nav>
-<button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><span id="navRecord"></span>
+<button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><button id="navRecord" aria-haspopup="dialog" title="View game history"></button>
 <div id="hint"></div>
 <button id="pause" hidden aria-label="Game options" title="Pause and game options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button id="aspect" hidden title="Change field view">16:9</button>
@@ -297,6 +316,8 @@ __SHELL__
 <input id="music-level" type="range" min="0" max="100" value="42">
 <div class="row"><label for="effects-level">Game effects</label><output id="effects-label" for="effects-level"></output></div>
 <input id="effects-level" type="range" min="0" max="100" value="62">
+<div class="row"><label for="crowd-level">Stadium crowd</label><output id="crowd-label" for="crowd-level"></output></div>
+<input id="crowd-level" type="range" min="0" max="100" value="52">
 <label for="field-mode">On-field themes</label>
 <select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
 <label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
@@ -315,6 +336,7 @@ __SHELL__
 <script>const BFL_DATA=__DATA__;</script>
 <script>__ENGINE__</script>
 <script>__SYNTH__</script>
+<script>const crowdAudio=__CROWD__;</script>
 <script>__PLAYER__</script>
 <script>__REPLAY__</script>
 <script>__DISPLAY__</script>

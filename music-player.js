@@ -1,5 +1,6 @@
 // A single source at a time, with independent cursors for the game and sound test.
 function createMusicPlayer() {
+  const crowd = createStadiumCrowd();
   const score = bflScore,
     songs = score.songs,
     panel = $("#music-panel");
@@ -48,15 +49,11 @@ function createMusicPlayer() {
     item.src.stop(now + 0.016);
   }
   function effect(name) {
+    if (name.endsWith("Crowd")) return crowd.react(name);
     const fx = score.effects[name];
     if (!fx || !Number(fxLevel.value) || panel.open) return;
-    const voice = !!fx.bits,
-      crowd = name.endsWith("Crowd");
-    const channel = voice
-      ? "voice"
-      : crowd && name !== "monsterCrowd"
-        ? "crowd"
-        : name;
+    const voice = !!fx.bits;
+    const channel = voice ? "voice" : name;
     if (
       name !== "interception" &&
       channels.get(channel)?.name === name &&
@@ -82,10 +79,9 @@ function createMusicPlayer() {
         tip: 0.65,
         ground: 0.52,
         select: 0.72,
-      }[name] ?? (voice ? 1.35 : crowd ? 0.65 : 1);
+      }[name] ?? (voice ? 1.35 : 1);
     const volume = (scale * fxLevel.value) / 100;
     gain.gain.setValueAtTime(volume, time);
-    if (crowd) gain.gain.setTargetAtTime(0, time + 1.05, 0.38);
     src.connect(gain).connect(ac.destination);
     channels.set(channel, { src, gain, time, name });
     src.onended = () => {
@@ -227,6 +223,7 @@ function createMusicPlayer() {
     previousPeriod = g?.q;
   }
   function sync() {
+    crowd.sync(touchLandscape.matches || atTitle || panel.open);
     if (touchLandscape.matches || (atTitle && !panel.open)) {
       for (const key of channels.keys()) stopEffect(key);
       stop();
@@ -235,7 +232,7 @@ function createMusicPlayer() {
     if (!sound || overlay || document.hidden || panel.open || (!g && oldGame))
       for (const key of channels.keys()) stopEffect(key);
     if (previousMode === "break" && previousPeriod === 3 && mode !== "break") {
-      for (const key of ["flyover", "popcorn", "crowd"]) stopEffect(key);
+      for (const key of ["flyover", "popcorn"]) stopEffect(key);
     }
     followGame();
     if (!sound || !ac || document.hidden || Number(level.value) === 0) {

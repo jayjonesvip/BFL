@@ -94,7 +94,7 @@ for (const [id, name, base, notes] of [
   [37, "Changeover", 39, [19, 15, 10, 12]],
 ])
   song(id, name, 150, [base], notes, false);
-for (const name of "bounce monsterHit monsterCrowd bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown runCrowd passCrowd goodCrowd".split(
+for (const name of "bounce monsterHit bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown".split(
   " ",
 ))
   bflScore.effects[name] = {};
@@ -284,17 +284,8 @@ function renderSong(score, id) {
   return { pcm, loop };
 }
 function renderEffect(score, name) {
-  const crowd = name.endsWith("Crowd"),
-    pcm = new Float32Array(
-      Math.floor(
-        musicRate *
-          (crowd || name === "flyover"
-            ? 1.95
-            : name === "popcorn"
-              ? 0.9
-              : 0.56),
-      ),
-    );
+  const seconds = name === "flyover" ? 1.95 : name === "popcorn" ? 0.9 : 0.56;
+  const pcm = new Float32Array(Math.floor(musicRate * seconds));
   function sound(t, len, f, end, amp, w) {
     synth(pcm, t * musicRate, len * musicRate, f, amp, w, end);
   }
@@ -309,11 +300,6 @@ function renderEffect(score, name) {
     sound(0.066, 0.31, 80, 33, 0.26, 0);
     sound(0.165, 0.25, 0, 0, 0.29, 6);
     sound(0.17, 0.28, 106, 35, 0.35, 0);
-  } else if (name === "monsterCrowd") {
-    for (let j = 0; j < 15; j++) {
-      sound(0.09 + j * 0.026, 0.62, 0, 0, 0.145, 6);
-      sound(0.135 + j * 0.021, 0.48, 330 + j * 11, 190 + j * 8, 0.019, 0);
-    }
   } else if (name === "flyover") {
     for (let j = 0; j < 22; j++) {
       let t = j * 0.065,
@@ -325,9 +311,6 @@ function renderEffect(score, name) {
   } else if (name === "popcorn") {
     for (let i = 0; i < 12; i++)
       sound(i * 0.062, 0.105, 300 + i * 42, 950 + i * 20, 0.09, 0);
-  } else if (crowd) {
-    for (let i = 0; i < 15; i++) sound(i * 0.058, 1.1, 0, 0, 0.24, 6);
-    sound(0.08, 0.74, 1090, 1300, 0.054, 0);
   } else if (name === "interception") {
     sound(0, 0.19, 210, 47, 0.5, 0);
     sound(0, 0.11, 0, 0, 0.21, 4);

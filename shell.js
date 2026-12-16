@@ -36,43 +36,6 @@ function setQuarterLength(value) {
   quarters = value;
   saveSetting("quarters", quarters);
 }
-function loadRecord() {
-  try {
-    const record = JSON.parse(readSetting("record"));
-    if (
-      [record?.wins, record?.losses].every(
-        (n) => Number.isSafeInteger(n) && n >= 0,
-      )
-    )
-      return record;
-  } catch {
-    // An unreadable record does not invalidate other saved preferences.
-  }
-  return { wins: 0, losses: 0 };
-}
-function showRecord({ wins, losses }) {
-  $("#winCount").textContent = wins;
-  $("#lossCount").textContent = losses;
-  $("#navRecord").textContent = wins + " W  ·  " + losses + " L";
-}
-function installRecord() {
-  let record = loadRecord(),
-    lastGame = null;
-  showRecord(record);
-  onGameFinished = (match) => {
-    if (match === lastGame) return;
-    lastGame = match;
-    record[match.score[0] > match.score[1] ? "wins" : "losses"]++;
-    saveSetting("record", JSON.stringify(record));
-    showRecord(record);
-  };
-  window.addEventListener("storage", (event) => {
-    if (event.key === "bfl.record" || event.key === null) {
-      record = loadRecord();
-      showRecord(record);
-    }
-  });
-}
 function openGuide() {
   const touch = touchLayout.matches;
   const list = $("#guideList");
