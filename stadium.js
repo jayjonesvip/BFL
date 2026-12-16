@@ -583,92 +583,6 @@ function zone(c, i) {
   c.fillStyle = white;
   c.fillText(t.name, 0, 52);
 }
-function official(x, y, d, t) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(d * 2, 2);
-  const n = "#081522",
-    w = "#fffbee",
-    s = "#dc9161",
-    light = "#ffc88a",
-    gray = "#a6bdd0";
-  const r = (x, y, a, b, col) => {
-    ctx.fillStyle = col;
-    ctx.fillRect(x, y, a, b);
-  };
-  // Trousers, black belt and striped shirt
-  r(-13, 40, 27, 36, n);
-  r(-11, 45, 2, 31, gray);
-  r(9, 45, 2, 31, gray);
-  r(-15, 15, 31, 30, n);
-  r(-11, 13, 22, 4, n);
-  for (let k = -12; k < 14; k += 6) {
-    r(k, 17, 3, 25, w);
-    r(k, 36, 3, 6, gray);
-  }
-  r(-3, 43, 6, 3, gray);
-  r(-2, 44, 4, 1, n);
-  r(-6, 13, 13, 5, n);
-  r(-3, 12, 7, 5, s);
-  r(-1, 17, 3, 2, s);
-  // Bent hand at hip
-  r(-19, 17, 6, 11, n);
-  r(-22, 24, 8, 12, n);
-  r(-20, 33, 7, 6, n);
-  r(-18, 36, 9, 5, n);
-  r(-17, 18, 2, 9, w);
-  r(-20, 27, 5, 7, s);
-  r(-18, 32, 5, 4, light);
-  r(-16, 36, 6, 3, light);
-  r(-17, 35, 7, 5, n);
-  r(-17, 35, 4, 4, s);
-  r(-16, 35, 5, 1, light);
-  r(-15, 37, 5, 1, light);
-  r(-15, 39, 4, 1, s);
-  r(-18, 33, 4, 2, light);
-  r(-15, 34, 3, 1, s);
-  // Profile, cap and whistle
-  r(-8, -2, 17, 15, n);
-  r(-4, 11, 13, 4, n);
-  r(7, 5, 5, 4, n);
-  r(-5, 1, 13, 10, s);
-  r(0, 2, 8, 9, light);
-  r(6, 6, 5, 2, light);
-  r(1, 11, 7, 2, s);
-  r(-7, 5, 4, 4, s);
-  r(-5, 2, 4, 5, n);
-  r(5, 4, 2, 2, n);
-  r(6, 9, 6, 2, n);
-  r(11, 9, 4, 4, gray);
-  r(12, 10, 2, 1, n);
-  r(-10, -6, 20, 9, n);
-  r(-7, -9, 14, 4, n);
-  r(5, -1, 9, 4, n);
-  r(-8, -5, 16, 5, w);
-  r(-6, -7, 12, 3, w);
-  r(-8, -3, 4, 3, gray);
-  r(3, 0, 10, 1, w);
-  // Raise the arm in discrete steps, holding the point
-  const a = (1 - Math.min(1, t / 9)) ** 2 * 1.22 - 0.14;
-  ctx.translate(12, 20);
-  for (let j = 0; j < 2; j++) {
-    for (let k = 0; k <= 28; k++) {
-      const u = Math.round(k * Math.cos(a)),
-        v = Math.round(k * Math.sin(a)),
-        h = (k < 10 ? 5 : k < 24 ? 4 : 3) + (1 - j);
-      r(
-        u - 1,
-        v - h,
-        3,
-        h * 2 + 1,
-        !j ? n : k < 11 ? (k % 6 < 3 ? w : n) : k < 14 ? n : light,
-      );
-      if (j && k >= 14) r(u, v + h - 1, 1, 2, s);
-    }
-  }
-  signalHand(28 * Math.cos(a), 28 * Math.sin(a), a, true);
-  ctx.restore();
-}
 function yardText(text, x, y, size, color, width) {
   ctx.font = size + 'px "Jersey 10"';
   ctx.textAlign = "center";
@@ -688,7 +602,7 @@ function firstDownScreen(i, t) {
   rect(0, 145, 398, 3, white);
   for (let j = 0; j < 14; j++) rect(j * 30, 154, 15, 2, "#9ddab3");
   const shift = Math.round(65 * Math.pow(Math.max(0, 1 - t / 7), 2));
-  official(199 - d * (125 + shift), 52, d, t);
+  cutCast.referee(199 - d * (125 + shift), 71, d, t, "point");
   const cx = 199 + d * 84;
   for (let j = -1; j <= 1; j += 2)
     for (let k = 0; k < 3; k++) {

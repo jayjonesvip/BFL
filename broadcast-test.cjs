@@ -85,6 +85,55 @@ const { chromium } = require("playwright-core"),
         key + "power",
         "wideField=" + wide + ";newGame();g.meter=.87",
       );
+      // Sample the character layer without the stadium behind it.
+      const signals = await p.evaluate(() => {
+        ctx.save();
+        ctx.resetTransform();
+        function bounds(draw) {
+          ctx.clearRect(0, 0, 398, 150);
+          draw();
+          const pixels = ctx.getImageData(0, 0, 398, 150).data;
+          let min = 398,
+            max = -1,
+            top = 150;
+          for (let y = 0; y < 150; y++)
+            for (let x = 0; x < 398; x++) {
+              if (!pixels[(y * 398 + x) * 4 + 3]) continue;
+              min = Math.min(min, x);
+              max = Math.max(max, x);
+              top = Math.min(top, y);
+            }
+          return { min, max, top };
+        }
+        const x = viewWidth() === 298 ? 110 : 100;
+        const ref = (signal, t) =>
+          bounds(() => cutCast.referee(x, 73, 1, t, signal));
+        const point = (dir) =>
+          bounds(() => cutCast.referee(199 - dir * 125, 71, dir, 16, "point"));
+        const kit = club(0).uniforms[uniformSide(0)];
+        const hero = (t) => bounds(() => cutCast.player(t, kit, "17", true));
+        const result = {
+          right: point(1),
+          left: point(-1),
+          raised: ref("score", 17),
+          missed: ref("miss", 17),
+          open: ref("score", 8.2),
+          runner: hero(8.2),
+          jump: hero(17),
+        };
+        ctx.restore();
+        return result;
+      });
+      for (const { min, max, top } of Object.values(signals)) {
+        assert(
+          min > 0 && min < max && max < 397 && top > 0,
+          key + JSON.stringify(signals),
+        );
+      }
+      assert(signals.raised.top < signals.missed.top);
+      assert(signals.jump.top < signals.runner.top);
+      assert(signals.open.max < signals.runner.min);
+      assert(Math.abs(signals.left.min + signals.right.max - 397) <= 1);
       await photo(key + "aim", 'drive(0,600);kick(0,"fg");g.meter=.47');
       await photo(
         key + "pass",
