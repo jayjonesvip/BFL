@@ -193,6 +193,29 @@ function leaveRoad(home) {
   showTitle();
   if (!home) roadBoard.open(champion);
 }
+function showRoadWin(opponent) {
+  const s = season();
+  if (!s?.wins.includes(opponent)) return;
+  // A team can appear in losses, exhibitions and other seasons too.
+  const win = roadRecord().games.find(
+    (game) =>
+      game.season === s.number &&
+      game.teams[0] === s.team &&
+      game.teams[1] === opponent &&
+      game.score[0] > game.score[1],
+  );
+  const panel = $("#roadPanel"),
+    body = $("#roadDetails");
+  $("#roadPanelTitle").textContent = "Game stats";
+  if (win) body.replaceChildren(historyCard(win, true));
+  else
+    body.textContent =
+      "You defeated " +
+      teams[roadIndex(opponent)].name +
+      ", but the score and stats are no longer in this browser’s game history.";
+  panel.showModal();
+  panel.scrollTop = 0;
+}
 function roadPanel(stats) {
   const s = season(),
     panel = $("#roadPanel"),

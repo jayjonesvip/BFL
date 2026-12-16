@@ -2,6 +2,7 @@
 function createRoadBoard() {
   const dialog = $("#road"),
     stage = $("#roadStage"),
+    wins = $("#roadWins"),
     cv = document.createElement("canvas"),
     ctx = cv.getContext("2d"),
     draw = $("#roadAction"),
@@ -333,8 +334,9 @@ function createRoadBoard() {
       return;
     }
     const groups = mobile ? [75, C, W - 75] : [C - 185, C, C + 185];
-    for (const [j, title] of ["YOUR TEAM", "DEFEATED", "NEXT UP"].entries()) {
-      const x = groups[j] - 49;
+    const label = beaten.length ? "VIEW WIN STATS" : "DEFEATED";
+    for (const [j, title] of ["YOUR TEAM", label, "NEXT UP"].entries()) {
+      const x = groups[j] - (j === 1 && beaten.length ? 64 : 49);
       if (j === 0) star(x, ky, 2.6, gold);
       else if (j === 1) cross(x + 1, ky, 7);
       else box(x - 9, ky - 9, 18, 18, "#114454", mint, 2, 2);
@@ -562,6 +564,22 @@ function createRoadBoard() {
   function buttons() {
     const result = mode === "result",
       busy = mode === "spin";
+    // Use the canvas tile coordinates so the whole helmet works with touch,
+    // mouse or keyboard in either board layout.
+    wins.replaceChildren();
+    if (mode === "board" && !picking) {
+      for (let i = 0; i < teams.length; i++) {
+        if (!beaten.includes(i)) continue;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = "View win against " + teams[i].name;
+        btn.setAttribute("aria-label", btn.title);
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.onclick = () => showRoadWin(teams[i].abbr);
+        controls(btn, ...pos(i));
+        wins.append(btn);
+      }
+    }
     back.hidden = !result;
     draw.disabled = busy;
     cv.style.cursor = picking ? "pointer" : "default";
@@ -1036,6 +1054,7 @@ function createRoadBoard() {
     bus = null;
     dialog.close();
     cv.remove();
+    wins.replaceChildren();
     base = null;
   }
   async function open(celebrate = false, fresh = false) {
@@ -1106,7 +1125,8 @@ function createRoadBoard() {
     if (e.code === "KeyX") {
       e.stopPropagation();
       e.preventDefault();
-      actionClick();
+      if (wins.contains(e.target)) e.target.click();
+      else actionClick();
     }
     if (picking && e.code.startsWith("Arrow")) {
       e.preventDefault();

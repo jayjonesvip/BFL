@@ -771,7 +771,7 @@ summary:hover .match-line {
   padding: 7px;
   background: #091c2f;
 }
-#history .stat-views button {
+:is(#history, #roadDetails) .stat-views button {
   padding: 4px 1px;
   font-size: clamp(12px, 4cqw, 16px);
   text-transform: uppercase;
@@ -779,7 +779,7 @@ summary:hover .match-line {
   border-radius: 4px;
   box-shadow: none;
 }
-#history .stat-views button[aria-pressed="true"] {
+:is(#history, #roadDetails) .stat-views button[aria-pressed="true"] {
   background: var(--amber);
   border-color: #ffea9f;
   color: var(--ink);
@@ -891,6 +891,14 @@ summary:hover .match-line {
 #roadStage button{position:absolute;border:0;box-shadow:none;background:none;min-height:0;padding:0}
 #roadStage button:hover{box-shadow:0 0 10px #ffe79780}
 #roadStage button:focus-visible{outline-offset:0}
+#roadWins button, #roadDetails button {-webkit-tap-highlight-color:transparent}
+#roadWins button:is(:hover,:focus-visible) {
+  background: #63edd418;
+  box-shadow: inset 0 0 0 2px var(--mint);
+  transform: none;
+}
+#roadDetails .stat-views button {min-height: 38px}
+#roadDetails .past-game {line-height: 1.3}
 #roadNav{display:flex;justify-content:center;padding:8px;gap:6px;background:#0c2338}
 #roadNav button{font-size:clamp(13px,3.6vw,17px);min-height:40px;padding:6px 3px;flex:1;max-width:240px}
 #roadStatus:not(:empty){padding:1px 0 6px;text-align:center;font-size:15px;color:var(--mint)}
@@ -909,5 +917,5 @@ summary:hover .match-line {
 #roadDetails summary .roadRow{gap:10px;padding:12px 10px}
 #roadDetails summary small{font-size:clamp(12px,3.3vw,15px)}
 #roadDetails details[open] .roadRow{border-color:var(--amber)}
-#roadDetails details .player-lines{margin-bottom:14px}
-#roadDetails:has(details)::before{content:"Select a season for player stats";display:block;margin:0 0 10px;color:#c1dcef;font-size:15px}
+#roadDetails details:not(.past-game) .player-lines{margin-bottom:14px}
+#roadDetails:has(details .roadRow)::before{content:"Select a season for player stats";display:block;margin:0 0 10px;color:#c1dcef;font-size:15px}

@@ -103,8 +103,44 @@ const url =
     await action("DRAW OPPONENT");
     const next = await ev("season().opponent");
     assert.notEqual(next, opponent);
+    assert.equal(await p.locator("#roadWins button").count(), 0);
     await p.reload();
     await click("roadBtn");
+    const wins = p.locator("#roadWins button");
+    const boxScore = p.locator("#roadDetails .past-game");
+    // Simulate a more recent exhibition with the same teams.
+    await p.evaluate(() => {
+      const games = roadRecord().games;
+      games.unshift({ ...games[0], season: undefined, score: [42, 0] });
+    });
+    const before = await ev("JSON.stringify(roadRecord())");
+    await wins.first().tap();
+    assert.equal(await wins.count(), 1);
+    assert.deepEqual(await boxScore.locator(".club b").allTextContents(), [
+      "20",
+      "17",
+    ]);
+    assert.equal(
+      await boxScore.locator(".game-mode").textContent(),
+      "Road to Glory · S1 · Game 2",
+    );
+    assert.match(await boxScore.locator(".length").textContent(), /OT/);
+    assert(await boxScore.locator(".team-totals").isVisible());
+    const views = boxScore.locator(".stat-views button");
+    await views.nth(1).tap();
+    assert.match(await boxScore.locator(".player-lines").textContent(), /32/);
+    await views.nth(2).tap();
+    assert.equal(await views.nth(2).getAttribute("aria-pressed"), "true");
+    await click("roadDone");
+    assert.equal(await ev("JSON.stringify(roadRecord())"), before);
+    assert.equal(await ev("season().opponent"), next);
+    await ev("roadRecord().games.shift()");
+    // A pruned box score must not fall back to the loss.
+    await ev("window.savedWin = roadRecord().games.shift()");
+    await wins.first().click();
+    assert.match(await p.locator("#roadDetails").textContent(), /no longer/);
+    await click("roadDone");
+    await ev("roadRecord().games.unshift(window.savedWin)");
     await action("KICK OFF");
     assert.equal(await ev("club(1).abbr"), next);
     await ev("kick(0,'punt');leaveRoad(false)");
@@ -155,6 +191,16 @@ const url =
     ]);
     assert.equal(await ev("new Set(season().wins).size"), 31);
     await action("SEASON BOARD");
+    assert.equal(await wins.count(), 31);
+    await p.setViewportSize({ width: 1280, height: 850 });
+    await p.waitForFunction(
+      () => document.querySelector("#roadStage canvas").width === 1920,
+    );
+    await wins.first().focus();
+    await p.keyboard.press("Enter");
+    assert.match(await boxScore.locator(".game-mode").textContent(), /S1/);
+    await p.keyboard.press("Escape");
+    assert(await p.locator("#road").isVisible());
     await action("NEW SEASON");
     await action("START SEASON");
     assert.deepEqual(
@@ -163,6 +209,11 @@ const url =
     );
     assert.equal((await complete()).length, 31);
     await p.reload();
+    await click("roadBtn");
+    await wins.first().click();
+    assert.match(await boxScore.locator(".game-mode").textContent(), /S2/);
+    await click("roadDone");
+    await click("roadHome");
     await click("trophyBtn");
     assert.equal(await p.locator(".roadRow").count(), 2);
     await p.locator("#roadDetails summary").last().click();
