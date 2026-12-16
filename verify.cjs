@@ -19,6 +19,7 @@ for (const name of [
   "halftime-test",
   "input-test",
   "portrait-test",
+  "fullscreen-test",
   "kickoff-test",
   "squib-test",
   "carry-test",

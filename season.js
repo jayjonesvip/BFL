@@ -181,6 +181,7 @@ function playRoad() {
     }
     g.road = game;
   }
+  expandGame();
   launchMatchup();
 }
 function leaveRoad(home) {

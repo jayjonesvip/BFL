@@ -55,6 +55,7 @@ const url =
     const opponent = await ev("season().opponent");
     assert(opponent && opponent !== "BUF");
     await action("KICK OFF");
+    await p.waitForFunction("!!document.fullscreenElement");
     assert.deepEqual(await ev("[g.road.team,club(1).abbr,g.period]"), [
       "BUF",
       opponent,
@@ -66,6 +67,7 @@ const url =
     // Exit via the actual pause actions.
     await ev("hits.at(-1).act();render();hits.at(-1).act();render()");
     await portrait();
+    await p.waitForFunction("!document.fullscreenElement");
     await click("roadHome");
     const snap = await ev("JSON.stringify(season())");
     await click("startBtn");

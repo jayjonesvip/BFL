@@ -111,6 +111,7 @@ function goMenu() {
   phase("menu");
   gameOnScreen = null;
   g = null;
+  leaveGameFullscreen();
   overlay = "";
   side = 0;
   held.clear();
@@ -1145,7 +1146,7 @@ function press(code) {
     return;
   }
   if (mode === "menu") {
-    if (start) newGame();
+    if (start) startExhibition();
     else if (onlineSimEnabled && code === "KeyO") findRival();
     else if (BFL_DATA.modern && code === "KeyS") shuffleTeams();
     else if (a || code === "Space") listOpen(side);
@@ -1358,7 +1359,27 @@ canvas.onpointerdown = (e) => {
     return;
   let r = hits.findLast((r) => inside(r.x, r.y, r.w, r.h));
   if (r && overlay !== "replay") {
+    // A touch or pen release authorizes the fullscreen request.
+    if (r.act === startExhibition && mobile.matches && e.pointerType !== "mouse") {
+      canvas.setPointerCapture(e.pointerId);
+      kickoffTap = { id: e.pointerId, hit: r };
+      return;
+    }
     r.act();
+    render();
+  }
+};
+let kickoffTap = null;
+canvas.onlostpointercapture = (e) => {
+  if (kickoffTap?.id === e.pointerId) kickoffTap = null;
+};
+canvas.onpointerup = (e) => {
+  if (kickoffTap?.id !== e.pointerId) return;
+  const { x, y, w, h } = kickoffTap.hit;
+  kickoffTap = null;
+  point(e);
+  if (mode === "menu" && !atTitle && !overlay && !needsRotation() && inside(x, y, w, h)) {
+    startExhibition();
     render();
   }
 };
@@ -1492,7 +1513,47 @@ function toggleSound() {
   tone("tap");
 }
 $("#audio").onclick = toggleSound;
+// Request on the kickoff gesture while it can authorize fullscreen. Some
+// mobile browsers only allow it after rotation or another explicit tap.
+const rootScreen = document.documentElement;
+const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+const enterScreen = rootScreen.requestFullscreen || rootScreen.webkitRequestFullscreen;
+const exitScreen = document.exitFullscreen || document.webkitExitFullscreen;
+let mobileFullscreen = false,
+  enteringFullscreen = false;
+function canExpand() {
+  return !!enterScreen && !fullElement() &&
+    (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) !== false;
+}
+function updateFullscreen() {
+  sizeDirty = true;
+  if (!fullElement()) mobileFullscreen = false;
+  main.classList.toggle("can-expand", canExpand());
+}
+function leaveGameFullscreen() {
+  if (!mobileFullscreen || !fullElement()) return;
+  mobileFullscreen = false;
+  exitScreen?.call(document)?.catch(() => {});
+}
+async function expandGame() {
+  if (!mobile.matches || !g || enteringFullscreen || !canExpand()) return;
+  enteringFullscreen = true;
+  try {
+    await enterScreen.call(rootScreen, { navigationUI: "hide" });
+    mobileFullscreen = true;
+    if (!g) leaveGameFullscreen();
+  } catch {
+    // Embedded browsers may refuse. The field still fits the visible viewport.
+  } finally {
+    enteringFullscreen = false;
+    updateFullscreen();
+  }
+}
+document.addEventListener("fullscreenchange", updateFullscreen);
+document.addEventListener("webkitfullscreenchange", updateFullscreen);
+updateFullscreen();
 $("#full").onclick = () => {
+  if (mobile.matches && g) return expandGame();
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();
 };
@@ -1563,6 +1624,7 @@ function syncRotation() {
     soundtrack.sync();
   } else {
     rotationNotice.close();
+    if (g && landscape.matches) expandGame();
   }
   return blocked;
 }

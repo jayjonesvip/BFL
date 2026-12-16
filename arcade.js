@@ -13,10 +13,14 @@ function nextOpponent() {
   selected[1] = pool[pick(pool.length)];
   newGame();
 }
+function startExhibition() {
+  newGame();
+  expandGame();
+}
 function arcadeMenu() {
   previewKits();
   if (!onlineSimEnabled) {
-    const hot = hit(12, 199, 328, 27, () => newGame());
+    const hot = hit(12, 199, 328, 27, startExhibition);
     rect(13, 201, 328, 27, "#9b411d");
     panel(12, 199, 328, 27, 3, hot ? white : yellow, white);
     if (!touchLayout.matches) {
@@ -36,7 +40,7 @@ function arcadeMenu() {
   } else
     for (const sim of [false, true]) {
       const x = sim ? 179 : 12;
-      const hot = hit(x, 199, 161, 27, sim ? findRival : () => newGame());
+      const hot = hit(x, 199, 161, 27, sim ? findRival : startExhibition);
       const ink = hot ? white : sim ? sky : yellow;
       rect(x + 1, 201, 161, 27, sim ? "#146761" : "#9b411d");
       panel(x, 199, 161, 27, 3, ink, white);

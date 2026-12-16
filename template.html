@@ -195,10 +195,11 @@ __SHELL__
  }
  main.live.classic #console{width:var(--play);margin:0;z-index:2;grid-area:1/1}
  main.live.classic canvas{aspect-ratio:4/3;width:100%;height:auto;outline:1px solid #436078;box-shadow:0 0 0 5px #030c17,0 0 0 6px #335069,0 0 30px #010817a6}
- main.live.classic #game-stats,main.live.classic nav>:not(#pause){display:none!important}
- main.live.classic nav{position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
- main.live.classic #pause{width:clamp(38px,11dvh,48px);height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
- main.live.classic #pause svg{color:#68e4d0;width:55%;height:55%}
+ main.live.classic #game-stats,main.live.classic nav>:not(#pause,#full){display:none!important}
+ main.live.classic.can-expand nav #full{display:inline-flex;padding:0}
+ main.live.classic nav{flex-wrap:nowrap;gap:6px;position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
+ main.live.classic :is(#pause,#full){width:min(calc(var(--room) / 2 - 5px),clamp(38px,11dvh,48px));height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
+ main.live.classic :is(#pause,#full) svg{color:#68e4d0;width:55%;height:55%}
  main.live.classic:not(.reviewing) #pad{display:contents}
  main.live.classic #cross{position:absolute;left:var(--mid);top:54%;transform:translate(-50%,-50%);touch-action:none;-webkit-touch-callout:none;filter:drop-shadow(0 4px 1px #020b18a6)}
  main.live.classic #pad button{touch-action:none;-webkit-tap-highlight-color:transparent}
