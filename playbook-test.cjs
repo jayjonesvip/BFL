@@ -1,5 +1,4 @@
 const { chromium } = require("playwright-core"),
-  fs = require("fs"),
   assert = require("node:assert/strict");
 (async () => {
   const b = await chromium.launch({ channel: "chrome", headless: true });
@@ -7,19 +6,23 @@ const { chromium } = require("playwright-core"),
     const p = await b.newPage(),
       errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
+    await p.addInitScript(() => {
+      window.requestAnimationFrame = () => 0;
+      localStorage.setItem("bfl.type", "2"); // Legacy saved choice
+    });
     await p.goto(
       require("url").pathToFileURL(
         require("path").resolve("BFL - Browser Football League.html"),
       ).href,
     );
     await p.evaluate(() => document.fonts.ready);
+    assert.equal(await p.locator("#font-choice").count(), 0);
+    assert.match(await p.locator("#help").evaluate((el) => getComputedStyle(el).fontFamily), /^Anton/);
     await p.keyboard.press("Enter");
     await p.evaluate(() => {
       drive(0, 200);
       render();
     });
-    const preview = process.argv.includes("--preview");
     await p.evaluate(() => {
       g.score = [14, 10];
       g.q = 3;
@@ -28,73 +31,17 @@ const { chromium } = require("playwright-core"),
       g.down = 2;
       g.line = g.spot + 48;
       render();
-      window.comparison = document.createElement("canvas");
-      comparison.width = canvas.width;
-      comparison.height = 3 * 414;
     });
-    const hashes = new Set();
-    for (let i = 0; i < 3; i++) {
-      await p.click("#pause");
-      await p.selectOption("#font-choice", String(i));
-      await p.click("#pause");
-      const data = await p.evaluate((i) => {
-        render();
-        const c = comparison.getContext("2d");
-        c.fillStyle = "#071421";
-        c.fillRect(0, i * 414, canvas.width, 414);
-        c.fillStyle = "#78efdb";
-        c.font = fontAt(25);
-        c.fillText(
-          [
-            "ANTON     /     CONDENSED ARCADE",
-            "EXO 2     /     MODERN SPORTS",
-            "JERSEY 10     /     RETRO PIXEL",
-          ][i],
-          24,
-          i * 414 + 38,
-        );
-        c.drawImage(
-          canvas,
-          0,
-          0,
-          canvas.width,
-          360,
-          0,
-          i * 414 + 54,
-          canvas.width,
-          360,
-        );
-        return [
-          fontIndex,
-          typefaces[i],
-          canvas.toDataURL().split(",")[1],
-          hits.length,
-          document.fonts.check(fontAt(20)),
-          g.down,
-        ];
-      }, i);
-      assert.equal(data[0], i);
-      assert.ok(data[3] >= 10);
-      assert.ok(data[4]);
-      assert.equal(data[5], 2);
-      hashes.add(data[2]);
-      if (preview)
-        fs.writeFileSync(
-          "../BFL - " + data[1] + ".png",
-          Buffer.from(data[2], "base64"),
-        );
-    }
-    assert.equal(hashes.size, 3);
-    if (preview)
-      fs.writeFileSync(
-        "../BFL - Font Samples.png",
-        Buffer.from(
-          await p.evaluate(() => comparison.toDataURL().split(",")[1]),
-          "base64",
-        ),
-      );
+    await p.click("#pause");
+    assert.equal(await p.locator("#font-choice").count(), 0);
+    await p.click("#pause");
+    await p.evaluate(() => {
+      render();
+      if (!fontAt(20).includes("Anton") || !document.fonts.check(fontAt(20)))
+        throw Error("Expected Anton on the play screen");
+      if (hits.length < 10 || g.down !== 2) throw Error("Play selection");
+    });
     await p.reload();
-    assert.equal(await p.evaluate(() => fontIndex), 2);
     await p.evaluate(() => {
       const check = (ok, label) => {
         if (!ok) throw Error(label);
@@ -144,7 +91,7 @@ const { chromium } = require("playwright-core"),
     });
     assert.deepEqual(errors, []);
     console.log(
-      "All three fonts, saved choice and 16 scoring sequences passed",
+      "Fixed menu font and 16 scoring sequences passed",
     );
   } finally {
     await b.close();

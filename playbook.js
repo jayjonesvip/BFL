@@ -1,51 +1,23 @@
-// Letter sizes are specified in cap heights so all three faces fit the same UI.
-const typefaces = ["Anton", "Exo 2", "Jersey 10"];
-let fontIndex = 0,
-  capRatio = 0.8;
+// Measure the cap height so canvas lettering fits the play cards.
+let capRatio = 0.8;
 function fontAt(height) {
-  return (
-    (height / capRatio).toFixed(2) +
-    'px "' +
-    typefaces[fontIndex] +
-    '", sans-serif'
-  );
+  return (height / capRatio).toFixed(2) + 'px "Anton", sans-serif';
 }
 function installType() {
-  const choice = $("#font-choice");
-  try {
-    const stored = localStorage.getItem("bfl.type");
-    if (typefaces[stored]) choice.value = stored;
-  } catch {}
-  function apply() {
-    fontIndex = Number(choice.value);
-    document.documentElement.style.setProperty(
-      "--type",
-      '"' + typefaces[fontIndex] + '",sans-serif',
-    );
-    document.documentElement.style.setProperty(
-      "--ui",
-      [15, 14, 19][fontIndex] + "px",
-    );
+  function measure() {
     ctx.save();
-    ctx.font = '100px "' + typefaces[fontIndex] + '",sans-serif';
+    ctx.font = '100px "Anton", sans-serif';
     ctx.textBaseline = "alphabetic";
     capRatio = ctx.measureText("H").actualBoundingBoxAscent / 100 || 0.75;
     ctx.restore();
     artCache.delete("pitch");
   }
-  choice.onchange = () => {
-    apply();
-    try {
-      localStorage.setItem("bfl.type", choice.value);
-    } catch {}
-    canvas.focus();
-    render();
-  };
-  apply();
-  Promise.all(
-    typefaces.map((n) => document.fonts.load('100px "' + n + '"')),
-  ).then(() => {
-    apply();
+  measure();
+  Promise.all([
+    document.fonts.load('100px "Anton"'),
+    document.fonts.load('100px "Jersey 10"'),
+  ]).then(() => {
+    measure();
     render();
   });
 }

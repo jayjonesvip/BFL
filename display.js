@@ -1225,7 +1225,6 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (e.target === $("#font-choice")) return;
   if (soundtrack.open()) return;
   if (overlay === "replay") {
     if (
@@ -1431,8 +1430,7 @@ $("#full").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();
 };
-document.querySelector("nav").addEventListener("click", (e) => {
-  if (e.target === $("#font-choice")) return;
+document.querySelector("nav").addEventListener("click", () => {
   if (!soundtrack.open()) canvas.focus();
   render();
 });

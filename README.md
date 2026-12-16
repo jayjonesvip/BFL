@@ -77,4 +77,4 @@ The build uses `template.html` and writes two identical files. GitHub Pages serv
 - `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates audio.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.
 
-The game uses city names, numbered players and shared helmet art. Anton, Exo 2 and Jersey 10 are embedded with their license notices in `fonts.json` and the standalone game.
+The game uses city names, numbered players and shared helmet art. The menus use Anton and the field and halftime art use Jersey 10. Both fonts are embedded with their license notices in `fonts.json` and the standalone game.

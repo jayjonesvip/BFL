@@ -66,27 +66,24 @@ main.live.reviewing{width:min(96vw,calc((100dvh - 146px)*var(--ratio)),var(--cap
 html,body,button,select,input,output,#music-panel,#music-panel h2{font-family:var(--type);font-synthesis:none}
 nav{gap:6px;flex-wrap:wrap}
 nav,nav button,#hint{font-size:var(--ui)}
-nav button,#font-choice{padding:4px 9px;min-height:34px}
-#font-choice{background:#112638;border:1px solid #315265;color:#71e7d5;border-radius:5px;font-size:inherit;cursor:pointer}
-#font-choice:focus-visible{outline:2px solid #76ebd7}
+nav button{padding:4px 9px;min-height:34px}
 nav #hint{min-width:135px}
-@media(max-width:980px),(max-height:540px),(pointer:coarse){nav{justify-content:center;gap:4px;font-size:calc(var(--ui)*.9)}nav button,#font-choice{font-size:inherit;padding:4px 7px}#hint{display:none}}
+@media(max-width:980px),(max-height:540px),(pointer:coarse){nav{justify-content:center;gap:4px;font-size:calc(var(--ui)*.9)}nav button{font-size:inherit;padding:4px 7px}#hint{display:none}}
 #pad button{background:#142b40;border:1px solid #43637a;color:#eafafa;border-radius:9px}#fire button{border-radius:50%;border:2px solid #95ffeb;background:#23ccb6;color:#071421}#fire button:last-child{background:#ffca53;border-color:#ffe298}#fire{gap:5px}#pad button:active{background:white;color:#071421}
 @media(max-width:390px){#pad{gap:2px}#fire button{width:44px;height:44px}}
 body{background:radial-gradient(ellipse at 50% 28%,#164158 0%,transparent 66%),repeating-linear-gradient(125deg,#ffffff02 0 2px,transparent 2px 11px),#060f1d}
 canvas{outline:1px solid #618499;box-shadow:0 0 0 5px #08121e,0 0 0 6px #20384e,0 16px 55px #010714cc}
-nav button,#font-choice,#review button{color:#d4e6f3;background:linear-gradient(#173247,#0e2435);border-color:#345468;border-radius:4px;box-shadow:inset 0 1px #ffffff12,0 2px #050d19}
-#font-choice{color:#72e7d7;background-color:#102839}
+nav button,#review button{color:#d4e6f3;background:linear-gradient(#173247,#0e2435);border-color:#345468;border-radius:4px;box-shadow:inset 0 1px #ffffff12,0 2px #050d19}
 nav button:hover,nav button:focus-visible,#review button:hover{border-color:#60d8cb;background:#154551}
 nav svg{color:#67decf}#hint{color:#b7cfdf}
 #music-panel{background:#0a1c2e;border-color:#497991;border-radius:6px}
-main.live nav > :is(#audio,#help),main.live:not(.options) nav > :is(#font-choice,#music,#full,#aspect){display:none}
+main.live nav > :is(#audio,#help),main.live:not(.options) nav > :is(#music,#full,#aspect){display:none}
 main.live #pause{order:1}
 #pause{width:44px;height:44px;border-radius:50%;padding:0}
 #pause svg{width:24px;height:24px}
 #pause[aria-expanded=true]{background:#224e61;border-color:#68e6d1}
 @media (pointer:coarse),(max-width:720px){
- #aspect,#font-choice,#full,#hint{display:none}
+ #aspect,#full,#hint{display:none}
  main:not(.live) nav button{font-size:16px;min-height:44px;min-width:27%;padding-inline:6px}
  main:not(.live) nav :is(#help,#audio,#music) svg{display:block}
  main:not(.live) nav{gap:8px}
@@ -148,7 +145,6 @@ main.live #pause{order:1}
 </style></head>
 <body><main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Browser Football League. Use arrows to select a team and Enter to start."></canvas></div>
 <nav><div id="hint"></div>
-<select id="font-choice" title="Game and site font" aria-label="Game and site font"><option value="0">Anton</option><option value="1">Exo 2</option><option value="2">Jersey 10</option></select>
 <button id="pause" hidden aria-label="Game options" title="Pause and game options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
 <button id="aspect" hidden title="Change field view">16:9</button>
 <button id="help"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
