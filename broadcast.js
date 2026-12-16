@@ -97,6 +97,62 @@ function pointerTriangle(px, tip, col) {
   ctx.restore();
 }
 const receiverInk = "#ff91d4";
+// Read the selected player's assigned breaks without advancing the play.
+function receiverRoute(a, cam) {
+  let { x, y } = a;
+  const points = [[x - cam, y + 47]];
+  const edge = cam + 256 + fieldPad() - 7;
+  for (const [cmd, u, v, ref] of a.route) {
+    // Go routes repeat their last straight run downfield.
+    const deep = cmd === "repeat" && u === "last";
+    if (!deep && cmd !== "move") continue;
+    const [tx, ty] = deep
+      ? [870, y]
+      : routeGoal(a.i, x, y, u, v, ref);
+    if (tx === x && ty === y) continue;
+    if (tx >= edge) {
+      // End at the visible boundary without changing the angle of a deep cut.
+      points.push([edge - cam, 47 + y + ((ty - y) * (edge - x)) / (tx - x)]);
+      break;
+    }
+    points.push([tx - cam, ty + 47]);
+    x = tx;
+    y = ty;
+  }
+  return points;
+}
+function drawReceiverRoute(a, cam) {
+  const points = receiverRoute(a, cam);
+  if (points.length < 2) return;
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (let j = 1; j < points.length; j++) ctx.lineTo(...points[j]);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#081522d9";
+  ctx.stroke();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = receiverInk;
+  ctx.stroke();
+
+  const [x, y] = points.at(-1),
+    [px, py] = points.at(-2);
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(y - py, x - px));
+  ctx.beginPath();
+  ctx.moveTo(4, 0);
+  ctx.lineTo(-4, -4);
+  ctx.lineTo(-2, 0);
+  ctx.lineTo(-4, 4);
+  ctx.closePath();
+  ctx.strokeStyle = "#081522";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.fillStyle = receiverInk;
+  ctx.fill();
+  ctx.restore();
+}
 function passPointer(a, cam) {
   const pad = fieldPad(),
     x = Math.round(a.x) - cam,

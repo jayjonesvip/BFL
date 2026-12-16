@@ -1250,6 +1250,14 @@ function possession(a) {
   a.partner = null;
   tone("catch");
 }
+// Shared by the route preview and the live receiver.
+function routeGoal(side, x, y, u, v, ref) {
+  const relative = ref === "relative";
+  return [
+    clamp((relative ? x : g.snapX) + u * dir(side), -70, 870),
+    clamp((relative ? y : ref === "middle" ? 80 : g.hash) + v, 4, 156),
+  ];
+}
 // Resolve one assigned movement at a time. Relative breaks are measured
 // from where the player reached the previous mark, including fast cuts.
 function progress(a) {
@@ -1262,13 +1270,7 @@ function progress(a) {
       case "move":
       case "drop":
       case "pull": {
-        if (!a.goal) {
-          let rel = ref === "relative";
-          a.goal = [
-            clamp((rel ? a.x : g.snapX) + u * dir(a.i), -70, 870),
-            clamp((rel ? a.y : ref === "middle" ? 80 : g.hash) + v, 4, 156),
-          ];
-        }
+        if (!a.goal) a.goal = routeGoal(a.i, a.x, a.y, u, v, ref);
         if (cmd === "pull" && findBlock(a, 20)) return "protect";
         if (!toward(a, ...a.goal)) {
           if (cmd === "drop") a.f = dir(a.i);

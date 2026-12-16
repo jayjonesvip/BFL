@@ -365,6 +365,8 @@ function onField() {
       rect(x - j - 1, y + j, 3, 1, "#ff784c");
     }
   }
+  if (stance && g.pass && playing(g.off))
+    drawReceiverRoute(g.targets[g.target], cam);
   drawPlayers(cam, stance);
   if (f) {
     if (BFL_DATA.modern) passTrail(cam);

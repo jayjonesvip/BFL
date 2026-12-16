@@ -82,8 +82,55 @@ const { chromium } = require("playwright-core"),
     };
     for (const wide of [true, false]) {
       const key = wide ? "W" : "N";
-      const tracking = await p.evaluate((wide) => {
+      const preview = await p.evaluate((wide) => {
         wideField = wide;
+        newGame();
+        drive(0, 400, 72);
+        g.calls = [7, 0];
+        lineup();
+        const original = drawReceiverRoute;
+        const drawn = [];
+        drawReceiverRoute = (a, cam) => {
+          drawn.push(g.targets.indexOf(a));
+          original(a, cam);
+        };
+        try {
+          render();
+          press("KeyZ");
+          render();
+          press("KeyX");
+          render();
+          drive(0, 400);
+          g.calls = [1, 0];
+          lineup();
+          render();
+          drive(1, 400);
+          g.calls = [0, 7];
+          lineup();
+          render();
+        } finally {
+          drawReceiverRoute = original;
+        }
+        drive(0, 400, 72);
+        const a = {
+          i: 0, x: 388, y: 60,
+          route: [
+            ["move", 24, -4, "snap"],
+            ["move", 40, 8, "relative"],
+            ["move", 80, 0, "middle"],
+            ["move", 64, 0, "relative"],
+            ["repeat", "last"],
+          ],
+        };
+        const points = receiverRoute(a, 312);
+        return { drawn, points, edge: 256 + fieldPad() - 7 };
+      }, wide);
+      assert.deepEqual(preview.drawn, [0, 1]);
+      assert.deepEqual(preview.points.slice(0, 4), [
+        [76, 107], [112, 115], [152, 123], [168, 127],
+      ]);
+      assert.deepEqual(preview.points.at(-1), [preview.edge, 127]);
+      const tracking = await p.evaluate(() => {
         newGame();
         drive(1, 400);
         g.calls = [0, 5];
@@ -156,7 +203,7 @@ const { chromium } = require("playwright-core"),
           pointerTriangle = saved;
         }
         return trace;
-      }, wide);
+      });
       assert(tracking.every(Boolean), key + JSON.stringify(tracking));
       await photo(
         key + "power",
@@ -267,7 +314,7 @@ const { chromium } = require("playwright-core"),
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Wide and classic broadcasts, turnovers, sack, safety, controls, quarter scoring and final passed",
+      "Wide and classic broadcasts, pre-snap routes, turnovers, sack, safety, controls, quarter scoring and final passed",
     );
   } finally {
     await b.close();
