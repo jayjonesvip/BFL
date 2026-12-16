@@ -223,8 +223,8 @@ function createMusicPlayer() {
     previousPeriod = g?.q;
   }
   function sync() {
-    crowd.sync(touchLandscape.matches || atTitle || panel.open);
-    if (touchLandscape.matches || (atTitle && !panel.open)) {
+    crowd.sync(needsRotation() || atTitle || panel.open);
+    if (needsRotation() || (atTitle && !panel.open)) {
       for (const key of channels.keys()) stopEffect(key);
       stop();
       return;

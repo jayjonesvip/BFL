@@ -109,6 +109,7 @@ function button(s, x, y, w, act, c = blue, fg = white, h = 18) {
 }
 function goMenu() {
   phase("menu");
+  gameOnScreen = null;
   g = null;
   overlay = "";
   side = 0;
@@ -711,20 +712,20 @@ function kickScreen() {
     white,
   );
 }
-// Keep wide desktop touchscreens usable with a keyboard or mouse.
-const touchLandscape = matchMedia(
-  "(orientation:landscape) and (pointer:coarse) and (max-height:680px)",
-);
-const portraitPad = matchMedia(
-  "(orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:720px)",
-);
+// Only touch-first devices switch orientation between the menu and the game.
+const mobile = matchMedia("(pointer: coarse)");
+const compactField = matchMedia("(pointer: coarse), (orientation: portrait) and (max-width: 720px)");
+const landscape = matchMedia("(orientation: landscape)");
+function needsRotation() {
+  return mobile.matches && landscape.matches !== !!g;
+}
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
 if (BFL_DATA.modern) {
   const toggle = $("#aspect");
   let preferredWide = readSetting("field") !== "4:3";
   function showAspect() {
-    wideField = preferredWide && !portraitPad.matches;
+    wideField = preferredWide && !compactField.matches;
     toggle.hidden = false;
     toggle.textContent = wideField ? "16:9" : "4:3";
     toggle.title = "Switch gameplay to " + (wideField ? "4:3" : "16:9");
@@ -735,7 +736,7 @@ if (BFL_DATA.modern) {
     main.classList.toggle("wide", wideField);
     main.classList.toggle("classic", !wideField);
   }
-  portraitPad.addEventListener("change", showAspect);
+  compactField.addEventListener("change", showAspect);
   showAspect();
   toggle.onclick = () => {
     preferredWide = !preferredWide;
@@ -771,9 +772,10 @@ function showStats() {
   }
 }
 function render() {
-  if (touchLandscape.matches || atTitle) return;
+  if (syncRotation() || atTitle) return;
+  gameOnScreen = g;
   soundtrack.sync();
-  if (g && portraitPad.matches) showActions();
+  if (g && mobile.matches) showActions();
   if (g && overlay !== "replay") showStats();
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
@@ -1267,7 +1269,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (touchLandscape.matches || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
+  if (needsRotation() || rotationNotice.open || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (
       [
@@ -1431,7 +1433,7 @@ function steer(e) {
 cross.addEventListener(
   "pointerdown",
   (e) => {
-    if (!portraitPad.matches) return;
+    if (!mobile.matches) return;
     e.preventDefault();
     e.stopPropagation();
     if (thumb !== null) return;
@@ -1454,7 +1456,7 @@ cross.onpointerup =
       }
     };
 window.addEventListener("blur", clearTouchPad);
-portraitPad.addEventListener("change", clearTouchPad);
+mobile.addEventListener("change", clearTouchPad);
 for (let b of document.querySelectorAll("#pad button")) {
   let code = b.dataset.key;
   b.onpointerdown = (e) => {
@@ -1500,7 +1502,7 @@ document.querySelector("nav").addEventListener("click", () => {
 });
 window.addEventListener("blur", () => {
   held.clear();
-  if (g && !overlay && mode !== "final") overlay = "pause";
+  if (g && !rotationNotice.open && !overlay && mode !== "final") overlay = "pause";
 });
 const soundtrack = createMusicPlayer(),
   replay = createReplay();
@@ -1519,7 +1521,7 @@ let previous = 0,
 function frame(t) {
   lag += Math.min(100, t - previous);
   previous = t;
-  if (touchLandscape.matches || atTitle) lag = 0;
+  if (needsRotation() || rotationNotice.open || atTitle) lag = 0;
   while (lag >= 1000 / 60) {
     if (overlay === "replay") replay.tick();
     else if (!soundtrack.open()) step();
@@ -1528,24 +1530,45 @@ function frame(t) {
   render();
   requestAnimationFrame(frame);
 }
-const rotationNotice = $("#portrait-only");
+let gameOnScreen = null;
+const rotationNotice = $("#rotate");
 rotationNotice.oncancel = (e) => e.preventDefault();
-function updateOrientation() {
+$("#rotate-back").onclick = () => {
+  if (g?.road) leaveRoad(false);
+  else goMenu();
+  render();
+};
+// A new kickoff waits at frame zero. Once play has begun, require Resume
+// after turning the phone back so the player can get their grip again.
+function syncRotation() {
+  const blocked = needsRotation();
+  if (blocked === rotationNotice.open) return blocked;
   clearTouchPad();
   held.clear();
-  if (touchLandscape.matches) {
-    if (g && !overlay && mode !== "final") overlay = "pause";
+  sizeDirty = true;
+  lag = 0;
+  if (blocked) {
+    const starting = g && gameOnScreen !== g && !overlay;
+    if (g && !starting && !overlay && mode !== "final") overlay = "pause";
+    rotationNotice.classList.toggle("landscape", !!g);
+    $("#rotate-title").textContent = g ? "ROTATE TO LANDSCAPE" : "ROTATE TO PORTRAIT";
+    $("#rotate-detail").textContent = !g
+      ? "Turn your device upright for the menu"
+      : starting
+        ? "Turn your device sideways to play"
+        : "Turn your device sideways to continue";
+    $("#rotate-back").hidden = !starting;
+    $("#rotate-back").textContent = g?.road ? "BACK TO SEASON" : "BACK TO TEAM SELECT";
     rotationNotice.showModal();
     soundtrack.sync();
   } else {
     rotationNotice.close();
-    sizeDirty = true;
-    render();
   }
+  return blocked;
 }
-touchLandscape.addEventListener("change", updateOrientation);
+landscape.addEventListener("change", render);
+mobile.addEventListener("change", render);
 installShell();
-if (touchLandscape.matches) updateOrientation();
 installType();
 render();
 requestAnimationFrame(frame);

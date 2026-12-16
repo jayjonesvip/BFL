@@ -24,6 +24,7 @@ const url =
         key = (k) => p.keyboard.press(k);
       await p.click("#startBtn");
       await ev("document.fonts.ready");
+      if (mobile) await p.setViewportSize({ width: 844, height: 390 });
       await ev("newGame();g.q=3;g.time=6770;g.score=[14,17]");
       const setup = (pos, down = 4) =>
         ev(

@@ -66,9 +66,29 @@ const { chromium } = require("playwright-core"),
     await tapMenu(165, 240);
     assert.notEqual(await imageKey(), beforeSwap);
     await tapMenu(165, 240);
-    await ev(
-      "selected=[11,24];newGame();drive(0,320);g.calls=[1,6];lineup();render()",
-    );
+    const notice = page.locator("#rotate");
+    async function rotate(width, height) {
+      await page.setViewportSize({ width, height });
+      await ev("render()");
+      await page.waitForFunction(
+        () => !wideField && rotationNotice.open === needsRotation(),
+        null, { polling: 40, timeout: 2500 },
+      );
+    }
+    await ev("selected=[11,24];render()");
+    await tapMenu(175, 212);
+    assert(await notice.isVisible());
+    assert(await ev("g.frame===0 && mode==='kick' && !overlay"));
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Enter");
+    assert(await notice.isVisible());
+    assert(await ev("frame(200);g.frame===0 && !overlay"));
+    await page.tap("#rotate-back");
+    assert(await ev("!g && mode==='menu' && !rotationNotice.open"));
+    await tapMenu(175, 212);
+    await rotate(844, 390);
+    assert(await ev("mode==='kick' && !overlay && !rotationNotice.open"));
+    await ev("drive(0,320);g.calls=[1,6];lineup();render()");
     assert.equal(await art.isVisible(), false);
     assert.deepEqual(await visibleNav(), ["pause"]);
     const totals = () => ev(
@@ -133,6 +153,10 @@ const { chromium } = require("playwright-core"),
     await tapMenu(149, 148);
     assert.equal(await ev("overlay"), "replay");
     assert.equal(await page.locator("#game-stats").isVisible(), false);
+    const replayBox = await page.locator("#review").boundingBox();
+    const replayField = await page.locator("canvas").boundingBox();
+    assert(replayBox.y >= replayField.y + replayField.height);
+    assert(replayBox.y + replayBox.height <= 390);
     await page.tap("#replay-exit");
     await ev(`
       newGame();
@@ -147,67 +171,49 @@ const { chromium } = require("playwright-core"),
     await ev("newGame();drive(0,320);render()");
     assert.deepEqual(await totals(), [["LV", "0", "0", "0"], ["SF", "0", "0", "0"]]);
     for (const [width, height] of [
-      [320, 568],
-      [360, 600],
-      [375, 667],
-      [392, 714],
-      [390, 844],
-      [768, 1024],
+      [568,320], [600,360], [667,375], [714,392], [844,390], [1024,768],
     ]) {
-      await page.setViewportSize({ width, height });
-      await ev("render()");
-      const field = await page.locator("canvas").boundingBox();
-      assert.equal(field.y, 0);
-      const pad = await page.locator("#pad").boundingBox();
-      const gear = await page.locator("#pause").boundingBox();
-      const stats = await page.locator("#game-stats").boundingBox();
-      assert(stats.y >= field.height + 7 && stats.height >= 66);
-      assert(pad.y >= stats.y + stats.height + 7);
-      assert(await ev("Array.from(document.querySelectorAll('#game-stats th')).every(cell => cell.scrollWidth <= cell.clientWidth)"));
-      assert(Math.abs(height - gear.y - gear.height - 12) < 1);
-      assert(Math.abs(gear.y - pad.y - pad.height - 12) < 1);
+      await rotate(width, height);
+      const bounds = (selector) => page.locator(selector).boundingBox();
+      const field = await bounds("canvas");
+      const pad = await bounds("#cross");
+      const gear = await bounds("#pause");
+      const top = await bounds('#fire [data-key="KeyX"]');
+      const bottom = await bounds('#fire [data-key="KeyZ"]');
+      assert(!(await page.locator("#game-stats").isVisible()));
       assert(Math.abs(field.width / field.height - 4 / 3) < 0.002);
+      assert(Math.abs(field.x * 2 + field.width - width) < 1);
+      assert(Math.abs(field.y * 2 + field.height - height) < 1);
+      assert(pad.x >= 0 && pad.x + pad.width < field.x);
+      assert(top.x > field.x + field.width && top.x === bottom.x);
+      assert(gear.y + gear.height < top.y && top.y + top.height < bottom.y);
+      assert(bottom.y + bottom.height + 24 < height);
       assert.equal(await ev("viewWidth()"), 298);
-      assert.equal(await page.locator("#pad .stack").isVisible(), false);
-      assert(
-        await ev(
-          "document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight",
-        ),
-      );
-      assert(
-        (await center("#cross", 0)).x < width / 2 &&
-          (await center("#fire", 1)).x > width / 2,
-      );
+      assert(await ev("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight"));
     }
-    async function rotate(width, height) {
-      await page.setViewportSize({ width, height });
-      await page.waitForFunction(
-        (portrait) =>
-          portraitPad.matches === portrait && wideField !== portrait,
-        width < height,
-        { polling: 40, timeout: 2500 },
-      );
-      await ev("render()");
-    }
-    await ev('g.calls=[1,1];lineup();snap();render();held.add("KeyX")');
+    await ev('g.calls=[1,1];lineup();snap();step();render();held.add("KeyX")');
     const at = await ev("g.frame");
-    await rotate(844, 390);
-    const notice = page.locator("#portrait-only");
+    await rotate(390, 844);
     assert(await notice.isVisible());
+    assert(!(await page.locator("canvas").isVisible()));
     await page.keyboard.press("Escape");
     await page.keyboard.press("Enter");
     assert(await notice.isVisible());
-    assert.deepEqual(await ev("frame(200);[g.frame, held.size, overlay]"), [at, 0, "pause"]);
-    await rotate(390, 844);
+    assert.deepEqual(await ev("frame(400);[g.frame, held.size, overlay]"), [at, 0, "pause"]);
+    await rotate(844, 390);
     assert(!(await notice.isVisible()));
     assert.equal(await ev("overlay"), "pause");
     await tapMenu(149, 95);
     assert.deepEqual(await ev("step();[overlay,g.frame]"), ["", at + 1]);
     assert.equal(await ev("viewWidth()"), 298);
+    await ev("goMenu();render()");
+    assert(await notice.isVisible());
+    await rotate(390,844);
+    assert(await ev("!rotationNotice.open && mode==='menu' && !g"));
     assert.equal(await ev('localStorage.getItem("bfl.field")'), null);
     assert.deepEqual(errors, []);
     console.log(
-      "Portrait field, diagonal steering, simultaneous actions, cancellation and rotation passed",
+      "Portrait menus, landscape gameplay, diagonal steering, simultaneous actions, cancellation and rotation passed",
     );
   } finally {
     await browser.close();

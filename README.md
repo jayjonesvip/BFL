@@ -70,7 +70,7 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 ## Controls
 
-On phones, play in portrait. Rotating to landscape pauses the game until you turn back and tap Resume. On both desktop and mobile, the panel below the field shows rushing yards, net passing yards (including sack losses) and turnovers (interceptions and lost fumbles) for both teams.
+On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** and turn sideways to play. The 4:3 field sits between the D-pad and the stacked **X** and **Z** buttons. Turning upright during play pauses the game. Turn back and tap **Resume**. Desktop keeps its field options and live stats panel.
 
 On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 

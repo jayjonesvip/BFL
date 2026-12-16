@@ -7,7 +7,7 @@ const url = require("url").pathToFileURL(
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
     const p = await browser.newPage({
-        viewport: { width: 1280, height: 810 },
+        viewport: { width: 390, height: 820 },
         hasTouch: true,
       }),
       errors = [];
@@ -42,6 +42,7 @@ const url = require("url").pathToFileURL(
     await p.click("#startBtn");
     await ev("render()");
     await key("Enter");
+    await p.setViewportSize({ width: 820, height: 390 });
     await ev("drive(0,200);render()");
     await key("ArrowLeft");
     await key("z");
@@ -89,17 +90,18 @@ const url = require("url").pathToFileURL(
     await tick(20);
     await snap("menu");
     await ev('localStorage.setItem("bfl.mouseOnly","true")');
+    await p.setViewportSize({ width: 390, height: 820 });
     await p.reload();
     await p.click("#startBtn");
     await ev("render()");
     await key("Enter");
+    await p.setViewportSize({ width: 820, height: 390 });
     await ev("drive(0,200);render()");
     assert.equal(await p.locator("#play-input").count(), 0);
     await key("1");
     await key("z");
     assert.deepEqual(await ev("[mode,g.target]"), ["ready",0]);
     await ev("drive(0,200);render()");
-    await p.setViewportSize({ width: 390, height: 820 });
     const tap = (code) => p.locator('#pad [data-key="' + code + '"]').tap();
 
     await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),151]");

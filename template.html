@@ -89,13 +89,23 @@ main.live #pause{order:1}
  main.live nav{margin-top:10px}
  canvas{outline:none;box-shadow:none}
 }
-#portrait-only{color:#fffdf5;text-align:center;background:none;border:none;font-size:clamp(21px,7dvh,36px);outline:none}
-#portrait-only::backdrop{background:radial-gradient(ellipse at center,#173948,#060e19)}
-#portrait-only svg{display:block;width:min(24dvh,100px);margin:0 auto 14px}
-#portrait-only small{display:block;color:#8fc5d9;font-size:.62em;margin-top:5px}
-body:has(#portrait-only[open]){overflow:hidden}
+#rotate{
+ color:var(--paper);text-align:center;background:none;border:0;outline:none;
+ font:400 clamp(25px,min(8vw,8dvh),42px) var(--type);padding:14px
+}
+#rotate::backdrop{
+ background:repeating-linear-gradient(-57deg,#6cafd406 0 2px,transparent 2px 13px),
+ radial-gradient(ellipse at top,#1c3a54,#061324 88%)
+}
+#rotate svg{display:block;width:min(28dvh,32vw,116px);margin:0 auto 18px}
+#rotate.landscape svg{transform:rotate(90deg)}
+#rotate-title:focus{outline:none}
+#rotate small{display:block;color:#b3d8e7;font-size:clamp(16px,0.55em,22px);margin-top:5px}
+#rotate button{margin-top:28px;padding:10px 22px;font:400 17px var(--type);color:var(--mint)}
+body:has(#rotate[open]){overflow:hidden}
+body:has(#rotate[open]) main{visibility:hidden}
 #matchup-art,#game-stats{display:none}
-/* The same totals as portrait, mirrored to match the desktop scoreboard. */
+/* Desktop stats mirror the scoreboard. */
 @media (min-width:721px) and (not (pointer:coarse)){
  main.live:not(.reviewing){
    --bar-height:clamp(46px,7dvh,60px);
@@ -138,53 +148,11 @@ body:has(#portrait-only[open]){overflow:hidden}
  main:not(.live){display:flex;flex-direction:column;min-height:100dvh}
  main:not(.live) #matchup-art{display:block;flex:1;margin-top:14px;position:relative;overflow:hidden}
  #matchup-art img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;mask-image:linear-gradient(transparent,#000 10%)}
- main.live:not(.reviewing){
-   --pad-size:clamp(126px,min(42vw,26dvh),224px);
-   --key-size:clamp(56px,min(18vw,11dvh),96px);
-   --pad-inset:clamp(16px,3dvh,28px);
-   --bottom:max(12px,env(safe-area-inset-bottom));
-   /* Reserve space for stats, controls, the gear and both screen insets. */
-   width:min(100vw,calc((100dvh - var(--pad-size) - 2 * var(--pad-inset) - 142px - env(safe-area-inset-top) - var(--bottom))*1.333333));
-   min-width:min(96vw,290px);margin:0 auto;
-   min-height:100dvh;
-   padding:env(safe-area-inset-top) 0 var(--bottom);
-   display:flex;flex-direction:column;
- }
- main.live #console{width:100%}
- main.live:not(.reviewing) #console{margin-bottom:8px}
- main.live:not(.reviewing) #game-stats{
-   display:block;container-type:size;flex:1 0 66px;max-height:clamp(140px,22dvh,206px);
-   width:96%;align-self:center;margin-block:auto;overflow:hidden;
-   border:1px solid #35566d;border-radius:10px;
-   background:linear-gradient(110deg,#132e43,#0a182a);
- }
- #game-stats table{
-   width:100%;height:100%;table-layout:fixed;border-spacing:0;text-align:center;
-   color:#fffdf5;line-height:1;font-size:clamp(15px,min(6cqw,22cqh),32px);
- }
- #game-stats th,#game-stats td{font-weight:400;padding:0}
- #game-stats thead{height:26%;background:#19394e;color:#bde2ee;font-size:clamp(11px,min(3.65cqw,14cqh),18px)}
- #game-stats thead th:first-child{color:#ffcb54;width:28%}
- #game-stats tbody tr{height:37%}
- #game-stats tbody th{
-   text-align:left;padding-left:2%;background:linear-gradient(90deg,var(--club),#0e253799);
-   box-shadow:inset 3px 0 var(--trim);font-size:.9em;
- }
- #game-stats img{vertical-align:middle;width:min(11cqw,33cqh);margin-right:1.8cqw;image-rendering:pixelated}
- #game-stats tbody td{border-left:1px solid #85abca25;font-variant-numeric:tabular-nums}
- #game-stats tbody tr+tr>*{border-top:1px solid #85abca38}
-
- main.live nav{order:3;margin-top:12px}
  main:not(.live){width:min(100vw,calc((100dvh - 76px)*1.375));min-width:0}
- main.live #pad{width:96%;align-self:center}
- main.live:not(.reviewing) #pad{
-   position:relative;display:flex;justify-content:space-between;align-items:center;
-   margin-top:8px;padding:var(--pad-inset) 3%;
-   background:linear-gradient(165deg,#19374b,#102438 60%,#0c1c30);
-   border:1px solid #35566d;border-radius:24px;
-   box-shadow:inset 0 2px #ffffff0d,0 5px #04111e,0 10px 22px #0003;
-   -webkit-touch-callout:none;-webkit-user-select:none;
- }
+}
+__SHELL__
+#railBrand{display:none}
+@media (orientation:landscape) and (pointer:coarse){
  #cross{
    width:var(--pad-size);height:var(--pad-size);position:relative;
    grid-template:repeat(3,1fr)/repeat(3,1fr);border-radius:50%;
@@ -200,31 +168,74 @@ body:has(#portrait-only[open]){overflow:hidden}
  #pad #cross button:nth-child(3){border-radius:0 20% 20% 0}
  #pad #cross button:last-child{border-radius:0 0 20% 20%;box-shadow:0 3px #020b14}
  #pad #cross button.held{color:#67ffe2;background:#245865;box-shadow:inset 0 3px #0a1d2b}
- #fire{gap:clamp(8px,2.5vw,22px);align-items:flex-start;margin-bottom:12px}
  #pad #fire button{
    width:var(--key-size);height:var(--key-size);position:relative;
    font-size:calc(var(--key-size)*.46);font-weight:400;
    box-shadow:0 5px #007b77,0 0 0 6px #091827,0 6px 0 5px #0b1c2a,inset 0 4px #ffffff38
  }
- #pad #fire button:first-child{margin-top:calc(var(--key-size)*.62)}
  #pad #fire button:last-child{box-shadow:0 5px #b47316,0 0 0 6px #091827,0 6px 0 5px #0b1c2a,inset 0 4px #ffffff38}
  #pad #fire button.held{transform:translateY(4px);background:#fffde9;box-shadow:0 0 0 6px #091827}
- #fire button:after{content:attr(data-action);position:absolute;top:calc(100% + 12px);font:600 clamp(10px,2.65vw,14px) Arial,sans-serif;letter-spacing:.06em;color:#d6e6f7}
+ #fire button:after{content:attr(data-action);position:absolute;color:#d6e6f7}
+ html:has(main.live),body:has(main.live){overscroll-behavior:none}
+ body:has(main.live){overflow:hidden}
+ main.live.classic{
+  --inset:max(env(safe-area-inset-left),env(safe-area-inset-right));
+  --wing:min(18.8vw, clamp(128px,37dvh,210px));
+  --play:min(calc(100dvh * 4 / 3),calc(100vw - 2 * max(var(--wing),calc(103px + var(--inset)))),1200px);
+  --rail:calc((100vw - var(--play)) / 2);
+  --room:calc(var(--rail) - var(--inset));
+  --pad-size:min(calc(var(--room) - clamp(15px,2.9vw,25px)),44dvh,212px);
+  --key-size:min(calc(var(--room) - 27px),21dvh,100px);
+  --mid:calc(var(--room) / 2 + var(--inset));
+  width:100vw;height:100dvh;min-width:0;min-height:0;position:relative;
+  display:grid;place-items:center;margin:0;padding:0;
+  background:repeating-linear-gradient(-57deg,#6cafd406 0 2px,transparent 2px 13px),
+   radial-gradient(ellipse at top,#294966,#12283e 56%,#071423);
+  isolation:isolate;touch-action:none;
+ }
+ main.live.classic #console{width:var(--play);margin:0;z-index:2;grid-area:1/1}
+ main.live.classic canvas{aspect-ratio:4/3;width:100%;height:auto;outline:1px solid #436078;box-shadow:0 0 0 5px #030c17,0 0 0 6px #335069,0 0 30px #010817a6}
+ main.live.classic #game-stats,main.live.classic nav>:not(#pause){display:none!important}
+ main.live.classic nav{position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
+ main.live.classic #pause{width:clamp(38px,11dvh,48px);height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
+ main.live.classic #pause svg{color:#68e4d0;width:55%;height:55%}
+ main.live.classic:not(.reviewing) #pad{display:contents}
+ main.live.classic #cross{position:absolute;left:var(--mid);top:54%;transform:translate(-50%,-50%);touch-action:none;-webkit-touch-callout:none;filter:drop-shadow(0 4px 1px #020b18a6)}
+ main.live.classic #pad button{touch-action:none;-webkit-tap-highlight-color:transparent}
+ main.live.classic #fire{
+  position:absolute;right:var(--mid);top:54%;transform:translate(50%,-50%);
+  flex-direction:column-reverse;align-items:center;gap:clamp(37px,11dvh,55px);margin:0;
+ }
+ main.live.classic #pad #fire button{margin:0;padding:0;min-height:0;min-width:0;border:2px solid #ffffff59;font-family:var(--type)}
+ main.live.classic #fire button:after{top:calc(100% + 11px);font:400 clamp(11px,3.65dvh,16px) var(--type);line-height:1.1;white-space:nowrap;letter-spacing:.085em}
+ main.live #railBrand{display:block;width:min(calc(var(--room) * .66),28dvh,138px);position:absolute;left:var(--mid);top:10%;transform:translate(-50%,-50%);filter:drop-shadow(0 3px #040e1d);pointer-events:none}
+ main.live.classic.reviewing{
+  --bar:calc(104px + env(safe-area-inset-bottom));
+  --play:min(calc((100dvh - var(--bar)) * 4 / 3),100vw);
+  padding-bottom:var(--bar)
+ }
+ main.live.reviewing #railBrand{display:none}
+ main.live.classic #review{
+  z-index:4;width:min(calc(100vw - 2 * var(--inset) - 12px),760px);
+  position:absolute;bottom:env(safe-area-inset-bottom);
+  padding:4px 8px;gap:3px;font-size:12px
+ }
+ #review #transport{flex-wrap:nowrap}
+ #review #events{order:0;width:auto;min-width:0;overflow-x:auto;justify-content:start;flex-wrap:nowrap}
+ #review #events button,#review #replay-exit{white-space:nowrap}
+ #review button{min-height:31px;font-size:13px}
+ #review #result{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #review #timeline{flex:1;min-width:0}
 }
-__SHELL__
 </style></head>
 <body class="at-title">
-<section id="titleScene" aria-label="Browser Football League">
-  <img alt="" id="skyline">
-  <div id="mast">
-  <h1>
-  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <path id="spark" d="M0-19 5-6 19-6 8 3 12 17 0 9 -12 17 -8 3 -19-6 -5-6Z"/>
     <path fill-rule="evenodd" id="mark" d="M132 0H234L248 14V46L237 56L249 65V101L234 116H132ZM172 25V44H207V25ZM172 70V91H207V70ZM261 0H371V29H302V47H361V76H302V116H261ZM384 0H425V85H492V116H384Z"/>
     <g id="wing"><path d="M4 0H128L124 17H21Z" fill="#6af1d9"/><path d="M30 27H122L118 44H47Z" fill="#ffc952"/><path d="M56 54H116L112 71H73Z" fill="#ff7959"/></g>
     <linearGradient id="face" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fffef8"/><stop offset=".52" stop-color="#fffdf0"/><stop offset=".53" stop-color="#d9f0ee"/><stop offset="1" stop-color="#a9dedc"/></linearGradient>
-  </defs>
+    <g id="brandArt">
   <g transform="translate(305 23)" fill="#ffcd55" stroke="#061528" stroke-linejoin="round" stroke-width="6" paint-order="stroke"><use href="#spark"/><use href="#spark" transform="translate(-47 5) scale(.68)" fill="#59edcf"/><use href="#spark" transform="translate(47 5) scale(.68)" fill="#59edcf"/></g>
   <use href="#wing" transform="translate(0 69)"/><use href="#wing" transform="translate(610 69) scale(-1 1)"/>
   <g transform="translate(5,53) skewX(-12)">
@@ -233,7 +244,14 @@ __SHELL__
     <use href="#mark" transform="translate(1,5)" fill="#4be2c9"/>
     <use href="#mark" fill="url(#face)"/>
   </g>
-  </svg>
+    </g>
+  </defs>
+</svg>
+<section id="titleScene" aria-label="Browser Football League">
+  <img alt="" id="skyline">
+  <div id="mast">
+  <h1>
+  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL"><use href="#brandArt"/></svg>
   <span>Browser Football League</span>
   </h1>
   <div id="titleActions">
@@ -296,6 +314,7 @@ __SHELL__
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
+<svg id="railBrand" viewBox="0 0 610 195" aria-hidden="true"><use href="#brandArt"/></svg>
 <div id="pad"><div id="cross"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">▼</button></div><div id="fire"><button data-key="KeyZ">Z</button><button data-key="KeyX">X</button></div></div>
 <section id="review" hidden aria-label="Instant replay">
 <div class="line"><strong>REPLAY</strong><span id="result"></span><output id="counter"></output></div>
@@ -347,7 +366,7 @@ __SHELL__
 <select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
 <label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
 </dialog>
-<dialog id="portrait-only" aria-labelledby="rotate-title">
+<dialog id="rotate" aria-labelledby="rotate-title">
 <svg viewBox="0 0 80 80" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <rect x="21" y="6" width="38" height="68" rx="6" stroke="#61e8d4" fill="#0a1929"/>
 <path d="M36 66h8M34 13h12" stroke="#61e8d4"/>
@@ -355,8 +374,9 @@ __SHELL__
 <path fill="#ffcb54" d="M30 51Q26 30 50 27Q54 48 30 51"/>
 <path d="m36 44 8-10m-8 3 7 6" stroke="#091827" stroke-width="2"/>
 </svg>
-<div id="rotate-title">ROTATE TO PORTRAIT</div>
-<small>Turn your device upright to play</small>
+<div id="rotate-title" tabindex="-1" autofocus>ROTATE TO PORTRAIT</div>
+<small id="rotate-detail"></small>
+<button id="rotate-back" hidden>BACK TO TEAM SELECT</button>
 </dialog>
 <script>const BFL_DATA=__DATA__;</script>
 <script>__ENGINE__</script>

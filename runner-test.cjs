@@ -3,7 +3,7 @@ const { chromium } = require("playwright-core"),
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
   try {
-    const p = await b.newPage({ hasTouch: true }),
+    const p = await b.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } }),
       errors = [],
       ev = (s) => p.evaluate(s);
     p.on("pageerror", (e) => errors.push(e.message));
@@ -16,6 +16,7 @@ const { chromium } = require("playwright-core"),
     await p.click("#startBtn");
     await ev("document.fonts.ready");
     await p.keyboard.press("Enter");
+    await p.setViewportSize({ width: 844, height: 390 });
     const run =
       "newGame();drive(0,400);g.calls=[1,1];lineup();snap();g.live=75;g.carrier=g.runner;g.runPlan=null;g.open=true;g.completed=true;g.exchange=0;g.transfer=null;for(let a of g.actors){a.fall=a===g.carrier?0:120;}Object.assign(g.carrier,{x:400,y:80});render();";
     const testKey = async (code) => p.keyboard.press(code);
@@ -45,7 +46,7 @@ const { chromium } = require("playwright-core"),
     await testKey("x");
     assert.equal(await ev("g.grab.power"), 1);
     await ev("newGame();launchAt(.55);while(mode==='airKick')step();render()");
-    await p.setViewportSize({ width: 640, height: 830 });
+    await p.setViewportSize({ width: 830, height: 640 });
     await p.locator('#pad [data-key="KeyX"]').tap({ timeout: 2000 });
     assert.equal(await ev("g.carryMove?.kind"), "truck");
     await ev(

@@ -17,6 +17,14 @@ const url =
     p.setDefaultTimeout(9000);
     const ev = (expr) => p.evaluate(expr),
       click = (id) => p.locator("#" + id).click();
+    const portrait = () => p.setViewportSize({ width: 390, height: 844 });
+    const landscape = async () => {
+      await p.locator("#rotate[open]").waitFor();
+      assert(await ev("!overlay && g.frame === (g.road ? roadCheckpoint(season()).data.frame : 0)"));
+      await p.setViewportSize({ width: 844, height: 390 });
+      await p.locator("#rotate").waitFor({state:"hidden"});
+      assert(await ev("!overlay"));
+    };
     const action = async (label) => {
       await p.waitForFunction(
         (label) =>
@@ -25,6 +33,7 @@ const url =
         label,
       );
       await click("roadAction");
+      if (["KICK OFF","RETRY GAME","RESUME GAME"].includes(label)) await landscape();
     };
     const finish = async (win, yds) =>
       ev(
@@ -56,13 +65,16 @@ const url =
     );
     // Exit via the actual pause actions.
     await ev("hits.at(-1).act();render();hits.at(-1).act();render()");
+    await portrait();
     await click("roadHome");
     const snap = await ev("JSON.stringify(season())");
     await click("startBtn");
     assert.deepEqual(await ev("selected"), [11, 24]);
-    await ev("setQuarterLength(1);newGame()");
+    await ev("setQuarterLength(1);newGame();render()");
+    await landscape();
     await finish(true, 999);
     assert.equal(await ev("JSON.stringify(season())"), snap);
+    await portrait();
     await p.reload();
     await click("roadBtn");
     await action("RESUME GAME");
@@ -74,6 +86,7 @@ const url =
     );
     await finish(false, 25);
     await p.keyboard.press("Enter");
+    await portrait();
     await action("RETRY GAME");
     assert.deepEqual(await ev("[club(1).abbr,g.road.round,g.score]"), [
       opponent,
@@ -82,6 +95,7 @@ const url =
     ]);
     await finish(true, 32);
     await p.keyboard.press("Enter");
+    await portrait();
     await click("roadStats");
     assert.deepEqual(
       await ev(
@@ -144,12 +158,14 @@ const url =
     await action("KICK OFF");
     assert.equal(await ev("club(1).abbr"), next);
     await ev("kick(0,'punt');leaveRoad(false)");
+    await portrait();
     await p.reload();
     await click("roadBtn");
     await action("RESUME GAME");
     assert.deepEqual(await ev("[mode,g.kind,g.kicker]"), ["kick", "punt", 0]);
     await finish(true, 2);
     await p.keyboard.press("Enter");
+    await portrait();
     // Advance through every remaining draw and a perfect second season.
     const complete = () =>
       p.evaluate(async () => {
@@ -192,6 +208,8 @@ const url =
     assert.equal(await ev("new Set(season().wins).size"), 31);
     await action("SEASON BOARD");
     assert.equal(await wins.count(), 31);
+    const desktop = await p.context().newCDPSession(p);
+    await desktop.send("Emulation.setTouchEmulationEnabled", { enabled:false });
     await p.setViewportSize({ width: 1280, height: 850 });
     await p.waitForFunction(
       () => document.querySelector("#roadStage canvas").width === 1920,
@@ -208,6 +226,7 @@ const url =
       [1, 2, [], {}],
     );
     assert.equal((await complete()).length, 31);
+    await portrait();
     await p.reload();
     await click("roadBtn");
     await wins.first().click();
