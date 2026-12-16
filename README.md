@@ -48,7 +48,7 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 ## Controls
 
-On phones, play in portrait. Rotating to landscape pauses the game until you turn back and tap Resume. The panel above the controls shows rushing yards, net passing yards (including sack losses) and turnovers (interceptions and lost fumbles) for both teams.
+On phones, play in portrait. Rotating to landscape pauses the game until you turn back and tap Resume. On both desktop and mobile, the panel below the field shows rushing yards, net passing yards (including sack losses) and turnovers (interceptions and lost fumbles) for both teams.
 
 On mobile, use the main menu for Controls, Music and Sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 

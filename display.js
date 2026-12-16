@@ -741,9 +741,12 @@ if (BFL_DATA.modern) {
     } catch {}
   };
 }
-const statRows = Array.from(document.querySelectorAll("#game-stats tbody tr"), (row) => ({
-  row, team: null, rushing: null, passing: null, turnovers: null,
-}));
+const statTable = $("#game-stats table");
+const statRows = Array.from(statTable.tBodies[0].rows, (row) => {
+  for (const cell of row.querySelectorAll("td"))
+    cell.dataset.stat = statTable.tHead.rows[0].cells[cell.cellIndex].textContent;
+  return { row, team: null, rushing: null, passing: null, turnovers: null };
+});
 function showStats() {
   for (let i = 0; i < 2; i++) {
     const view = statRows[i], team = club(i), stats = g.stats[i];
@@ -768,10 +771,8 @@ function showStats() {
 function render() {
   if (touchLandscape.matches) return;
   soundtrack.sync();
-  if (g && portraitPad.matches) {
-    showActions();
-    showStats();
-  }
+  if (g && portraitPad.matches) showActions();
+  if (g && overlay !== "replay") showStats();
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
   main.classList.toggle("live", game);

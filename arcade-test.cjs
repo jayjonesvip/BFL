@@ -26,6 +26,8 @@ const url = require("url").pathToFileURL(
     }
     await p.goto(url);
     await p.evaluate("document.fonts.ready");
+    const stats = p.locator("#game-stats");
+    assert.equal(await stats.isVisible(), false);
     await snap("menu");
     await key("q");
     await key("2");
@@ -35,12 +37,35 @@ const url = require("url").pathToFileURL(
       await ev("[mode,g.kind,g.kicker,g.time,quarters,playing(1)]"),
       ["kick", "kickoff", 1, 18000, 5, false],
     );
+    for (const [width, height, wide] of [
+      [1366, 768, true], [1024, 768, false], [900, 440, false], [1120, 810, true],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await ev(`if (wideField !== ${wide}) $("#aspect").click();render()`);
+      const field = await p.locator("canvas").boundingBox(),
+        bar = await stats.boundingBox(),
+        controls = await p.locator("nav").boundingBox();
+      assert(Math.abs(field.width / field.height - (wide ? 16 / 9 : 4 / 3)) < 0.002);
+      assert.equal(bar.width, field.width);
+      assert(bar.y >= field.y + field.height && bar.y + bar.height <= controls.y);
+      assert(controls.y + controls.height <= height);
+      assert(await stats.evaluate((panel) => {
+        const [home, away] = panel.querySelectorAll("tbody tr");
+        return home.offsetTop === away.offsetTop &&
+          home.cells[0].offsetLeft < away.cells[0].offsetLeft &&
+          [...panel.querySelectorAll("td")].every((cell) =>
+            cell.dataset.stat && cell.scrollWidth <= cell.clientWidth &&
+            cell.scrollHeight <= cell.clientHeight);
+      }));
+    }
     await ev("drive(0,200);render()");
     await key("1");
     await key("x");
     await ev("g.carrier.x=800;endOfPlay(800,'');render()");
     await snap("score");
     assert.equal(await ev("g.stats[0].longest"), 75);
+    const totals = () => stats.locator("td").allTextContents();
+    assert.deepEqual(await totals(), ["75", "0", "0", "0", "0", "0"]);
     await ev("proceed();g.meter=.5;launch();land();proceed();render()");
     assert.deepEqual(await ev("[g.score,g.spot,g.off,g.kicker,g.kind,mode]"), [
       [7, 0],
@@ -81,6 +106,7 @@ const url = require("url").pathToFileURL(
       ),
       ["kick", [1, 0], [0, 0], 1, 18000, [11, 24], true],
     );
+    assert.deepEqual(await totals(), ["0", "0", "0", "0", "0", "0"]);
     await finish(0, 7);
     await click(45, 200);
     assert.deepEqual(await ev("g.series"), [1, 1]);
