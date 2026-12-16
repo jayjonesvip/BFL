@@ -78,13 +78,27 @@ function uniformSprite(pose, i, num = 7, left = false) {
   return sheet;
 }
 function previewKits() {
+  // Subdue the crowd just behind the players so dark uniforms stay readable.
+  const backdrop = ctx.createLinearGradient(125, 0, 227, 0);
+  for (const [point, alpha] of [
+    [0, 0],
+    [0.14, 0.76],
+    [0.86, 0.76],
+    [1, 0],
+  ])
+    backdrop.addColorStop(point, "rgba(3,15,30," + alpha + ")");
+  rect(125, 100, 102, 29, backdrop);
   for (let i = 0; i < 2; i++) {
-    const x = i ? 202 : 150;
-    rect(x - 11, 146, 22, 2, "#055031");
+    const x = i ? 199 : 153;
+    const p = person(i, 2);
+    const shirt = uniformSprite(42, i, p.num, !!i);
+    const frame = stanceFrame({ i, k: 1, p, preview: true }, 42, shirt, ticks);
+    rect(x - 14, 143, 28, 3, "#042d3390");
+    rect(x - 10, 142, 20, 3, "#041d2990");
     ctx.save();
-    ctx.translate(x, 111);
+    ctx.translate(x, 106);
     if (i) ctx.scale(-1, 1);
-    ctx.drawImage(uniformSprite(0, i, person(i, 2).num, !!i), -24, 0);
+    ctx.drawImage(frame, -24, 0);
     ctx.restore();
   }
 }

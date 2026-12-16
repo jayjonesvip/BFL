@@ -152,9 +152,9 @@ function menu() {
     helmet(selected[i], x, 65, 82, !!i);
     for (let d of [-1, 1]) {
       let xx = x + d * 61,
-        over = hit(xx - 13, 79, 26, 54, () => change(i, d));
-      arrow(xx - d * 3, 106, d, black, 9);
-      arrow(xx - d * 4, 104, d, over ? white : yellow, 9);
+        over = hit(xx - 13, 69, 26, 36, () => change(i, d));
+      arrow(xx - d * 3, 89, d, black, 9);
+      arrow(xx - d * 4, 87, d, over ? white : yellow, 9);
     }
     rect(x - 70, 150, 140, 17, black);
     const color = t.uniforms[0][2];
@@ -168,9 +168,8 @@ function menu() {
     center(t.name, x, 176, black, z);
     center(t.name, x, 174, active ? yellow : white, z);
   }
-  panel(154, 98, 44, 22, 4, black, "#53748e");
-  center("VS", 177, 106, navy, 2);
-  center("VS", 176, 104, yellow, 2);
+  panel(155, 77, 42, 22, 4, black, "#53748e");
+  yardText("VS", 176, 89, 24, yellow, 32);
   rect(14, 196, 324, 1, "#34509e");
   arcadeMenu();
 }

@@ -4454,13 +4454,17 @@ const idleCache = new WeakMap();
 function stanceFrame(a, pose, sheet, age) {
   if (quietMotion.matches) return sheet;
   const low = pose === 43,
-    qb = a === g.qb,
+    qb = a === g?.qb,
     back = a.def && !low,
     lb = back && a.k < 7;
   const seed = a.i * 101 + a.k * 47 + Number(a.p.num) * 17;
-  const period =
-    (low ? 113 : lb ? 98 : back ? 122 : qb ? 135 : 124) + ((seed * 13) % 52);
-  const wave = (age / period + ((seed * 37) % 179) / 179) * Math.PI * 2;
+  const period = a.preview
+    ? a.i
+      ? 163
+      : 139
+    : (low ? 113 : lb ? 98 : back ? 122 : qb ? 135 : 124) + ((seed * 13) % 52);
+  const phaseOffset = a.preview ? a.i * 0.41 : ((seed * 37) % 179) / 179;
+  const wave = (age / period + phaseOffset) * Math.PI * 2;
   const rise = Math.round((1 - Math.cos(wave)) * (low ? 0.61 : 1));
   const lean = Math.sin(wave - 0.6) > 0.36 ? 1 : 0;
   const shift = qb ? Number(Math.sin(wave * 0.6) > 0.35) : lean;
@@ -4567,13 +4571,27 @@ function uniformSprite(pose, i, num = 7, left = false) {
   return sheet;
 }
 function previewKits() {
+  // Subdue the crowd just behind the players so dark uniforms stay readable.
+  const backdrop = ctx.createLinearGradient(125, 0, 227, 0);
+  for (const [point, alpha] of [
+    [0, 0],
+    [0.14, 0.76],
+    [0.86, 0.76],
+    [1, 0],
+  ])
+    backdrop.addColorStop(point, "rgba(3,15,30," + alpha + ")");
+  rect(125, 100, 102, 29, backdrop);
   for (let i = 0; i < 2; i++) {
-    const x = i ? 202 : 150;
-    rect(x - 11, 146, 22, 2, "#055031");
+    const x = i ? 199 : 153;
+    const p = person(i, 2);
+    const shirt = uniformSprite(42, i, p.num, !!i);
+    const frame = stanceFrame({ i, k: 1, p, preview: true }, 42, shirt, ticks);
+    rect(x - 14, 143, 28, 3, "#042d3390");
+    rect(x - 10, 142, 20, 3, "#041d2990");
     ctx.save();
-    ctx.translate(x, 111);
+    ctx.translate(x, 106);
     if (i) ctx.scale(-1, 1);
-    ctx.drawImage(uniformSprite(0, i, person(i, 2).num, !!i), -24, 0);
+    ctx.drawImage(frame, -24, 0);
     ctx.restore();
   }
 }
@@ -5371,7 +5389,7 @@ function lobby() {
       );
   badge(ctx, 176, 17, 107);
   center("BROWSER FOOTBALL LEAGUE", 176, 38, white);
-  for (let j = -1; j <= 1; j++) star(173 + j * 12, 79, j === 0 ? yellow : sky);
+  for (let j = -1; j <= 1; j++) star(173 + j * 12, 64, j === 0 ? yellow : sky);
 }
 function pitch() {
   return surface("pitch", 4480, 680, (c, r) => {
@@ -8301,9 +8319,9 @@ function menu() {
     helmet(selected[i], x, 65, 82, !!i);
     for (let d of [-1, 1]) {
       let xx = x + d * 61,
-        over = hit(xx - 13, 79, 26, 54, () => change(i, d));
-      arrow(xx - d * 3, 106, d, black, 9);
-      arrow(xx - d * 4, 104, d, over ? white : yellow, 9);
+        over = hit(xx - 13, 69, 26, 36, () => change(i, d));
+      arrow(xx - d * 3, 89, d, black, 9);
+      arrow(xx - d * 4, 87, d, over ? white : yellow, 9);
     }
     rect(x - 70, 150, 140, 17, black);
     const color = t.uniforms[0][2];
@@ -8317,9 +8335,8 @@ function menu() {
     center(t.name, x, 176, black, z);
     center(t.name, x, 174, active ? yellow : white, z);
   }
-  panel(154, 98, 44, 22, 4, black, "#53748e");
-  center("VS", 177, 106, navy, 2);
-  center("VS", 176, 104, yellow, 2);
+  panel(155, 77, 42, 22, 4, black, "#53748e");
+  yardText("VS", 176, 89, 24, yellow, 32);
   rect(14, 196, 324, 1, "#34509e");
   arcadeMenu();
 }

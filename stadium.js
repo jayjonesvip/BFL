@@ -324,7 +324,7 @@ function lobby() {
       );
   badge(ctx, 176, 17, 107);
   center("BROWSER FOOTBALL LEAGUE", 176, 38, white);
-  for (let j = -1; j <= 1; j++) star(173 + j * 12, 79, j === 0 ? yellow : sky);
+  for (let j = -1; j <= 1; j++) star(173 + j * 12, 64, j === 0 ? yellow : sky);
 }
 function pitch() {
   return surface("pitch", 4480, 680, (c, r) => {

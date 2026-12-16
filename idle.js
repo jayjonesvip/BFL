@@ -3,13 +3,17 @@ const idleCache = new WeakMap();
 function stanceFrame(a, pose, sheet, age) {
   if (quietMotion.matches) return sheet;
   const low = pose === 43,
-    qb = a === g.qb,
+    qb = a === g?.qb,
     back = a.def && !low,
     lb = back && a.k < 7;
   const seed = a.i * 101 + a.k * 47 + Number(a.p.num) * 17;
-  const period =
-    (low ? 113 : lb ? 98 : back ? 122 : qb ? 135 : 124) + ((seed * 13) % 52);
-  const wave = (age / period + ((seed * 37) % 179) / 179) * Math.PI * 2;
+  const period = a.preview
+    ? a.i
+      ? 163
+      : 139
+    : (low ? 113 : lb ? 98 : back ? 122 : qb ? 135 : 124) + ((seed * 13) % 52);
+  const phaseOffset = a.preview ? a.i * 0.41 : ((seed * 37) % 179) / 179;
+  const wave = (age / period + phaseOffset) * Math.PI * 2;
   const rise = Math.round((1 - Math.cos(wave)) * (low ? 0.61 : 1));
   const lean = Math.sin(wave - 0.6) > 0.36 ? 1 : 0;
   const shift = qb ? Number(Math.sin(wave * 0.6) > 0.35) : lean;

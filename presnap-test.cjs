@@ -14,6 +14,43 @@ const { chromium } = require("playwright-core"),
       ).href,
     );
     await ev("document.fonts.ready");
+    for (const reduced of [true, false]) {
+      await p.emulateMedia({
+        reducedMotion: reduced ? "reduce" : "no-preference",
+      });
+      const result = await p.evaluate(() => {
+        const original = stanceFrame,
+          seen = [new Set(), new Set()],
+          feet = [new Set(), new Set()];
+        const transitions = [[], []];
+        const prev = [];
+        const before = ticks;
+        try {
+          stanceFrame = (a, ...args) => {
+            const frame = original(a, ...args);
+            seen[a.i].add(frame);
+            if (frame !== prev[a.i]) transitions[a.i].push(ticks);
+            prev[a.i] = frame;
+            feet[a.i].add(
+              frame.getContext("2d").getImageData(0, 28, 48, 12).data.join(),
+            );
+            return frame;
+          };
+          for (ticks = 0; ticks < 180; ticks += 6) previewKits();
+        } finally {
+          stanceFrame = original;
+          ticks = before;
+        }
+        return [
+          seen.map((set) => set.size),
+          feet.map((set) => set.size),
+          transitions,
+        ];
+      });
+      assert(result[0].every((n) => (reduced ? n === 1 : n > 1)));
+      assert.deepEqual(result[1], [1, 1]);
+      if (!reduced) assert.notDeepEqual(...result[2]);
+    }
     const setup = "newGame();drive(1,400);g.calls=[3,6];lineup();render()";
     await ev(setup);
     await ev("for(let j=0;j<89;j++)step()");
