@@ -883,7 +883,7 @@ function render() {
       : "Live tip · C for nearest defender · Arrows to pursue";
   if (mode === "live" && g.loose)
     hint = "Loose ball · Hold arrows to run if your team recovers";
-  if (fourthPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
+  if (kickPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
   if (overlay) hint = "Esc to go back";
   if ($("#hint").textContent !== hint) $("#hint").textContent = hint;
 }
@@ -1175,7 +1175,7 @@ function press(code) {
     g.next();
     return;
   }
-  if (fourthPrompt() && esc) return setFourthPrompt(false);
+  if (kickPrompt() && esc) return setKickPrompt(false);
   if (esc || code === "Space") {
     pause();
     return;
@@ -1187,7 +1187,7 @@ function press(code) {
   if (mode === "dead" || mode === "injury") return;
   if (mode === "call" && g.afterWhistle && g.age < releaseTicks && dirkey < 0)
     return;
-  if (fourthDownKey(code)) return;
+  if (kickOptionKey(code)) return;
   if (mode === "break") {
     if (start || a) g.next();
     return;
@@ -1363,7 +1363,7 @@ function showActions() {
   let x = "",
     z = "";
   if (overlay) x = "CLOSE";
-  else if (fourthPrompt()) {
+  else if (kickPrompt()) {
     x = "SELECT";
     z = "GO FOR IT";
   } else if (mode === "call") {

@@ -88,7 +88,9 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Special teams | Use **X** for power on punts or aim for the center on field goals and extra points. |
 | Game | **Esc** pauses, **H** opens help and **R** opens replay after a play. |
 
-On offense, the fourth-down prompt highlights **Punt** on your side of midfield, **Field Goal** for attempts of 50 yards or less, and **Go for It** everywhere else, including midfield.
+On offense, the fourth-down prompt highlights **Punt** on your side of midfield, **Field Goal** for attempts within your kicker’s range, and **Go for It** everywhere else, including midfield.
+
+**Last-second kicks.** With under 10 seconds left and the ball in your kicker’s range, you can kick on any down. **Before the Half** appears in the second quarter at any score. **For the Win** appears in the fourth quarter when you trail by 1–3 points. Down three, a field goal ties it and a touchdown puts you ahead. Field Goal is highlighted. Choose **Go for It** or press Esc to call a play, then use **Kick Options** to bring the prompt back.
 
 Release the controls after the whistle so your next input counts as a fresh play call. When you defend, the CPU waits 1.5 seconds after lineup or a pre-snap switch. On tipped passes and live fumbles, players chase the ball automatically. Take over with the arrows after a recovery.
 

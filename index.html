@@ -1595,8 +1595,22 @@ function rivalDecisionTime() {
   if (g.rival.style.slow) return 135 + pick(46);
   return pick(7) === 0 ? 30 + pick(28) : 60 + pick(121);
 }
+const fieldGoalYards = (i) => 117 - yard(g.spot, i),
+  inKickRange = (i) => fieldGoalYards(i) <= 39 + person(i, 28).v * 1.75;
+
+function kickSituation() {
+  const i = g.off;
+  if (playing(i) && g.time > 0 && g.time < 10 * 60 && inKickRange(i)) {
+    if (g.q === 2) return "half";
+    const deficit = g.score[1 - i] - g.score[i];
+    if (g.q === 4 && deficit > 0 && deficit <= 3)
+      return deficit === 3 ? "tie" : "win";
+  }
+  return g.down === 4 ? "fourth" : null;
+}
 function specialCall(i, kind) {
-  if (g.down !== 4) return;
+  const situation = kickSituation();
+  if (!situation || (situation !== "fourth" && kind !== "fg")) return;
   if (!g.rival) return kick(i, kind);
   if (g.waiting) return;
   g.waiting = { i, kind };
@@ -1721,12 +1735,10 @@ function launchAt(m) {
   const { kicker: i, kind } = g,
     s = dir(i),
     p = person(i, kind === "punt" ? 29 : 28);
-  let n = 100 - yard(g.spot, i);
   if (kind === "fg" || kind === "pat") {
-    const range = 39 + p.v * 1.75;
     const tolerance =
-      kind === "pat" ? 0.29 : clamp(0.37 - (n + 17) / 235, 0.09, 0.34);
-    g.short = n + 17 > range;
+      kind === "pat" ? 0.29 : clamp(0.37 - fieldGoalYards(i) / 235, 0.09, 0.34);
+    g.short = !inKickRange(i);
     g.good = !g.short && Math.abs(m - 0.5) < tolerance;
     g.goalAim = m;
     g.flight = null;
@@ -2114,7 +2126,7 @@ function call() {
   g.flight = null;
   g.carrier = null;
   g.goForIt = false;
-  g.fourthChoice = null;
+  g.kickChoice = null;
   g.actors = [];
   let i = g.off,
     n = yard(g.spot, i),
@@ -8694,9 +8706,11 @@ function playHeader(left, width, who) {
       ? "GOAL"
       : Math.round(Math.abs(g.line - g.spot) / 8);
   const yards = yard(g.spot, g.off);
-  const field = yards === 50
-    ? "MIDFIELD"
-    : (yards > 50 ? "OPP " : "OWN ") + Math.round(Math.min(yards, 100 - yards));
+  const field =
+    yards === 50
+      ? "MIDFIELD"
+      : (yards > 50 ? "OPP " : "OWN ") +
+        Math.round(Math.min(yards, 100 - yards));
   const sideWidth = (width - 114) / 2;
   rect(left, 0, width, 224, "#071421");
   rect(left, 0, width, 28, "#0f2435");
@@ -9110,71 +9124,95 @@ function callCard(x, y, w, k, who, hi) {
   ctx.restore();
 }
 // The prompt is part of play selection, so pause and replay can sit above it.
-function fourthDownCall() {
+function hasKickOptions() {
   return (
     mode === "call" &&
     playing(g.off) &&
-    g.down === 4 &&
+    kickSituation() !== null &&
     g.calls[g.off] < 0 &&
     !g.waiting
   );
 }
-function fourthPrompt() {
-  return fourthDownCall() && !g.goForIt;
+function kickPrompt() {
+  return hasKickOptions() && !g.goForIt;
 }
-function fourthChoice() {
-  if (g.fourthChoice != null) return g.fourthChoice;
-  const position = yard(g.spot, g.off);
-  return position < 50 ? 0 : 117 - position <= 50 ? 1 : 2;
+function kickChoice() {
+  if (g.kickChoice != null) return g.kickChoice;
+  if (kickSituation() !== "fourth") return 1;
+  return yard(g.spot, g.off) < 50 ? 0 : inKickRange(g.off) ? 1 : 2;
 }
-function setFourthPrompt(open) {
+function setKickPrompt(open) {
   g.goForIt = !open;
-  g.fourthChoice = null;
+  g.kickChoice = null;
   g.hover = -1;
   held.clear();
   clearTouchPad();
   tone("tap");
 }
-function decideFourth(index) {
-  if (!fourthDownCall()) return;
-  if (index === 2) return setFourthPrompt(false);
+function chooseKickOption(index) {
+  if (!hasKickOptions()) return;
+  if (index === 2) return setKickPrompt(false);
   specialCall(g.off, index === 0 ? "punt" : "fg");
 }
-function fourthDownKey(code) {
-  if (!fourthDownCall()) return false;
+function kickOptionKey(code) {
+  if (!hasKickOptions()) return false;
   if (code === "KeyP" || code === "KeyF") {
-    decideFourth(code === "KeyP" ? 0 : 1);
+    chooseKickOption(code === "KeyP" ? 0 : 1);
     return true;
   }
-  if (!fourthPrompt()) return false;
-  if (code === "Enter") decideFourth(fourthChoice());
+  if (!kickPrompt()) return false;
+  if (code === "Enter") chooseKickOption(kickChoice());
   else if (!g.callWait[0]) {
-    if (code === "KeyX") decideFourth(fourthChoice());
-    else if (code === "KeyZ") setFourthPrompt(false);
+    if (code === "KeyX") chooseKickOption(kickChoice());
+    else if (code === "KeyZ") setKickPrompt(false);
     else if (code.startsWith("Arrow")) {
       const prev = code === "ArrowUp" || code === "ArrowLeft";
-      g.fourthChoice = (fourthChoice() + (prev ? 2 : 1)) % 3;
+      const current = kickChoice();
+      g.kickChoice =
+        kickSituation() === "fourth"
+          ? (current + (prev ? 2 : 1)) % 3
+          : current === 1
+            ? 2
+            : 1;
       tone("tap");
     }
   }
   // Number keys and controller taps can't select a card behind the prompt.
   return true;
 }
-function fourthDownModal(left, width) {
-  const choice = fourthChoice();
-  const distance = Math.round(117 - yard(g.spot, g.off));
+function kickModal(left, width) {
+  const choice = kickChoice();
+  const distance = Math.round(fieldGoalYards(g.off));
   rect(left, 28, width, 196, "#020b19d9");
   panel(16, 40, 224, 170, 5, navy, "#50748b");
   ribbon(19, 43, 218, 26, "#173a52");
   badge(ctx, 44, 56, 38);
-  lettering("FOURTH DOWN", 128, 56, 11, white, "center");
+  const situation = kickSituation(),
+    late = situation !== "fourth";
+  const title = !late
+    ? "FOURTH DOWN"
+    : situation === "half"
+      ? "BEFORE THE HALF"
+      : "FOR THE WIN";
+  lettering(title, 128, 56, 11, white, "center", 134);
   for (let j = 0; j < 3; j++)
     arrow(208 + j * 6, 56, 1, j === 2 ? sky : "#38857f", 4);
+  if (late) {
+    const message =
+      situation === "half"
+        ? "ADD POINTS BEFORE HALFTIME"
+        : situation === "tie"
+          ? "KICK TO TIE  /  TD TO WIN"
+          : "A FIELD GOAL TAKES THE LEAD";
+    panel(25, 78, 45, 28, 3, "#081b30", "#42627a");
+    lettering(clock(), 47.5, 92, 12, yellow, "center");
+    lettering(message, 152, 92, 8, sky, "center", 152);
+  }
   const labels = ["PUNT", "FIELD GOAL", "GO FOR IT"];
-  for (let j = 0; j < 3; j++) {
+  for (let j = late ? 1 : 0; j < 3; j++) {
     const y = 75 + j * 42,
       middle = y + 18;
-    const hot = hit(25, y, 206, 36, () => decideFourth(j));
+    const hot = hit(25, y, 206, 36, () => chooseKickOption(j));
     const selected = choice === j,
       ink = selected ? navy : white;
     panel(
@@ -9223,7 +9261,7 @@ function callScreen() {
   const w = (width - 28) / 4;
   hoverPlay = -1;
   playHeader(left, width, who);
-  const prompt = fourthPrompt();
+  const prompt = kickPrompt();
   for (let k = 0; k < 8; k++) {
     const x = left + 8 + (k % 4) * (w + 4),
       y = k < 4 ? 48 : 123;
@@ -9232,7 +9270,7 @@ function callScreen() {
     if (over) hoverPlay = k;
     callCard(x, y, w, k, who, over || g.hover === k % 4);
   }
-  if (prompt) return fourthDownModal(left, width);
+  if (prompt) return kickModal(left, width);
   if (g.waiting) return waitScreen();
   if (who !== i) {
     if (hoverPlay >= 0)
@@ -9262,9 +9300,14 @@ function callScreen() {
     return;
   }
 
-  if (fourthDownCall()) {
-    actionButton("4TH DOWN OPTIONS", 68, 199, 120, 20, () =>
-      setFourthPrompt(true),
+  if (hasKickOptions()) {
+    actionButton(
+      kickSituation() === "fourth" ? "4TH DOWN OPTIONS" : "KICK OPTIONS",
+      68,
+      199,
+      120,
+      20,
+      () => setKickPrompt(true),
     );
   } else {
     lettering("1–4   RUN", 119, 208, 7, runInk, "right");
@@ -9520,7 +9563,7 @@ function kickGauge(aim) {
     half = aim
       ? g.kind === "pat"
         ? 0.29
-        : clamp(0.37 - (117 - yard(g.spot, i)) / 235, 0.09, 0.34)
+        : clamp(0.37 - fieldGoalYards(i) / 235, 0.09, 0.34)
       : 0;
   const caption = aim
     ? "ACCURACY"
@@ -9529,7 +9572,7 @@ function kickGauge(aim) {
       club(1 - i).abbr;
   const punt = g.kind === "punt";
   const y = aim ? 15 : punt ? 10 : 160;
-  const tooFar = aim && 117 - yard(g.spot, i) > 39 + person(i, 28).v * 1.75;
+  const tooFar = aim && !inKickRange(i);
   if (aim) {
     panel(6, 22, 244, 20, 2, navy, "#618698");
     lettering(
@@ -13380,7 +13423,7 @@ function render() {
       : "Live tip · C for nearest defender · Arrows to pursue";
   if (mode === "live" && g.loose)
     hint = "Loose ball · Hold arrows to run if your team recovers";
-  if (fourthPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
+  if (kickPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
   if (overlay) hint = "Esc to go back";
   if ($("#hint").textContent !== hint) $("#hint").textContent = hint;
 }
@@ -13672,7 +13715,7 @@ function press(code) {
     g.next();
     return;
   }
-  if (fourthPrompt() && esc) return setFourthPrompt(false);
+  if (kickPrompt() && esc) return setKickPrompt(false);
   if (esc || code === "Space") {
     pause();
     return;
@@ -13684,7 +13727,7 @@ function press(code) {
   if (mode === "dead" || mode === "injury") return;
   if (mode === "call" && g.afterWhistle && g.age < releaseTicks && dirkey < 0)
     return;
-  if (fourthDownKey(code)) return;
+  if (kickOptionKey(code)) return;
   if (mode === "break") {
     if (start || a) g.next();
     return;
@@ -13860,7 +13903,7 @@ function showActions() {
   let x = "",
     z = "";
   if (overlay) x = "CLOSE";
-  else if (fourthPrompt()) {
+  else if (kickPrompt()) {
     x = "SELECT";
     z = "GO FOR IT";
   } else if (mode === "call") {

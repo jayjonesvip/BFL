@@ -123,8 +123,22 @@ function rivalDecisionTime() {
   if (g.rival.style.slow) return 135 + pick(46);
   return pick(7) === 0 ? 30 + pick(28) : 60 + pick(121);
 }
+const fieldGoalYards = (i) => 117 - yard(g.spot, i),
+  inKickRange = (i) => fieldGoalYards(i) <= 39 + person(i, 28).v * 1.75;
+
+function kickSituation() {
+  const i = g.off;
+  if (playing(i) && g.time > 0 && g.time < 10 * 60 && inKickRange(i)) {
+    if (g.q === 2) return "half";
+    const deficit = g.score[1 - i] - g.score[i];
+    if (g.q === 4 && deficit > 0 && deficit <= 3)
+      return deficit === 3 ? "tie" : "win";
+  }
+  return g.down === 4 ? "fourth" : null;
+}
 function specialCall(i, kind) {
-  if (g.down !== 4) return;
+  const situation = kickSituation();
+  if (!situation || (situation !== "fourth" && kind !== "fg")) return;
   if (!g.rival) return kick(i, kind);
   if (g.waiting) return;
   g.waiting = { i, kind };
@@ -249,12 +263,10 @@ function launchAt(m) {
   const { kicker: i, kind } = g,
     s = dir(i),
     p = person(i, kind === "punt" ? 29 : 28);
-  let n = 100 - yard(g.spot, i);
   if (kind === "fg" || kind === "pat") {
-    const range = 39 + p.v * 1.75;
     const tolerance =
-      kind === "pat" ? 0.29 : clamp(0.37 - (n + 17) / 235, 0.09, 0.34);
-    g.short = n + 17 > range;
+      kind === "pat" ? 0.29 : clamp(0.37 - fieldGoalYards(i) / 235, 0.09, 0.34);
+    g.short = !inKickRange(i);
     g.good = !g.short && Math.abs(m - 0.5) < tolerance;
     g.goalAim = m;
     g.flight = null;
@@ -642,7 +654,7 @@ function call() {
   g.flight = null;
   g.carrier = null;
   g.goForIt = false;
-  g.fourthChoice = null;
+  g.kickChoice = null;
   g.actors = [];
   let i = g.off,
     n = yard(g.spot, i),

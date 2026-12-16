@@ -62,9 +62,11 @@ function playHeader(left, width, who) {
       ? "GOAL"
       : Math.round(Math.abs(g.line - g.spot) / 8);
   const yards = yard(g.spot, g.off);
-  const field = yards === 50
-    ? "MIDFIELD"
-    : (yards > 50 ? "OPP " : "OWN ") + Math.round(Math.min(yards, 100 - yards));
+  const field =
+    yards === 50
+      ? "MIDFIELD"
+      : (yards > 50 ? "OPP " : "OWN ") +
+        Math.round(Math.min(yards, 100 - yards));
   const sideWidth = (width - 114) / 2;
   rect(left, 0, width, 224, "#071421");
   rect(left, 0, width, 28, "#0f2435");
@@ -478,71 +480,95 @@ function callCard(x, y, w, k, who, hi) {
   ctx.restore();
 }
 // The prompt is part of play selection, so pause and replay can sit above it.
-function fourthDownCall() {
+function hasKickOptions() {
   return (
     mode === "call" &&
     playing(g.off) &&
-    g.down === 4 &&
+    kickSituation() !== null &&
     g.calls[g.off] < 0 &&
     !g.waiting
   );
 }
-function fourthPrompt() {
-  return fourthDownCall() && !g.goForIt;
+function kickPrompt() {
+  return hasKickOptions() && !g.goForIt;
 }
-function fourthChoice() {
-  if (g.fourthChoice != null) return g.fourthChoice;
-  const position = yard(g.spot, g.off);
-  return position < 50 ? 0 : 117 - position <= 50 ? 1 : 2;
+function kickChoice() {
+  if (g.kickChoice != null) return g.kickChoice;
+  if (kickSituation() !== "fourth") return 1;
+  return yard(g.spot, g.off) < 50 ? 0 : inKickRange(g.off) ? 1 : 2;
 }
-function setFourthPrompt(open) {
+function setKickPrompt(open) {
   g.goForIt = !open;
-  g.fourthChoice = null;
+  g.kickChoice = null;
   g.hover = -1;
   held.clear();
   clearTouchPad();
   tone("tap");
 }
-function decideFourth(index) {
-  if (!fourthDownCall()) return;
-  if (index === 2) return setFourthPrompt(false);
+function chooseKickOption(index) {
+  if (!hasKickOptions()) return;
+  if (index === 2) return setKickPrompt(false);
   specialCall(g.off, index === 0 ? "punt" : "fg");
 }
-function fourthDownKey(code) {
-  if (!fourthDownCall()) return false;
+function kickOptionKey(code) {
+  if (!hasKickOptions()) return false;
   if (code === "KeyP" || code === "KeyF") {
-    decideFourth(code === "KeyP" ? 0 : 1);
+    chooseKickOption(code === "KeyP" ? 0 : 1);
     return true;
   }
-  if (!fourthPrompt()) return false;
-  if (code === "Enter") decideFourth(fourthChoice());
+  if (!kickPrompt()) return false;
+  if (code === "Enter") chooseKickOption(kickChoice());
   else if (!g.callWait[0]) {
-    if (code === "KeyX") decideFourth(fourthChoice());
-    else if (code === "KeyZ") setFourthPrompt(false);
+    if (code === "KeyX") chooseKickOption(kickChoice());
+    else if (code === "KeyZ") setKickPrompt(false);
     else if (code.startsWith("Arrow")) {
       const prev = code === "ArrowUp" || code === "ArrowLeft";
-      g.fourthChoice = (fourthChoice() + (prev ? 2 : 1)) % 3;
+      const current = kickChoice();
+      g.kickChoice =
+        kickSituation() === "fourth"
+          ? (current + (prev ? 2 : 1)) % 3
+          : current === 1
+            ? 2
+            : 1;
       tone("tap");
     }
   }
   // Number keys and controller taps can't select a card behind the prompt.
   return true;
 }
-function fourthDownModal(left, width) {
-  const choice = fourthChoice();
-  const distance = Math.round(117 - yard(g.spot, g.off));
+function kickModal(left, width) {
+  const choice = kickChoice();
+  const distance = Math.round(fieldGoalYards(g.off));
   rect(left, 28, width, 196, "#020b19d9");
   panel(16, 40, 224, 170, 5, navy, "#50748b");
   ribbon(19, 43, 218, 26, "#173a52");
   badge(ctx, 44, 56, 38);
-  lettering("FOURTH DOWN", 128, 56, 11, white, "center");
+  const situation = kickSituation(),
+    late = situation !== "fourth";
+  const title = !late
+    ? "FOURTH DOWN"
+    : situation === "half"
+      ? "BEFORE THE HALF"
+      : "FOR THE WIN";
+  lettering(title, 128, 56, 11, white, "center", 134);
   for (let j = 0; j < 3; j++)
     arrow(208 + j * 6, 56, 1, j === 2 ? sky : "#38857f", 4);
+  if (late) {
+    const message =
+      situation === "half"
+        ? "ADD POINTS BEFORE HALFTIME"
+        : situation === "tie"
+          ? "KICK TO TIE  /  TD TO WIN"
+          : "A FIELD GOAL TAKES THE LEAD";
+    panel(25, 78, 45, 28, 3, "#081b30", "#42627a");
+    lettering(clock(), 47.5, 92, 12, yellow, "center");
+    lettering(message, 152, 92, 8, sky, "center", 152);
+  }
   const labels = ["PUNT", "FIELD GOAL", "GO FOR IT"];
-  for (let j = 0; j < 3; j++) {
+  for (let j = late ? 1 : 0; j < 3; j++) {
     const y = 75 + j * 42,
       middle = y + 18;
-    const hot = hit(25, y, 206, 36, () => decideFourth(j));
+    const hot = hit(25, y, 206, 36, () => chooseKickOption(j));
     const selected = choice === j,
       ink = selected ? navy : white;
     panel(
@@ -591,7 +617,7 @@ function callScreen() {
   const w = (width - 28) / 4;
   hoverPlay = -1;
   playHeader(left, width, who);
-  const prompt = fourthPrompt();
+  const prompt = kickPrompt();
   for (let k = 0; k < 8; k++) {
     const x = left + 8 + (k % 4) * (w + 4),
       y = k < 4 ? 48 : 123;
@@ -600,7 +626,7 @@ function callScreen() {
     if (over) hoverPlay = k;
     callCard(x, y, w, k, who, over || g.hover === k % 4);
   }
-  if (prompt) return fourthDownModal(left, width);
+  if (prompt) return kickModal(left, width);
   if (g.waiting) return waitScreen();
   if (who !== i) {
     if (hoverPlay >= 0)
@@ -630,9 +656,14 @@ function callScreen() {
     return;
   }
 
-  if (fourthDownCall()) {
-    actionButton("4TH DOWN OPTIONS", 68, 199, 120, 20, () =>
-      setFourthPrompt(true),
+  if (hasKickOptions()) {
+    actionButton(
+      kickSituation() === "fourth" ? "4TH DOWN OPTIONS" : "KICK OPTIONS",
+      68,
+      199,
+      120,
+      20,
+      () => setKickPrompt(true),
     );
   } else {
     lettering("1–4   RUN", 119, 208, 7, runInk, "right");

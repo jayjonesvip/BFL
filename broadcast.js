@@ -245,7 +245,7 @@ function kickGauge(aim) {
     half = aim
       ? g.kind === "pat"
         ? 0.29
-        : clamp(0.37 - (117 - yard(g.spot, i)) / 235, 0.09, 0.34)
+        : clamp(0.37 - fieldGoalYards(i) / 235, 0.09, 0.34)
       : 0;
   const caption = aim
     ? "ACCURACY"
@@ -254,7 +254,7 @@ function kickGauge(aim) {
       club(1 - i).abbr;
   const punt = g.kind === "punt";
   const y = aim ? 15 : punt ? 10 : 160;
-  const tooFar = aim && 117 - yard(g.spot, i) > 39 + person(i, 28).v * 1.75;
+  const tooFar = aim && !inKickRange(i);
   if (aim) {
     panel(6, 22, 244, 20, 2, navy, "#618698");
     lettering(
