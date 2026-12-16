@@ -8786,6 +8786,9 @@ function playHeader(left, width, who) {
     98,
   );
 }
+function runEndpoint(x, line = 0) {
+  return Math.max(x + 16, line + 67);
+}
 // Build routes from the same assignments used by the offense. Reading the
 // playbook must not consume any random decisions made during the snap.
 function schemeFor(p, pass) {
@@ -8819,7 +8822,7 @@ function schemeFor(p, pass) {
       }
       path.push([clamp(x, -80, 225), clamp(y, -72, 72)]);
     }
-    if (!pass) path.push([Math.max(x + 16, 67), clamp(y, -72, 72)]);
+    if (!pass) path.push([runEndpoint(x), clamp(y, -72, 72)]);
     routes[k] = path;
   }
   return { players, primary, routes };
@@ -9417,15 +9420,16 @@ function pointerTriangle(px, tip, col) {
   ctx.restore();
 }
 const receiverInk = "#ff91d4";
-// Read the selected player's assigned breaks without advancing the play.
-function receiverRoute(a, cam) {
+// Read assigned breaks without advancing the play.
+function fieldRoute(a, cam) {
   let { x, y } = a;
   const points = [[x - cam, y + 47]];
   const edge = cam + 256 + fieldPad() - 7;
   for (const [cmd, u, v, ref] of a.route) {
+    if (!g.pass && (cmd === "give" || cmd === "pitch")) break;
     // Go routes repeat their last straight run downfield.
     const deep = cmd === "repeat" && u === "last";
-    if (!deep && cmd !== "move") continue;
+    if (!deep && cmd !== "move" && cmd !== "drop") continue;
     const [tx, ty] = deep
       ? [870, y]
       : routeGoal(a.i, x, y, u, v, ref);
@@ -9433,33 +9437,40 @@ function receiverRoute(a, cam) {
     if (tx >= edge) {
       // End at the visible boundary without changing the angle of a deep cut.
       points.push([edge - cam, 47 + y + ((ty - y) * (edge - x)) / (tx - x)]);
-      break;
+      return points;
     }
     points.push([tx - cam, ty + 47]);
     x = tx;
     y = ty;
   }
+  // Extend the designed run through the gap, just as on the play card.
+  if (!g.pass && a === g.runner)
+    points.push([Math.min(edge, runEndpoint(x, g.snapX)) - cam, y + 47]);
   return points;
 }
-function drawReceiverRoute(a, cam) {
-  const points = receiverRoute(a, cam);
+function drawFieldRoute(a, cam, highlight) {
+  const points = fieldRoute(a, cam);
   if (points.length < 2) return;
+  const highlighted = !!highlight,
+    ink = highlight || "#d2f1ff";
   ctx.save();
+  if (!highlighted) ctx.globalAlpha *= 0.52;
   ctx.lineJoin = ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(...points[0]);
   for (let j = 1; j < points.length; j++) ctx.lineTo(...points[j]);
-  ctx.lineWidth = 4;
+  ctx.lineWidth = highlighted ? 4 : 2.6;
   ctx.strokeStyle = "#081522d9";
   ctx.stroke();
-  ctx.lineWidth = 2.2;
-  ctx.strokeStyle = receiverInk;
+  ctx.lineWidth = highlighted ? 2.2 : 1.4;
+  ctx.strokeStyle = ink;
   ctx.stroke();
 
   const [x, y] = points.at(-1),
     [px, py] = points.at(-2);
   ctx.translate(x, y);
   ctx.rotate(Math.atan2(y - py, x - px));
+  if (!highlighted) ctx.scale(0.8, 0.8);
   ctx.beginPath();
   ctx.moveTo(4, 0);
   ctx.lineTo(-4, -4);
@@ -9469,11 +9480,28 @@ function drawReceiverRoute(a, cam) {
   ctx.strokeStyle = "#081522";
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  ctx.fillStyle = receiverInk;
+  ctx.fillStyle = ink;
   ctx.fill();
   ctx.restore();
 }
-function passPointer(a, cam) {
+function drawPlayRoutes(cam) {
+  if (g.pass) {
+    // Keep the selected route on top wherever paths cross.
+    const target = g.targets[g.target];
+    for (const a of g.targets)
+      if (a !== target) drawFieldRoute(a, cam);
+    drawFieldRoute(target, cam, receiverInk);
+  } else {
+    // On reverses the first back gives or pitches to the final runner.
+    const exchange = g.snapTo.route.find(
+      ([cmd]) => cmd === "give" || cmd === "pitch",
+    );
+    const back = exchange && g.actors[exchange[1]];
+    if (back && back !== g.runner) drawFieldRoute(back, cam);
+    drawFieldRoute(g.runner, cam, runInk);
+  }
+}
+function routePointer(a, cam, color = receiverInk) {
   const pad = fieldPad(),
     x = Math.round(a.x) - cam,
     y = 47 + Math.round(a.y) - jumpHeight(a),
@@ -9484,7 +9512,7 @@ function passPointer(a, cam) {
     pulse = quietMotion.matches
       ? 0
       : (1 - Math.cos((ticks * Math.PI) / 36)) / 2,
-    ink = shade(receiverInk, pulse * 0.36);
+    ink = shade(color, pulse * 0.36);
   const gap = (locked ? 8 : 9) + Math.round(pulse * 1.5);
   if (!out)
     for (const s of [-1, 1])
@@ -12960,8 +12988,7 @@ function onField() {
       rect(x - j - 1, y + j, 3, 1, "#ff784c");
     }
   }
-  if (stance && g.pass && playing(g.off))
-    drawReceiverRoute(g.targets[g.target], cam);
+  if (stance && playing(g.off)) drawPlayRoutes(cam);
   drawPlayers(cam, stance);
   if (f) {
     if (BFL_DATA.modern) passTrail(cam);
@@ -13080,7 +13107,7 @@ function onField() {
     }
     if (g.pass && playing(g.off) && g.targets?.length) {
       const target = g.flight?.a || g.send || g.targets[g.target];
-      passPointer(target, cam);
+      routePointer(target, cam);
       rect(-pad, 209, viewWidth(), 15, black);
       const targetColor = receiverInk;
       rect(-pad, 209, 44, 15, "#163244");
@@ -13106,8 +13133,14 @@ function onField() {
       return;
     }
     if (switching) return coverageBar(d);
-    let a = playing(g.off) ? c : d;
-    if (a) txt(last(a.p), 4 - pad, 214, white);
+    const previewRun = stance && playing(g.off) && !g.pass;
+    if (previewRun) {
+      routePointer(g.runner, cam, runInk);
+      txt("RUN " + last(g.runner.p), 4 - pad, 214, runInk);
+    } else {
+      const a = playing(g.off) ? c : d;
+      if (a) txt(last(a.p), 4 - pad, 214, white);
+    }
     const key = "X";
     let hint = stance
       ? playing(g.off)

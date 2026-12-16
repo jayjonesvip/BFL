@@ -140,6 +140,9 @@ function playHeader(left, width, who) {
     98,
   );
 }
+function runEndpoint(x, line = 0) {
+  return Math.max(x + 16, line + 67);
+}
 // Build routes from the same assignments used by the offense. Reading the
 // playbook must not consume any random decisions made during the snap.
 function schemeFor(p, pass) {
@@ -173,7 +176,7 @@ function schemeFor(p, pass) {
       }
       path.push([clamp(x, -80, 225), clamp(y, -72, 72)]);
     }
-    if (!pass) path.push([Math.max(x + 16, 67), clamp(y, -72, 72)]);
+    if (!pass) path.push([runEndpoint(x), clamp(y, -72, 72)]);
     routes[k] = path;
   }
   return { players, primary, routes };

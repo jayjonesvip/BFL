@@ -365,8 +365,7 @@ function onField() {
       rect(x - j - 1, y + j, 3, 1, "#ff784c");
     }
   }
-  if (stance && g.pass && playing(g.off))
-    drawReceiverRoute(g.targets[g.target], cam);
+  if (stance && playing(g.off)) drawPlayRoutes(cam);
   drawPlayers(cam, stance);
   if (f) {
     if (BFL_DATA.modern) passTrail(cam);
@@ -485,7 +484,7 @@ function onField() {
     }
     if (g.pass && playing(g.off) && g.targets?.length) {
       const target = g.flight?.a || g.send || g.targets[g.target];
-      passPointer(target, cam);
+      routePointer(target, cam);
       rect(-pad, 209, viewWidth(), 15, black);
       const targetColor = receiverInk;
       rect(-pad, 209, 44, 15, "#163244");
@@ -511,8 +510,14 @@ function onField() {
       return;
     }
     if (switching) return coverageBar(d);
-    let a = playing(g.off) ? c : d;
-    if (a) txt(last(a.p), 4 - pad, 214, white);
+    const previewRun = stance && playing(g.off) && !g.pass;
+    if (previewRun) {
+      routePointer(g.runner, cam, runInk);
+      txt("RUN " + last(g.runner.p), 4 - pad, 214, runInk);
+    } else {
+      const a = playing(g.off) ? c : d;
+      if (a) txt(last(a.p), 4 - pad, 214, white);
+    }
     const key = "X";
     let hint = stance
       ? playing(g.off)

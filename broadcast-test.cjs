@@ -55,7 +55,7 @@ const { chromium } = require("playwright-core"),
         const snapshots = [0, 36, 72].map((t) => {
           ticks = t;
           ctx.clearRect(0, 0, 100, 120);
-          passPointer({ x: 50, y: 45, p: person(0, 6) }, 0);
+          routePointer({ x: 50, y: 45, p: person(0, 6) }, 0);
           return ctx.getImageData(0, 0, 100, 120).data.join("");
         });
         ctx.restore();
@@ -88,12 +88,15 @@ const { chromium } = require("playwright-core"),
         drive(0, 400, 72);
         g.calls = [7, 0];
         lineup();
-        const original = drawReceiverRoute;
+        const original = drawFieldRoute;
         const drawn = [];
-        drawReceiverRoute = (a, cam) => {
-          drawn.push(g.targets.indexOf(a));
-          original(a, cam);
+        const receivers = g.targets.map((_, index) => index);
+        drawFieldRoute = (a, cam, ink) => {
+          const role = g.pass ? g.targets.indexOf(a) : a === g.runner ? "runner" : "back";
+          drawn.push([role, ink || null]);
+          original(a, cam, ink);
         };
+        const team = selected[0];
         try {
           render();
           press("KeyZ");
@@ -104,12 +107,22 @@ const { chromium } = require("playwright-core"),
           g.calls = [1, 0];
           lineup();
           render();
+          press("KeyX");
+          render();
+          selected[0] = teams.findIndex((t) => t.book.includes(22));
+          drive(0, 400);
+          g.calls = [club(0).book.indexOf(22), 0];
+          lineup();
+          render();
+          press("KeyX");
+          render();
           drive(1, 400);
           g.calls = [0, 7];
           lineup();
           render();
         } finally {
-          drawReceiverRoute = original;
+          selected[0] = team;
+          drawFieldRoute = original;
         }
         drive(0, 400, 72);
         const a = {
@@ -122,10 +135,22 @@ const { chromium } = require("playwright-core"),
             ["repeat", "last"],
           ],
         };
-        const points = receiverRoute(a, 312);
-        return { drawn, points, edge: 256 + fieldPad() - 7 };
+        const points = fieldRoute(a, 312);
+        return { drawn, receivers, points, runInk, receiverInk, edge: 256 + fieldPad() - 7 };
       }, wide);
-      assert.deepEqual(preview.drawn, [0, 1]);
+      assert(preview.receivers.length > 1);
+      // Target change, regular run, then reverse. No routes after snaps or on defense.
+      const frame = (selected) => [
+        ...preview.receivers.filter((i) => i !== selected).map((i) => [i, null]),
+        [selected, preview.receiverInk],
+      ];
+      assert.deepEqual(preview.drawn, [
+        ...frame(0),
+        ...frame(1),
+        ["runner", preview.runInk],
+        ["back", null],
+        ["runner", preview.runInk],
+      ]);
       assert.deepEqual(preview.points.slice(0, 4), [
         [76, 107], [112, 115], [152, 123], [168, 127],
       ]);
