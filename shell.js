@@ -85,7 +85,7 @@ function showTitle() {
 function installShell() {
   restoreChoices();
   installRecord();
-  installFilmRoom();
+  installHighlights(installFilmRoom());
   $("#guideBtn").prepend($("#help svg").cloneNode(true));
   for (const btn of ["#prefBtn", "#music"])
     $(btn).prepend($("#pause svg").cloneNode(true));

@@ -300,6 +300,7 @@ __SHELL__
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
     <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
+    <button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
     <div class="tools extras">
       <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
       <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
@@ -309,6 +310,23 @@ __SHELL__
   </div>
   </div>
 </section>
+<dialog id="reel" aria-labelledby="reelTitle">
+  <header><span id="reelTitle">Highlight Reel</span><button id="reelDone" autofocus>Done</button></header>
+  <p id="reelStatus" role="status"></p>
+  <section id="reelEmpty" hidden>
+    <ol>
+      <li>Finish a play in <b>Exhibition</b> or <b>Road to Glory</b>.</li>
+      <li>Before the next snap, tap the <b>gear</b> and choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
+      <li>Choose <b>Save highlight</b> in Instant Replay.</li>
+    </ol>
+    <small>Highlights stay in this browser on this device.</small>
+  </section>
+  <div id="reelList"></div>
+</dialog>
+<dialog id="confirmAction" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+  <h2 id="confirmTitle"></h2><p id="confirmText"></p>
+  <form method="dialog"><button value="cancel" autofocus>Cancel</button><button id="confirmYes" value="yes"></button></form>
+</dialog>
 <dialog id="film" aria-labelledby="filmTitle">
   <header>
     <h2 id="filmTitle">Film Room</h2>
@@ -393,6 +411,7 @@ __SHELL__
 <button id="back-frame" title="Previous frame" aria-label="Previous frame">◀</button>
 <input id="timeline" aria-label="Replay frame" type="range" min="0" value="0">
 <button id="next-frame" title="Next frame" aria-label="Next frame">▶</button>
+<button id="saveHighlight" aria-live="polite">Save highlight</button>
 </div>
 <div class="line" id="transport">
 <button id="replay-play">Pause</button>
@@ -410,6 +429,7 @@ __SHELL__
   <div id="roadNav">
     <button id="roadHome">Home</button>
     <button id="roadStats">Season stats</button>
+    <button id="roadRestart" hidden>Restart / Change team</button>
     <button id="roadCase">Trophy case</button>
   </div>
   <div id="roadStatus" aria-live="polite"></div>

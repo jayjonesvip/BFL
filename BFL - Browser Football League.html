@@ -1075,6 +1075,54 @@ summary:hover .match-line {
 #roadDetails .past-game {line-height: 1.3}
 #roadNav{display:flex;justify-content:center;padding:8px;gap:6px;background:#0c2338}
 #roadNav button{font-size:clamp(13px,3.6vw,17px);min-height:40px;padding:6px 3px;flex:1;max-width:240px}
+#roadNav #roadRestart {color:var(--amber);flex:1.4;line-height:1.15}
+#titleActions #reelBtn {
+  min-height:clamp(38px,5.4dvh,52px);
+  font-size:clamp(16px,2.3dvh,22px);
+  background:linear-gradient(105deg,#163d51,#0d293e);
+  border-color:#419c9c;
+}
+#titleActions #reelBtn svg {width:1.25em;height:1.25em}
+#review #saveHighlight {background:var(--mint);color:var(--ink);white-space:nowrap}
+#review #saveHighlight:disabled {background:#183950;color:var(--mint)}
+#confirmAction,#reel {
+  width:min(94vw,548px);max-height:90dvh;
+  background:#081b2d;color:var(--paper);
+  border:1px solid #49718e;border-radius:9px;padding:16px;
+  font:17px var(--type)
+}
+#confirmAction::backdrop,#reel::backdrop {background:#020c1ad9;backdrop-filter:blur(5px)}
+#reel header,#confirmAction form,#reelList>div {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#reelTitle,#confirmTitle {font:25px var(--type);color:var(--mint);text-transform:uppercase;margin:0}
+#reelStatus,#confirmText {font:16px/1.5 system-ui,sans-serif;color:#ccdfed}
+#reel:has(#reelEmpty:not([hidden])) #reelStatus {font:21px var(--type);color:var(--amber);text-transform:uppercase;margin-bottom:10px}
+#reelEmpty {font:15px/1.5 system-ui,sans-serif;color:#d6e7f4}
+#reelEmpty ol {padding:0;list-style:none;counter-reset:step;margin:0 0 12px}
+#reelEmpty li {position:relative;padding:10px 8px 10px 44px;background:#102c42;border-radius:6px;margin-top:6px}
+#reelEmpty li::before {counter-increment:step;content:counter(step);position:absolute;left:10px;width:24px;text-align:center;color:var(--ink);background:var(--mint);border-radius:4px;font:16px/25px var(--type)}
+#reelEmpty b {color:var(--paper)}
+#reelEmpty kbd {padding:1px 6px;border:1px solid #688ba0;border-radius:4px;color:var(--amber);font-weight:bold}
+#reel button,#confirmAction button {min-height:42px}
+#reelDone,#confirmYes {background:var(--amber);color:var(--ink)}
+#reelList>div {margin-top:9px}
+#reelList button:first-child {display:block;flex:1;text-align:left;padding:12px;color:var(--amber);font-size:19px}
+#reelList button:first-child:before {content:"▶";font:14px system-ui;margin-right:8px;color:var(--mint)}
+#reelList small {display:block;color:#c1d8ea;font:13px/1.45 system-ui;margin-top:5px}
+#reelList button:last-child {color:#ffc0af;font-size:14px}
+#film.highlight :is(label,#filmKey) {display:none}
+#film.highlight #filmTitle {white-space:nowrap}
+#film.compactClip {width:min(96vw, max(300px, (100dvh - 185px) * 1.33))}
+@media (orientation:landscape) and (max-height:710px) {
+  #film[open].compactClip {width:min(98vw, calc((100dvh - 34px) * 1.33 + 213px))}
+  #film.highlight header {grid-template-columns:1fr auto}
+  #film.highlight #filmClose {padding-inline:9px}
+  #film.highlight #filmScreen {grid-row:1/5}
+  #film.highlight[open] {grid-template-rows:auto auto 1fr auto}
+}
+@media (max-height:800px){
+  #mast {gap:14px;padding:10px 0}
+  #titleActions {gap:10px}
+}
 #roadStatus:not(:empty){padding:1px 0 6px;text-align:center;font-size:15px;color:var(--mint)}
 #roadPanel{width:min(94vw,496px);max-height:90dvh}
 #roadPanel header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-left:4px solid var(--mint);background:#163952;text-transform:uppercase;font-size:22px}
@@ -1555,6 +1603,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
     <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
+    <button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
     <div class="tools extras">
       <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
       <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
@@ -1564,6 +1613,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
   </div>
 </section>
+<dialog id="reel" aria-labelledby="reelTitle">
+  <header><span id="reelTitle">Highlight Reel</span><button id="reelDone" autofocus>Done</button></header>
+  <p id="reelStatus" role="status"></p>
+  <section id="reelEmpty" hidden>
+    <ol>
+      <li>Finish a play in <b>Exhibition</b> or <b>Road to Glory</b>.</li>
+      <li>Before the next snap, tap the <b>gear</b> and choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
+      <li>Choose <b>Save highlight</b> in Instant Replay.</li>
+    </ol>
+    <small>Highlights stay in this browser on this device.</small>
+  </section>
+  <div id="reelList"></div>
+</dialog>
+<dialog id="confirmAction" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+  <h2 id="confirmTitle"></h2><p id="confirmText"></p>
+  <form method="dialog"><button value="cancel" autofocus>Cancel</button><button id="confirmYes" value="yes"></button></form>
+</dialog>
 <dialog id="film" aria-labelledby="filmTitle">
   <header>
     <h2 id="filmTitle">Film Room</h2>
@@ -1648,6 +1714,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button id="back-frame" title="Previous frame" aria-label="Previous frame">◀</button>
 <input id="timeline" aria-label="Replay frame" type="range" min="0" value="0">
 <button id="next-frame" title="Next frame" aria-label="Next frame">▶</button>
+<button id="saveHighlight" aria-live="polite">Save highlight</button>
 </div>
 <div class="line" id="transport">
 <button id="replay-play">Pause</button>
@@ -1665,6 +1732,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadNav">
     <button id="roadHome">Home</button>
     <button id="roadStats">Season stats</button>
+    <button id="roadRestart" hidden>Restart / Change team</button>
     <button id="roadCase">Trophy case</button>
   </div>
   <div id="roadStatus" aria-live="polite"></div>
@@ -6359,13 +6427,14 @@ function createReplay() {
         : "Play";
   }
   function open() {
-    if (!done || (overlay && overlay !== "pause") || !g) return;
+    if (!done || owner !== g || (overlay && overlay !== "pause") || !g) return;
     held.clear();
     overlay = "replay";
     panel.hidden = false;
     main.classList.add("reviewing");
     bar.max = frames.length - 1;
     $("#result").textContent = result;
+    prepareHighlight(frames, result);
     $("#events").replaceChildren();
     for (const [label, n] of marks) {
       const el = document.createElement("button");
@@ -11891,13 +11960,23 @@ function refreshRoad() {
   $("#trophyBtn").prepend($(".record svg").cloneNode(true));
   if ($("#road").open) roadBoard.open();
 }
-function startSeason(index) {
+function nextSeasonNumber() {
+  return (season()?.number ?? roadRecord().road?.trophies.length ?? 0) + 1;
+}
+function startSeason(index, replacing = null) {
   const record = roadRecord(),
     last = season();
-  if (last && last.wins.length < roadLimit) return;
+  if (replacing && last !== replacing) return;
+  if (last && last.wins.length < roadLimit && !replacing) {
+    confirmAction("Restart Road to Glory?",
+      "Start over with " + teams[index].name + "? This ends your " + last.team +
+      " season (" + last.wins.length + "/31 wins) and removes its saved game. Your record, game history, trophies and highlights stay.",
+      "Start over", () => startSeason(index, last));
+    return;
+  }
   record.road ??= { trophies: [] };
   record.road.current = {
-    number: record.road.trophies.length + 1,
+    number: nextSeasonNumber(),
     team: roadTeams[index],
     minutes: quarters,
     wins: [],
@@ -11909,6 +11988,10 @@ function startSeason(index) {
     retry: false,
   };
   storeRecord(record);
+  if (replacing) {
+    roadSave = null;
+    try { localStorage.removeItem("bfl.roadCheckpoint"); } catch {}
+  }
   refreshRoad();
 }
 function finishRoad(record, match, result) {
@@ -12435,7 +12518,9 @@ function createRoadBoard() {
     if (picking) {
       txt("CHOOSE YOUR TEAM", tx, py + 20, 20, gold, "left");
       txt(
-        "Your team stays locked until you beat all 31 opponents.",
+        s && s.wins.length < roadLimit
+          ? "Keep your team or pick another. Confirm to start over."
+          : "Beat all 31 opponents with the team you choose.",
         tx,
         py + 44,
         16,
@@ -13217,11 +13302,11 @@ function createRoadBoard() {
     bus?.disconnect();
     bus = null;
     s = season();
-    number = (roadRecord().road?.trophies.length || 0) + 1;
+    number = nextSeasonNumber();
     picking = !s || fresh;
     champ = !picking && s.wins.length === roadLimit;
     if (!picking) number = s.number;
-    YOU = picking ? selected[0] : roadIndex(s.team);
+    YOU = !s || (fresh && s.wins.length === roadLimit) ? selected[0] : roadIndex(s.team);
     beaten = picking ? [] : s.wins.map(roadIndex);
     opponent = picking ? -1 : roadIndex(s.opponent);
     save = roadCheckpoint(s);
@@ -13232,6 +13317,7 @@ function createRoadBoard() {
     mode = champ && celebrate ? "champion" : "board";
     begin = null;
     $("#roadStats").hidden = picking;
+    $("#roadRestart").hidden = picking || champ;
     $("#roadHome").textContent = fresh ? "Back" : "Home";
     statusText.textContent =
       save && !picking
@@ -13297,6 +13383,7 @@ function createRoadBoard() {
   draw.onclick = actionClick;
   back.setAttribute("aria-label", "Season board");
   back.onclick = () => open();
+  $("#roadRestart").onclick = () => open(false, true);
   $("#roadHome").onclick = () => (picking && s ? open() : close());
   dialog.oncancel = (e) => {
     e.preventDefault();
@@ -13372,10 +13459,10 @@ function installFilmRoom() {
     $("#filmKey").append(label);
   }
 
-  let frames = [], at = 0, running = false, timer = 0, last = 0, animation;
+  let frames = [], at = 0, running = false, timer = 0, last = 0, animation, clip;
   // Keep a steady camera while scrubbing. On portrait phones trim empty
   // turf from both ends, leaving room for every player across the clip.
-  function fitFilm() {
+  function practiceWidth() {
     let left = Infinity, right = -Infinity;
     for (const { state } of frames) {
       for (const a of state.actors) {
@@ -13385,9 +13472,12 @@ function installFilmRoom() {
     }
     const width = narrow.matches ? clamp(Math.ceil(right - left + 36), 298, 398) : 398;
     for (const { state } of frames) state.cam = (left + right) / 2 - 128;
-    field.width = width * 3;
+    return width;
+  }
+  function fitFilm() {
+    field.width = (clip ? clip.width : practiceWidth()) * 3;
     field.height = 672;
-    field.style.aspectRatio = width + "/224";
+    field.style.aspectRatio = field.width + "/672";
     filmContext.scale(3, 3);
     filmContext.imageSmoothingEnabled = false;
   }
@@ -13397,58 +13487,67 @@ function installFilmRoom() {
     draw();
   });
   function draw() {
-    const saved = { g, mode, ticks, ctx, logicalWidth };
-    const call = coverages[+defense.value], play = plays[club(1).book[+offense.value]];
+    const saved = { g, mode, ticks, ctx, logicalWidth, selected, reverseKits, overlay, hits };
     try {
       ({ state: g, mode, ticks } = frames[at]);
       ctx = filmContext;
       const w = logicalWidth = field.width / 3;
-      ctx.save();
-      ctx.translate(fieldPad(), 0);
-      drawFieldAction(false);
-      const cam = fieldCam();
-      ctx.lineCap = ctx.lineJoin = "round";
-      call.roles.forEach((r, k) => {
-        const role = r.fit && !frames[0].state.pass ? "fit"
-          : r.role === "rush" && r.depth > 8 ? "blitz" : r.role;
-        const ink = colors[role];
-        ctx.beginPath();
-        for (let n = 0; n <= at; n++) {
-          const a = frames[n].state.actors[11 + k];
-          ctx.lineTo(a.x - cam, 46 + a.y);
-        }
-        ctx.strokeStyle = "#031424cc";
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        const a = g.actors[11 + k];
-        ctx.beginPath();
-        ctx.arc(a.x - cam, 46 + a.y, 2.35, 0, 2 * Math.PI);
-        ctx.fillStyle = ink;
-        ctx.fill();
-        ctx.lineWidth = 0.85;
-        ctx.strokeStyle = "#00132e";
-        ctx.stroke();
-      });
-      ctx.restore();
-      rect(0, 0, w, 28, "#10283b");
-      badge(ctx, 21, 14, 31);
-      lettering(call.name, 45, 14, 10, sky, "left", w / 2 - 56);
-      lettering("VS", w / 2, 14, 8, white, "center");
-      lettering(play.name, w - 11, 14, 10, yellow, "right", w / 2 - 30);
-      rect(0, 211, w, 13, "#10283b");
-      lettering(club(0).abbr + "    /    DEFENSE", 8, 217, 6, sky);
-      lettering(at ? "FRAME  " + at : "PRE-SNAP", w / 2, 217, 6, white, "center");
-      lettering(club(1).abbr + "    /    OFFENSE", w - 8, 217, 6, yellow, "right");
+      if (clip) {
+        selected = clip.teams.map(roadIndex);
+        reverseKits = clip.swapped;
+        overlay = "replay";
+        hits = [];
+        drawGame(true);
+      } else drawAssignments(w);
     } finally {
-      ({ g, mode, ticks, ctx, logicalWidth } = saved);
+      ({ g, mode, ticks, ctx, logicalWidth, selected, reverseKits, overlay, hits } = saved);
     }
     seek.value = at;
     $("#filmTime").textContent = (at / 60).toFixed(2) + " s";
     $("#filmPrev").disabled = at === 0;
     $("#filmNext").disabled = at === frames.length - 1;
+  }
+  function drawAssignments(w) {
+    const call = coverages[+defense.value], play = plays[club(1).book[+offense.value]];
+    ctx.save();
+    ctx.translate(fieldPad(), 0);
+    drawFieldAction(false);
+    const cam = fieldCam();
+    ctx.lineCap = ctx.lineJoin = "round";
+    call.roles.forEach((r, k) => {
+      const role = r.fit && !frames[0].state.pass ? "fit"
+        : r.role === "rush" && r.depth > 8 ? "blitz" : r.role;
+      const ink = colors[role];
+      ctx.beginPath();
+      for (let n = 0; n <= at; n++) {
+        const a = frames[n].state.actors[11 + k];
+        ctx.lineTo(a.x - cam, 46 + a.y);
+      }
+      ctx.strokeStyle = "#031424cc";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      const a = g.actors[11 + k];
+      ctx.beginPath();
+      ctx.arc(a.x - cam, 46 + a.y, 2.35, 0, 2 * Math.PI);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = "#00132e";
+      ctx.stroke();
+    });
+    ctx.restore();
+    rect(0, 0, w, 28, "#10283b");
+    badge(ctx, 21, 14, 31);
+    lettering(call.name, 45, 14, 10, sky, "left", w / 2 - 56);
+    lettering("VS", w / 2, 14, 8, white, "center");
+    lettering(play.name, w - 11, 14, 10, yellow, "right", w / 2 - 30);
+    rect(0, 211, w, 13, "#10283b");
+    lettering(club(0).abbr + "    /    DEFENSE", 8, 217, 6, sky);
+    lettering(at ? "FRAME  " + at : "PRE-SNAP", w / 2, 217, 6, white, "center");
+    lettering(club(1).abbr + "    /    OFFENSE", w - 8, 217, 6, yellow, "right");
   }
   function move(frame, play = false) {
     at = clamp(frame, 0, frames.length - 1);
@@ -13489,20 +13588,168 @@ function installFilmRoom() {
   $("#filmPrev").onclick = () => move(at - 1);
   $("#filmNext").onclick = () => move(at + 1);
   seek.oninput = () => move(+seek.value);
-  $("#filmBtn").onclick = () => {
+  function open(savedClip) {
+    clip = savedClip;
+    filmRoom.classList.toggle("highlight", !!clip);
+    filmRoom.classList.toggle("compactClip", clip?.width === 298);
+    $("#filmTitle").textContent = clip ? "Highlight Reel" : "Film Room";
+    field.setAttribute("aria-label", clip ? clip.result : "Defender movement after the snap");
     held.clear();
     $("#filmScreen").append(field);
     filmRoom.showModal();
-    loadFilm();
+    if (clip) {
+      frames = clip.frames;
+      fitFilm();
+      seek.max = frames.length - 1;
+      $("#filmTip").textContent = clip.teams.join(" vs ") + " · " + clip.result;
+      move(0, !quietMotion.matches);
+    } else loadFilm();
     animation = requestAnimationFrame(update);
-  };
+  }
+  $("#filmBtn").onclick = () => open(null);
   $("#filmClose").onclick = () => filmRoom.close();
   filmRoom.onclose = () => {
     cancelAnimationFrame(animation);
     frames = [];
+    clip = null;
     field.remove();
     render();
   };
+  return open;
+}
+
+function confirmAction(title, message, label, action) {
+  const dialog = $("#confirmAction");
+  $("#confirmTitle").textContent = title;
+  $("#confirmText").textContent = message;
+  $("#confirmYes").textContent = label;
+  dialog.returnValue = "";
+  dialog.onclose = () => {
+    if (dialog.returnValue === "yes") action();
+  };
+  dialog.showModal();
+}
+
+// IndexedDB preserves shared object references between actors and the ball.
+// Keep the small list entries separate so opening the reel loads no frames.
+async function reelStore(operation, id, metadata, frames) {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("bfl.highlights", 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("clips", { keyPath: "id" });
+      request.result.createObjectStore("frames");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const write = operation === "save" || operation === "delete";
+      const tx = db.transaction(["clips", "frames"], write ? "readwrite" : "readonly");
+      const clips = tx.objectStore("clips"), data = tx.objectStore("frames");
+      let result;
+      tx.oncomplete = () => resolve(result?.result);
+      tx.onabort = () => reject(tx.error);
+      try {
+        if (operation === "save") {
+          data.add(frames, id);
+          clips.add(metadata);
+        } else if (operation === "delete") {
+          data.delete(id);
+          clips.delete(id);
+        } else result = operation === "list" ? clips.getAll() : data.get(id);
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    });
+  } finally {
+    db.close();
+  }
+}
+
+const highlightSaves = new WeakMap();
+function prepareHighlight(frames, result) {
+  const button = $("#saveHighlight");
+  const show = () => {
+    const status = highlightSaves.get(frames);
+    button.disabled = status === "Saving…" || status === "Saved";
+    button.textContent = status || "Save highlight";
+  };
+  show();
+  button.onclick = async function save() {
+    const id = Date.now() + "-" + crypto.getRandomValues(new Uint32Array(1))[0];
+    const first = frames[0].state;
+    const metadata = {
+      id, at: Date.now(), result: result || "Replay",
+      teams: selected.map(i => teams[i].abbr), swapped: reverseKits,
+      width: viewWidth(), quarter: first.q, seconds: (frames.length - 1) / 60,
+    };
+    highlightSaves.set(frames, "Saving…");
+    show();
+    try {
+      await reelStore("save", id, metadata, frames);
+      highlightSaves.set(frames, "Saved");
+    } catch (error) {
+      highlightSaves.set(frames, error.name === "QuotaExceededError" ? "Storage full · Retry" : "Save failed · Retry");
+    }
+    if (button.onclick === save) show();
+  };
+}
+
+function installHighlights(play) {
+  const dialog = $("#reel"), list = $("#reelList"), status = $("#reelStatus");
+  function item(clip) {
+    const row = document.createElement("div"), watch = document.createElement("button"),
+      remove = document.createElement("button"), detail = document.createElement("small");
+    const matchup = clip.teams.join(" vs ");
+    detail.textContent = [matchup, clip.quarter === 5 ? "OT" : "Q" + clip.quarter,
+      clip.seconds.toFixed(1) + " s", new Date(clip.at).toLocaleString([], {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+      })].join("  ·  ");
+    watch.append(clip.result, detail);
+    watch.onclick = async () => {
+      watch.disabled = true;
+      try {
+        const frames = await reelStore("load", clip.id);
+        if (!frames?.length || clip.teams.some(team => roadIndex(team) < 0)) throw Error();
+        if (dialog.open && row.isConnected) play({ ...clip, frames });
+      } catch {
+        status.textContent = "This replay could not be opened.";
+      } finally { watch.disabled = false; }
+    };
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", "Delete " + clip.result + " · " + matchup);
+    remove.onclick = () => confirmAction("Delete highlight?",
+      matchup + " · " + clip.result + " will be removed from this browser.", "Delete",
+      async () => {
+        try {
+          await reelStore("delete", clip.id);
+          await refresh();
+        } catch { status.textContent = "Could not delete this highlight."; }
+      });
+    row.append(watch, remove);
+    return row;
+  }
+  async function refresh() {
+    list.replaceChildren();
+    $("#reelEmpty").hidden = true;
+    status.textContent = "Loading…";
+    try {
+      const clips = await reelStore("list");
+      status.textContent = clips.length ? "Saved in this browser" : "No highlights yet";
+      $("#reelEmpty").hidden = clips.length > 0;
+      list.replaceChildren(...clips.sort((a,b) => b.at - a.at).map(item));
+    } catch {
+      status.textContent = "Highlight Reel needs local browser storage. Check your site settings.";
+    }
+  }
+  $("#reelBtn").onclick = () => {
+    dialog.showModal();
+    refresh();
+  };
+  $("#reelDone").onclick = () => dialog.close();
+  dialog.onclose = () => render();
 }
 
 // Browser preferences stay independent of the per-match and rematch state.
@@ -13592,7 +13839,7 @@ function showTitle() {
 function installShell() {
   restoreChoices();
   installRecord();
-  installFilmRoom();
+  installHighlights(installFilmRoom());
   $("#guideBtn").prepend($("#help svg").cloneNode(true));
   for (const btn of ["#prefBtn", "#music"])
     $(btn).prepend($("#pause svg").cloneNode(true));
@@ -14414,7 +14661,7 @@ function useMobileField() {
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
-  return !filmRoom.open && mobile.matches && landscape.matches !== !!g;
+  return !filmRoom.open && !$("#reel").open && mobile.matches && landscape.matches !== !!g;
 }
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
@@ -14970,7 +15217,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (filmRoom.open) return;
+  if (filmRoom.open || $("#reel").open || $("#confirmAction").open) return;
   if (needsRotation() || rotationNotice.open || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (

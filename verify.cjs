@@ -4,6 +4,7 @@ for (const name of [
   "check",
   "shell-test",
   "film-test",
+  "highlights-test",
   "history-test",
   "season-test",
   "player-stats-test",

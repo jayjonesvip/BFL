@@ -62,10 +62,10 @@ function installFilmRoom() {
     $("#filmKey").append(label);
   }
 
-  let frames = [], at = 0, running = false, timer = 0, last = 0, animation;
+  let frames = [], at = 0, running = false, timer = 0, last = 0, animation, clip;
   // Keep a steady camera while scrubbing. On portrait phones trim empty
   // turf from both ends, leaving room for every player across the clip.
-  function fitFilm() {
+  function practiceWidth() {
     let left = Infinity, right = -Infinity;
     for (const { state } of frames) {
       for (const a of state.actors) {
@@ -75,9 +75,12 @@ function installFilmRoom() {
     }
     const width = narrow.matches ? clamp(Math.ceil(right - left + 36), 298, 398) : 398;
     for (const { state } of frames) state.cam = (left + right) / 2 - 128;
-    field.width = width * 3;
+    return width;
+  }
+  function fitFilm() {
+    field.width = (clip ? clip.width : practiceWidth()) * 3;
     field.height = 672;
-    field.style.aspectRatio = width + "/224";
+    field.style.aspectRatio = field.width + "/672";
     filmContext.scale(3, 3);
     filmContext.imageSmoothingEnabled = false;
   }
@@ -87,58 +90,67 @@ function installFilmRoom() {
     draw();
   });
   function draw() {
-    const saved = { g, mode, ticks, ctx, logicalWidth };
-    const call = coverages[+defense.value], play = plays[club(1).book[+offense.value]];
+    const saved = { g, mode, ticks, ctx, logicalWidth, selected, reverseKits, overlay, hits };
     try {
       ({ state: g, mode, ticks } = frames[at]);
       ctx = filmContext;
       const w = logicalWidth = field.width / 3;
-      ctx.save();
-      ctx.translate(fieldPad(), 0);
-      drawFieldAction(false);
-      const cam = fieldCam();
-      ctx.lineCap = ctx.lineJoin = "round";
-      call.roles.forEach((r, k) => {
-        const role = r.fit && !frames[0].state.pass ? "fit"
-          : r.role === "rush" && r.depth > 8 ? "blitz" : r.role;
-        const ink = colors[role];
-        ctx.beginPath();
-        for (let n = 0; n <= at; n++) {
-          const a = frames[n].state.actors[11 + k];
-          ctx.lineTo(a.x - cam, 46 + a.y);
-        }
-        ctx.strokeStyle = "#031424cc";
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        const a = g.actors[11 + k];
-        ctx.beginPath();
-        ctx.arc(a.x - cam, 46 + a.y, 2.35, 0, 2 * Math.PI);
-        ctx.fillStyle = ink;
-        ctx.fill();
-        ctx.lineWidth = 0.85;
-        ctx.strokeStyle = "#00132e";
-        ctx.stroke();
-      });
-      ctx.restore();
-      rect(0, 0, w, 28, "#10283b");
-      badge(ctx, 21, 14, 31);
-      lettering(call.name, 45, 14, 10, sky, "left", w / 2 - 56);
-      lettering("VS", w / 2, 14, 8, white, "center");
-      lettering(play.name, w - 11, 14, 10, yellow, "right", w / 2 - 30);
-      rect(0, 211, w, 13, "#10283b");
-      lettering(club(0).abbr + "    /    DEFENSE", 8, 217, 6, sky);
-      lettering(at ? "FRAME  " + at : "PRE-SNAP", w / 2, 217, 6, white, "center");
-      lettering(club(1).abbr + "    /    OFFENSE", w - 8, 217, 6, yellow, "right");
+      if (clip) {
+        selected = clip.teams.map(roadIndex);
+        reverseKits = clip.swapped;
+        overlay = "replay";
+        hits = [];
+        drawGame(true);
+      } else drawAssignments(w);
     } finally {
-      ({ g, mode, ticks, ctx, logicalWidth } = saved);
+      ({ g, mode, ticks, ctx, logicalWidth, selected, reverseKits, overlay, hits } = saved);
     }
     seek.value = at;
     $("#filmTime").textContent = (at / 60).toFixed(2) + " s";
     $("#filmPrev").disabled = at === 0;
     $("#filmNext").disabled = at === frames.length - 1;
+  }
+  function drawAssignments(w) {
+    const call = coverages[+defense.value], play = plays[club(1).book[+offense.value]];
+    ctx.save();
+    ctx.translate(fieldPad(), 0);
+    drawFieldAction(false);
+    const cam = fieldCam();
+    ctx.lineCap = ctx.lineJoin = "round";
+    call.roles.forEach((r, k) => {
+      const role = r.fit && !frames[0].state.pass ? "fit"
+        : r.role === "rush" && r.depth > 8 ? "blitz" : r.role;
+      const ink = colors[role];
+      ctx.beginPath();
+      for (let n = 0; n <= at; n++) {
+        const a = frames[n].state.actors[11 + k];
+        ctx.lineTo(a.x - cam, 46 + a.y);
+      }
+      ctx.strokeStyle = "#031424cc";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      const a = g.actors[11 + k];
+      ctx.beginPath();
+      ctx.arc(a.x - cam, 46 + a.y, 2.35, 0, 2 * Math.PI);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = "#00132e";
+      ctx.stroke();
+    });
+    ctx.restore();
+    rect(0, 0, w, 28, "#10283b");
+    badge(ctx, 21, 14, 31);
+    lettering(call.name, 45, 14, 10, sky, "left", w / 2 - 56);
+    lettering("VS", w / 2, 14, 8, white, "center");
+    lettering(play.name, w - 11, 14, 10, yellow, "right", w / 2 - 30);
+    rect(0, 211, w, 13, "#10283b");
+    lettering(club(0).abbr + "    /    DEFENSE", 8, 217, 6, sky);
+    lettering(at ? "FRAME  " + at : "PRE-SNAP", w / 2, 217, 6, white, "center");
+    lettering(club(1).abbr + "    /    OFFENSE", w - 8, 217, 6, yellow, "right");
   }
   function move(frame, play = false) {
     at = clamp(frame, 0, frames.length - 1);
@@ -179,18 +191,32 @@ function installFilmRoom() {
   $("#filmPrev").onclick = () => move(at - 1);
   $("#filmNext").onclick = () => move(at + 1);
   seek.oninput = () => move(+seek.value);
-  $("#filmBtn").onclick = () => {
+  function open(savedClip) {
+    clip = savedClip;
+    filmRoom.classList.toggle("highlight", !!clip);
+    filmRoom.classList.toggle("compactClip", clip?.width === 298);
+    $("#filmTitle").textContent = clip ? "Highlight Reel" : "Film Room";
+    field.setAttribute("aria-label", clip ? clip.result : "Defender movement after the snap");
     held.clear();
     $("#filmScreen").append(field);
     filmRoom.showModal();
-    loadFilm();
+    if (clip) {
+      frames = clip.frames;
+      fitFilm();
+      seek.max = frames.length - 1;
+      $("#filmTip").textContent = clip.teams.join(" vs ") + " · " + clip.result;
+      move(0, !quietMotion.matches);
+    } else loadFilm();
     animation = requestAnimationFrame(update);
-  };
+  }
+  $("#filmBtn").onclick = () => open(null);
   $("#filmClose").onclick = () => filmRoom.close();
   filmRoom.onclose = () => {
     cancelAnimationFrame(animation);
     frames = [];
+    clip = null;
     field.remove();
     render();
   };
+  return open;
 }

@@ -280,7 +280,9 @@ function createRoadBoard() {
     if (picking) {
       txt("CHOOSE YOUR TEAM", tx, py + 20, 20, gold, "left");
       txt(
-        "Your team stays locked until you beat all 31 opponents.",
+        s && s.wins.length < roadLimit
+          ? "Keep your team or pick another. Confirm to start over."
+          : "Beat all 31 opponents with the team you choose.",
         tx,
         py + 44,
         16,
@@ -1062,11 +1064,11 @@ function createRoadBoard() {
     bus?.disconnect();
     bus = null;
     s = season();
-    number = (roadRecord().road?.trophies.length || 0) + 1;
+    number = nextSeasonNumber();
     picking = !s || fresh;
     champ = !picking && s.wins.length === roadLimit;
     if (!picking) number = s.number;
-    YOU = picking ? selected[0] : roadIndex(s.team);
+    YOU = !s || (fresh && s.wins.length === roadLimit) ? selected[0] : roadIndex(s.team);
     beaten = picking ? [] : s.wins.map(roadIndex);
     opponent = picking ? -1 : roadIndex(s.opponent);
     save = roadCheckpoint(s);
@@ -1077,6 +1079,7 @@ function createRoadBoard() {
     mode = champ && celebrate ? "champion" : "board";
     begin = null;
     $("#roadStats").hidden = picking;
+    $("#roadRestart").hidden = picking || champ;
     $("#roadHome").textContent = fresh ? "Back" : "Home";
     statusText.textContent =
       save && !picking
@@ -1142,6 +1145,7 @@ function createRoadBoard() {
   draw.onclick = actionClick;
   back.setAttribute("aria-label", "Season board");
   back.onclick = () => open();
+  $("#roadRestart").onclick = () => open(false, true);
   $("#roadHome").onclick = () => (picking && s ? open() : close());
   dialog.oncancel = (e) => {
     e.preventDefault();

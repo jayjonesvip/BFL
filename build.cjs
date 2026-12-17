@@ -52,6 +52,7 @@ for (const [id, content] of Object.entries({
     "season.js",
     "season-board.js",
     "film.js",
+    "highlights.js",
     "shell.js",
     "display.js",
   ]

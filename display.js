@@ -793,7 +793,7 @@ function useMobileField() {
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
-  return !filmRoom.open && mobile.matches && landscape.matches !== !!g;
+  return !filmRoom.open && !$("#reel").open && mobile.matches && landscape.matches !== !!g;
 }
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
@@ -1349,7 +1349,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (filmRoom.open) return;
+  if (filmRoom.open || $("#reel").open || $("#confirmAction").open) return;
   if (needsRotation() || rotationNotice.open || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (

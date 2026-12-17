@@ -916,6 +916,54 @@ summary:hover .match-line {
 #roadDetails .past-game {line-height: 1.3}
 #roadNav{display:flex;justify-content:center;padding:8px;gap:6px;background:#0c2338}
 #roadNav button{font-size:clamp(13px,3.6vw,17px);min-height:40px;padding:6px 3px;flex:1;max-width:240px}
+#roadNav #roadRestart {color:var(--amber);flex:1.4;line-height:1.15}
+#titleActions #reelBtn {
+  min-height:clamp(38px,5.4dvh,52px);
+  font-size:clamp(16px,2.3dvh,22px);
+  background:linear-gradient(105deg,#163d51,#0d293e);
+  border-color:#419c9c;
+}
+#titleActions #reelBtn svg {width:1.25em;height:1.25em}
+#review #saveHighlight {background:var(--mint);color:var(--ink);white-space:nowrap}
+#review #saveHighlight:disabled {background:#183950;color:var(--mint)}
+#confirmAction,#reel {
+  width:min(94vw,548px);max-height:90dvh;
+  background:#081b2d;color:var(--paper);
+  border:1px solid #49718e;border-radius:9px;padding:16px;
+  font:17px var(--type)
+}
+#confirmAction::backdrop,#reel::backdrop {background:#020c1ad9;backdrop-filter:blur(5px)}
+#reel header,#confirmAction form,#reelList>div {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#reelTitle,#confirmTitle {font:25px var(--type);color:var(--mint);text-transform:uppercase;margin:0}
+#reelStatus,#confirmText {font:16px/1.5 system-ui,sans-serif;color:#ccdfed}
+#reel:has(#reelEmpty:not([hidden])) #reelStatus {font:21px var(--type);color:var(--amber);text-transform:uppercase;margin-bottom:10px}
+#reelEmpty {font:15px/1.5 system-ui,sans-serif;color:#d6e7f4}
+#reelEmpty ol {padding:0;list-style:none;counter-reset:step;margin:0 0 12px}
+#reelEmpty li {position:relative;padding:10px 8px 10px 44px;background:#102c42;border-radius:6px;margin-top:6px}
+#reelEmpty li::before {counter-increment:step;content:counter(step);position:absolute;left:10px;width:24px;text-align:center;color:var(--ink);background:var(--mint);border-radius:4px;font:16px/25px var(--type)}
+#reelEmpty b {color:var(--paper)}
+#reelEmpty kbd {padding:1px 6px;border:1px solid #688ba0;border-radius:4px;color:var(--amber);font-weight:bold}
+#reel button,#confirmAction button {min-height:42px}
+#reelDone,#confirmYes {background:var(--amber);color:var(--ink)}
+#reelList>div {margin-top:9px}
+#reelList button:first-child {display:block;flex:1;text-align:left;padding:12px;color:var(--amber);font-size:19px}
+#reelList button:first-child:before {content:"▶";font:14px system-ui;margin-right:8px;color:var(--mint)}
+#reelList small {display:block;color:#c1d8ea;font:13px/1.45 system-ui;margin-top:5px}
+#reelList button:last-child {color:#ffc0af;font-size:14px}
+#film.highlight :is(label,#filmKey) {display:none}
+#film.highlight #filmTitle {white-space:nowrap}
+#film.compactClip {width:min(96vw, max(300px, (100dvh - 185px) * 1.33))}
+@media (orientation:landscape) and (max-height:710px) {
+  #film[open].compactClip {width:min(98vw, calc((100dvh - 34px) * 1.33 + 213px))}
+  #film.highlight header {grid-template-columns:1fr auto}
+  #film.highlight #filmClose {padding-inline:9px}
+  #film.highlight #filmScreen {grid-row:1/5}
+  #film.highlight[open] {grid-template-rows:auto auto 1fr auto}
+}
+@media (max-height:800px){
+  #mast {gap:14px;padding:10px 0}
+  #titleActions {gap:10px}
+}
 #roadStatus:not(:empty){padding:1px 0 6px;text-align:center;font-size:15px;color:var(--mint)}
 #roadPanel{width:min(94vw,496px);max-height:90dvh}
 #roadPanel header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-left:4px solid var(--mint);background:#163952;text-transform:uppercase;font-size:22px}

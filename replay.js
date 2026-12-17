@@ -215,13 +215,14 @@ function createReplay() {
         : "Play";
   }
   function open() {
-    if (!done || (overlay && overlay !== "pause") || !g) return;
+    if (!done || owner !== g || (overlay && overlay !== "pause") || !g) return;
     held.clear();
     overlay = "replay";
     panel.hidden = false;
     main.classList.add("reviewing");
     bar.max = frames.length - 1;
     $("#result").textContent = result;
+    prepareHighlight(frames, result);
     $("#events").replaceChildren();
     for (const [label, n] of marks) {
       const el = document.createElement("button");

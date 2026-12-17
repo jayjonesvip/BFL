@@ -44,13 +44,23 @@ function refreshRoad() {
   $("#trophyBtn").prepend($(".record svg").cloneNode(true));
   if ($("#road").open) roadBoard.open();
 }
-function startSeason(index) {
+function nextSeasonNumber() {
+  return (season()?.number ?? roadRecord().road?.trophies.length ?? 0) + 1;
+}
+function startSeason(index, replacing = null) {
   const record = roadRecord(),
     last = season();
-  if (last && last.wins.length < roadLimit) return;
+  if (replacing && last !== replacing) return;
+  if (last && last.wins.length < roadLimit && !replacing) {
+    confirmAction("Restart Road to Glory?",
+      "Start over with " + teams[index].name + "? This ends your " + last.team +
+      " season (" + last.wins.length + "/31 wins) and removes its saved game. Your record, game history, trophies and highlights stay.",
+      "Start over", () => startSeason(index, last));
+    return;
+  }
   record.road ??= { trophies: [] };
   record.road.current = {
-    number: record.road.trophies.length + 1,
+    number: nextSeasonNumber(),
     team: roadTeams[index],
     minutes: quarters,
     wins: [],
@@ -62,6 +72,10 @@ function startSeason(index) {
     retry: false,
   };
   storeRecord(record);
+  if (replacing) {
+    roadSave = null;
+    try { localStorage.removeItem("bfl.roadCheckpoint"); } catch {}
+  }
   refreshRoad();
 }
 function finishRoad(record, match, result) {

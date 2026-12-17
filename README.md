@@ -14,6 +14,12 @@ Choose either team's **Players** button for passing, rushing, receiving, tackles
 
 Older saves retain whichever details were recorded at the time. Unfinished games do not count toward your record. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
 
+## Highlight Reel
+
+Open **Instant Replay** after a play and choose **Save highlight**. Watch your saved plays from **Highlight Reel** on the main menu. You can scrub, slow down or step through the recorded frames. Delete individual clips there to free space.
+
+Only plays you save are kept. Highlights use IndexedDB in this browser on this device. They stay separate from your season and disappear if you clear site data.
+
 ## Film Room
 
 Select **Film Room** next to **Trophy Case** on the main menu. Your selected team plays defense against your exhibition opponent. Pick any of the 16 defensive calls and 16 offensive plays. Colored trails follow the defenders for up to three seconds after the snap, ending early at the whistle or a change of possession.
@@ -25,6 +31,7 @@ Pause, scrub the timeline, step one frame in either direction, or replay at quar
 Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
 
 - **Save & Exit** in the pause menu returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
+- **Restart / Change team** lets you pick your current team or a new one. Confirm **Start over** to replace your active season and saved game. Your lifetime record, completed game history, trophies and highlights carry over.
 - Select a crossed-off helmet to see the final score and team stats from that win. Select either team’s **Players** button to see individual stats for that game.
 - **Season Stats** tracks your players and winning streaks across completed season games. Exhibition results never change these totals or your next opponent.
 - The CPU progresses from Rookie to Pro at 8 wins, All-Pro at 16, Elite at 24 and Championship at 30. Higher tiers make more situational play calls, check coverage when choosing receivers and react faster to running lanes. Player ratings stay the same.
