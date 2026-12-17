@@ -190,6 +190,8 @@ function drawPlayRoutes(cam) {
   }
 }
 function routePointer(a, cam, color = receiverInk) {
+  // Leave the glove and ball unobstructed during the catch.
+  if (g.highCatch?.a === a) return;
   const pad = fieldPad(),
     x = Math.round(a.x) - cam,
     y = 47 + Math.round(a.y) - jumpHeight(a),

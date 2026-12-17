@@ -107,7 +107,8 @@ function draw(pose, i) {
   const straight = pose === 4 || pose === 5,
     diagonal = pose === 2 || pose === 3;
   const action = pose === 7 ? i : -1,
-    warm = pose === 8;
+    warm = pose === 8,
+    leap = pose === 9;
   const set = action === 1,
     throwing = action === 2,
     catching = action === 3;
@@ -119,9 +120,10 @@ function draw(pose, i) {
       ? [-2, 2, 0, -2, 2, 0][i]
       : 0;
   const hip = block ? 46 + [-2, 0, 2, 2, 2, 0][i] : 46;
-  const base =
-    (block ? 51 : set ? 55 : catching ? 41 : warm || action === 0 ? 48 : 46) +
-    bob;
+  // Plant, drive, reach, secure, tuck and absorb the landing.
+  const base = leap
+    ? [53, 46, 47, 47, 47, 53][i]
+    : (block ? 51 : set ? 55 : catching ? 41 : warm || action === 0 ? 48 : 46) + bob;
   const x =
       hip +
       (block
@@ -165,6 +167,16 @@ function draw(pose, i) {
       [X, Y, U, V, A, B] = far
         ? [34, floor, 24, floor - 4, 14, floor - (down ? 2 : 14)]
         : [36, floor + 2, 24, floor + 2, 12, floor + (down ? 2 : 6)];
+    } else if (leap) {
+      // One knee drives up while the trail foot flicks back, then comes under the hips.
+      [U, V, A, B] = [
+        [[43, 61, 31, 68], [61, 57, 56, 68]],
+        [[42, 56, 37, 68], [61, 46, 57, 58]],
+        [[43, 58, 33, 67], [60, 46, 56, 59]],
+        [[42, 57, 31, 64], [60, 48, 54, 60]],
+        [[42, 57, 32, 65], [59, 54, 56, 66]],
+        [[44, 62, 33, 67], [62, 57, 58, 68]],
+      ][i][far ? 0 : 1];
     } else if (!run && !block) {
       const side = far ? -1 : 1;
       const offset = catching
@@ -204,7 +216,7 @@ function draw(pose, i) {
     path(far ? ps : p, 5, X + 1, Y - 2, U + 1, V - 2);
     path(far ? ts : t, 2, X - 1, Y - 1, U - 1, V - 1);
     path(far ? pn : b, 2, U - 2, V + 3, U + 1, V + 3);
-    let toe = run && r === 4;
+    let toe = (run && r === 4) || (leap && far && i > 0 && i < 5);
     if (straight) {
       stamp(
         A - 5,
@@ -346,6 +358,15 @@ function draw(pose, i) {
         ],
       ];
       [U, V, A, B] = gestures[i][far ? 0 : 1];
+    } else if (leap) {
+      [U, V, A, B] = [
+        [[68, 43, 76, 34], [44, 49, 55, 47]],
+        [[69, 28, 76, 17], [51, 32, 64, 25]],
+        [[69, 21, 74, 6], [48, 19, 60, 8]],
+        [[69, 23, 74, 10], [49, 22, 62, 14]],
+        [[71, 34, 72, 28], [49, 41, 63, 35]],
+        [[68, 47, 66, 42], [46, 50, 59, 46]],
+      ][i][far ? 0 : 1];
     } else if (throwing) {
       [U, V, A, B] = far ? [64, 38, 72, 30] : [24, 30, 24, 18];
     } else if (set) {
@@ -386,7 +407,7 @@ function draw(pose, i) {
       wy = Math.round(0.43 * V + 0.57 * B);
     path(far ? a : b, 7, wx, wy, wx, wy);
     path(far ? b : w, 5, wx, wy - 1, wx, wy - 1);
-    glove(A, B, far, block || catching);
+    glove(A, B, far, block || catching || (leap && i < 3));
     if (!far && (catching || (warm && (i === 1 || i === 2)))) front = [A, B];
     stamp(
       X - 7,
@@ -607,8 +628,11 @@ function draw(pose, i) {
   } else {
     leg(false);
     torso();
-    arm(false);
-    if (diagonal) diagonalHelmet(x + 6, y - (pose === 2 ? 19 : 21));
+    if (!leap) arm(false);
+    if (leap) {
+      head(x + [7, 3, 0, 0, 3, 7][i], y - [17, 19, 18, 18, 19, 17][i]);
+      arm(false);
+    } else if (diagonal) diagonalHelmet(x + 6, y - (pose === 2 ? 19 : 21));
     else if (straight) straightHelmet(x, y - 19);
     else if (set) head(x + 12, y - 9);
     else if (block) head(x + 8, 2 * Math.round((y - 16) / 2));
@@ -617,13 +641,13 @@ function draw(pose, i) {
   }
   return { buf, label, crest };
 }
-// Deduplicate color combinations across the 54 poses. Omit cells with less
+// Deduplicate color combinations across the poses. Omit cells with less
 // than half coverage and retain the lower-left sample for sharp diagonals.
 const crests = {},
   recipes = [null],
   keys = new Map(),
-  tiles = Buffer.alloc(54 * 48 * 40 * 2);
-for (let frame = 0; frame < 54; frame++) {
+  tiles = Buffer.alloc(60 * 48 * 40 * 2);
+for (let frame = 0; frame < 60; frame++) {
   const { buf, label, crest } = draw(Math.floor(frame / 6), frame % 6);
   if (crest) crests[frame] = crest;
   for (let pixel = 0; pixel < 1920; pixel++) {

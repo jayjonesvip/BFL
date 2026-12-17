@@ -107,6 +107,7 @@ function createReplay() {
       msg: g.msg,
       debris: g.debris,
       trail: g.trail,
+      highCatch: g.highCatch && { ...g.highCatch, a: ref(g.highCatch.a) },
       off,
       kind,
       cam,

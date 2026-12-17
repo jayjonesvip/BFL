@@ -290,7 +290,6 @@ function field() {
   rect(-fieldPad(), 212, viewWidth(), 12, navy);
 }
 function sprite(a, x, y, stance = false) {
-  y -= jumpHeight(a) * (g.passBounce ? Math.max(0, 1 - g.age / 9) : 1);
   let moving = Math.abs(a.dx) + Math.abs(a.dy) > 0.01,
     frame = (((a.anim ?? ticks) / 5) | 0) % 6,
     flip = a.f > 0;
@@ -420,8 +419,8 @@ function drawFieldAction() {
   drawPlayers(cam, stance);
   if (f) {
     if (BFL_DATA.modern) passTrail(cam);
-    const height = 6 + (f.z >> 8);
-    ball(f.x - cam, 47 + f.y, height, false, f.pose ?? null);
+    const [x, height] = visiblePass(f);
+    ball(x - cam, 47 + f.y, height, false, f.pose ?? null);
   } else if (mode === "dead" && g.passBounce) {
     const frames = g.passBounce,
       n = Math.min(g.age, frames.length - 1);
@@ -458,7 +457,11 @@ function drawFieldAction() {
         );
       }
     }
-    ball(x, y, b.z, false, b.pose);
+    // A dropped high pass continues from the gloves into the first bounce.
+    const drop = g.highCatch?.ballZ != null ? Math.max(0, 1 - n / 5) : 0;
+    const dx = drop ? g.highCatch.ballX - frames[0].x : 0;
+    const dz = drop ? g.highCatch.ballZ - frames[0].z : 0;
+    ball(x + dx * drop, y, b.z + dz * drop, false, b.pose);
     ctx.restore();
   } else if (g.transfer) {
     const { a, b, n, t } = g.transfer,
@@ -486,6 +489,11 @@ function drawFieldAction() {
       );
     }
     return;
+  } else if (c && g.highCatch?.a === c && !g.impact) {
+    const { pose, lift, side } = g.highCatch;
+    const [dx, height] = [[5, 14], [5, 12], [5, 8], [4, 5]][pose - 56];
+    ball(c.x - cam + side * dx, 47 + c.y, lift + height, true);
+    if (trackBall) ballPointer(c.x - cam, 47 + c.y - lift - 18, cam);
   } else if (c) {
     let tossing = g.shotgun && g.exchange > 0 && g.live < g.exchange;
     let u = stance
@@ -519,7 +527,8 @@ function drawFieldAction() {
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
   if (mode !== "dead") {
-    if (c && !g.flight && playing(c.i)) marker(c.x - cam, 47 + c.y, yellow);
+    if (c && !g.flight && playing(c.i))
+      marker(c.x - cam, 47 + c.y - (g.highCatch ? g.highCatch.lift + 4 : 0), yellow);
     if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, sky);
     if (!mobileField && stance && playing(1 - g.off))
       lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");

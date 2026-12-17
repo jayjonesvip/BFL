@@ -6,6 +6,7 @@ const { chromium } = require("playwright-core"),
     const p = await browser.newPage(),
       errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
+    await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
     await p.goto(
       require("url").pathToFileURL(
         require("path").resolve("BFL - Browser Football League.html"),
@@ -94,6 +95,65 @@ const { chromium } = require("playwright-core"),
       return totals;
     });
     assert(counts.carry && counts.pass && counts.pitch, JSON.stringify(counts));
+    // Replay a high lob, an early leaping catch in traffic and a low diving catch.
+    const catches = await p.evaluate(() => {
+      function play(seed, offense, defense, target, throwAt) {
+        Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+        held.clear();
+        selected = [11, 24];
+        ticks = 0;
+        newGame();
+        drive(0, 240);
+        g.calls = [offense, defense];
+        lineup();
+        g.target = target;
+        for (let i = 0; i < 32; i++) step();
+        snap();
+        const poses = new Set(), frames = [];
+        let current, previous, gap, early = false;
+        const drawBall = ball;
+        ball = (x, y, z, carry, pose) => {
+          const jump = g.highCatch;
+          current = [x, y - z, carry, jump?.pose, jump?.lift, jump?.a === g.carrier];
+          drawBall(x, y, z, carry, pose);
+        };
+        for (let i = 0; i < 240 && mode === "live"; i++) {
+          render();
+          frames.push(current);
+          if (g.highCatch) {
+            poses.add(g.highCatch.pose);
+            if (g.highCatch.a.jump) early = true;
+            if (g.completed && gap == null)
+              gap = Math.hypot(current[0] - previous[0], current[1] - previous[1]);
+          }
+          previous = current;
+          if (g.live === throwAt) throwBall();
+          if (!g.pass) held.add("ArrowRight");
+          step();
+          if (g.completed && !g.highCatch) break;
+        }
+        if (mode === "live") {
+          dead("END", call);
+          observePlay(false);
+        }
+        replay.open();
+        replay.key("Home");
+        for (const expected of frames) {
+          replay.draw();
+          if (JSON.stringify(current) !== JSON.stringify(expected))
+            throw Error("Catch changed in replay");
+          replay.key("ArrowRight");
+        }
+        replay.key("Escape");
+        ball = drawBall;
+        return { poses: [...poses], early, gap, completed: g.completed };
+      }
+      return [play(83, 6, 4, 2, 43), play(246, 5, 5, 2, 62), play(222, 5, 7, 1, 50)];
+    });
+    assert(catches.every((c) => c.completed), JSON.stringify(catches));
+    assert.deepEqual(catches[0].poses, [54, 55, 56, 57, 58, 59]);
+    assert(catches[0].gap <= 3 && catches[1].early && catches[1].gap <= 5, JSON.stringify(catches));
+    assert.deepEqual(catches[2].poses, []);
     assert.deepEqual(errors, []);
     console.log("Ball size and replay agreement", counts);
   } finally {

@@ -229,6 +229,67 @@ function previewKits() {
     ctx.restore();
   }
 }
+// The simulation clears the pass read on contact. Keep the visible leap
+// separate so the receiver can finish it without delaying a move or a hit.
+function nextHighCatch() {
+  const f = g.flight, prev = g.highCatch;
+  if (f && !f.tip && f.a) {
+    const a = f.a, left = f.t - f.n;
+    if (a.fall || a.dive || a.reach || a.lock) return null;
+    if (a.jump && a.jump <= 9) {
+      const face = Math.sign(f.x - a.x) || a.f;
+      const height = 6 + (f.z >> 8);
+      const lift = jumpHeight(a) * clamp((height + a.y - f.y - 11) / 7, 0.45, 1);
+      const reach = clamp((15 - Math.abs(a.x - f.x)) / 6, 0, 1);
+      const ballX = f.x + clamp(a.x + face * 5 - f.x, -3, 3) * reach;
+      const ballZ = height + clamp(f.y - a.y + 14 + lift - height, 0, 5) * reach;
+      return { a, face, pose: a.jump < 4 ? 55 : 56, lift, ballX, ballZ };
+    }
+    if (left > 9 || a.jump) return null;
+    let face = prev?.a === a ? prev.face : 0;
+    if (!face) {
+      // A descending lob can pass over the helmet several ticks before
+      // the ordinary catch check. Only go up for one within arm's reach.
+      if (left < 4 || f.setup || f.vz >= 0) return null;
+      const n = left - 4;
+      const x = f.x - a.x + n * (f.vx / 256 - a.dx);
+      const y = f.y - a.y + n * (f.vy / 256 - a.dy);
+      const height = 6 + f.z / 256 + n * (f.vz - (n + 1) * f.gravity / 2) / 65536 - y;
+      if (height < 14 || height > 26 || Math.abs(x) > 10 || Math.abs(y) > 10) return null;
+      face = Math.sign(x) || a.f;
+    }
+    // Ease the last few displayed flight samples toward the raised gloves.
+    // Keep the actual pass coordinates untouched for tips, picks and misses.
+    const u = clamp((8 - left) / 7, 0, 1);
+    const handX = a.x + face * 5;
+    const height = 6 + (f.z >> 8);
+    const ballX = f.x + clamp(handX - f.x, -6, 6) * u * u;
+    const ballZ = height + Math.max(0, f.y - a.y + 19 + left - height) * u;
+    return { a, face, pose: left >= 8 ? 54 : left >= 5 ? 55 : 56,
+      lift: clamp(8 - left, 0, 5), ballX, ballZ };
+  }
+  if (!prev || f || g.loose || g.carryMove || g.returning) return null;
+  const { a, face } = prev;
+  if (g.passBounce) return g.age < 10 ? prev : null;
+  if (g.impact) return g.carrier === a && g.age < 6 ? prev : null;
+  if (!g.completed || g.carrier !== a || a.fall || a.lock) return null;
+  const age = (prev.age ?? -1) + (g.grab ? 2 : 1);
+  if (age >= 16) return null;
+  const peak = prev.peak ?? prev.lift;
+  const lift = peak * Math.max(0, 1 - (age / 12) ** 2);
+  const turn = clamp((age - 6) / 6, 0, 1);
+  const side = face + (a.f - face) * turn;
+  return { a, face, side, age, peak, lift,
+    pose: age < 2 ? 56 : age < 6 ? 57 : age < 12 ? 58 : 59 };
+}
+function playerLift(a) {
+  if (g.impact) return 0;
+  const lift = g.highCatch?.a === a ? g.highCatch.lift : jumpHeight(a);
+  return lift * (g.passBounce ? Math.max(0, 1 - g.age / 9) : 1);
+}
+function visiblePass(f) {
+  return [g.highCatch?.ballX ?? f.x, g.highCatch?.ballZ ?? 6 + (f.z >> 8)];
+}
 function poseIndex(a, stance, moving, frame) {
   if (g.kind === "punt" && (mode === "kick" || mode === "airKick")) {
     if (mode === "kick") return a.stance === 3 ? 43 : 42;
@@ -252,6 +313,8 @@ function poseIndex(a, stance, moving, frame) {
   if (a === g.carrier && g.carryMove)
     return g.carryMove.kind === "dive" ? 46 : 36 + frame;
   if (a.fall) return 47;
+  if (g.highCatch?.a === a && (!g.passBounce || g.age < 10))
+    return g.passBounce && g.age >= 5 ? 59 : g.highCatch.pose;
   if (a.dive || a.reach) return 46;
   if (a.wind) return 43;
   if (a.lock || (g.grab && (a === g.carrier || a === g.grab.a)))
@@ -287,10 +350,11 @@ function tacklePose(a) {
         : 0.57;
   const shift =
     scale * (carrier ? 6 * lift + 1.8 * bounce : 3 * lift - 1.5 * bounce);
+  const catchLift = carrier && g.highCatch ? g.highCatch.lift * Math.max(0, 1 - n / 6) : 0;
   return {
     x: hit.x * shift,
     y: hit.y * shift,
-    z: scale * (carrier ? 6 * lift + 1.2 * bounce : 1.5 * lift),
+    z: catchLift + scale * (carrier ? 6 * lift + 1.2 * bounce : 1.5 * lift),
     tilt: scale * hit.x * (carrier ? 0.68 : -0.35) * lift,
     pose: carrier ? (n < 2 ? 36 : n < 7 ? 46 : 47) : n < 9 ? 46 : 47,
   };
@@ -301,8 +365,8 @@ function drawAthlete(a, x, y, stance, moving, frame) {
     x += react.x;
     y += react.y;
   }
-  const left = a.f < 0,
-    id = react?.pose ?? poseIndex(a, stance, moving, frame);
+  const id = react?.pose ?? poseIndex(a, stance, moving, frame),
+    left = (id >= 54 && id <= 59 ? g.highCatch.side ?? g.highCatch.face : a.f) < 0;
   ctx.save();
   ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
   if (left) ctx.scale(-1, 1);
@@ -310,6 +374,8 @@ function drawAthlete(a, x, y, stance, moving, frame) {
   rect(-4, 0, 9, 4, "#03243150");
   rect(-5, 1, 11, 1.5, "#042c3380");
   rect(-3, 2, 7, 1, "#06262570");
+  // Keep the shadow at the feet's field position throughout the jump.
+  ctx.translate(0, -playerLift(a));
   if (g.hitStick?.player === a || (a === g.carrier && g.carryMove)) {
     if (g.carryMove?.kind === "dive")
       ctx.translate(0, -4 * Math.sin((Math.PI * g.carryMove.n) / 15));
@@ -341,6 +407,7 @@ function drawAthlete(a, x, y, stance, moving, frame) {
 // Emit in world coordinates on simulation ticks. Replay frames share immutable
 // events. The effects never consume the football simulation's random sequence.
 function fieldEffects(first) {
+  g.highCatch = first ? null : nextHighCatch();
   if (first) {
     g.debris = [];
     g.trail = [];
@@ -356,6 +423,7 @@ function fieldEffects(first) {
         a.dive ||
         a.lock ||
         a.jump ||
+        g.highCatch?.a === a ||
         a.wind ||
         (g.grab && (g.grab.a === a || a === g.carrier)) ||
         Math.hypot(a.dx, a.dy) < 0.45
@@ -401,9 +469,10 @@ function fieldEffects(first) {
     });
   g.debris = list;
   const f = g.flight;
-  g.trail = f
-    ? [...(g.trail || []).slice(-9), [f.x, f.y - 6 - (f.z >> 8)]]
-    : [];
+  if (f) {
+    const [x, height] = visiblePass(f);
+    g.trail = [...(g.trail || []).slice(-9), [x, f.y - height]];
+  } else g.trail = [];
 }
 function turf(cam, front = false) {
   for (const e of g.debris || []) {
