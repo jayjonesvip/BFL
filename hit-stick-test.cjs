@@ -31,12 +31,12 @@ const url =
     assert.equal(await ev("g.chosen"), 6);
     await ev("snap();render()");
     assert.deepEqual(await ev("fireButtons.map(b=>b.dataset.action)"), [
-      "HIT STICK",
       "DIVE",
+      "HIT STICK",
     ]);
     if (process.argv.includes("--preview"))
       await page.screenshot({ path: "../../outputs/BFL-Hit-Stick.png" });
-    await tap("X");
+    await tap("Z");
     assert.ok(await ev("defenders()[6].wind"));
     await ev(`window.stageHit=(x=384)=>{
       newGame();drive(1,400);g.calls=[2,1];lineup();snap();
@@ -47,9 +47,9 @@ const url =
       Object.assign(hitter,{x,y:80,fall:0});
       render();
     };stageHit()`);
-    await tap("Z");
-    assert.ok(await ev("g.hitStick?.player===hitter"));
     await tap("X");
+    assert.ok(await ev("g.hitStick?.player===hitter"));
+    await tap("Z");
     assert.equal(await ev("hitter.wind"), 0);
     await ev(`{
       const rand=Math.random;
@@ -73,7 +73,7 @@ const url =
       ),
     );
     await ev('replay.key("Escape");stageHit(330)');
-    await tap("Z");
+    await tap("X");
     await ev(`window.blocker=k=>Object.assign(offPlayers()[k],{fall:0,x:hitter.x+4,y:hitter.y,hp:hitter.hp,cut:false});
       clash(blocker(6),hitter)`);
     assert.ok(
@@ -83,7 +83,7 @@ const url =
     assert.ok(await ev("!g.hitStick && hitter.lock && !offPlayers()[7].fall"));
     await ev("stageHit(320)");
     await page.keyboard.down("ArrowUp");
-    await tap("Z");
+    await tap("X");
     await page.keyboard.up("ArrowUp");
     await ev("for(let n=0;n<14;n++)step();render()");
     assert.deepEqual(await ev("[!!g.hitStick,hitter.y<80,hitter.fall]"), [
@@ -91,14 +91,16 @@ const url =
       true,
       18,
     ]);
-    await tap("Z");
+    await tap("X");
     assert.equal(await ev("g.hitStick"), null);
     await ev("for(let n=0;n<18;n++)step();render()");
-    assert.deepEqual(await ev("defenseActions(hitter)"), ["DIVE", ""]);
-    await tap("Z");
+    assert.deepEqual(await ev("defenseActions(hitter)"), ["", "DIVE"]);
+    await tap("X");
     assert.equal(await ev("g.hitStick"), null);
-    await ev("g.live=g.hitReady;render()");
     await tap("Z");
+    assert.ok(await ev("hitter.wind"), "Z can dive while X cools down");
+    await ev("hitter.wind=0;g.live=g.hitReady;render()");
+    await tap("X");
     assert.ok(await ev("g.hitStick?.player===hitter"));
     await ev("startFumble(hitter);render()");
     assert.equal(await ev("g.hitStick"), null);

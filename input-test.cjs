@@ -184,7 +184,7 @@ const url = require("url").pathToFileURL(
     }
     await ev("interception(defenders()[9]);render()");
     await checkDisabledC();
-    await key("x");
+    await key("z");
     assert.ok(await ev("defenders()[g.chosen].wind"));
     for (const kind of ["kickoff", "punt"]) {
       await ev(
@@ -219,12 +219,12 @@ const url = require("url").pathToFileURL(
       await tick(3);
       await up("ArrowUp");
       assert.ok((await ev("defenders()[g.chosen].y")) < y);
-      await key("x");
-      assert.ok(await ev("defenders()[3].wind"));
       await key("z");
+      assert.ok(await ev("defenders()[3].wind"));
+      await key("x");
       assert.deepEqual(await ev("[g.chosen, g.hitStick]"), [3, null]);
       await ev("defenders()[3].wind=0");
-      await key("z");
+      await key("x");
       assert.ok(await ev("g.hitStick?.player===defenders()[3]"));
     }
     async function lineupFor(call) {

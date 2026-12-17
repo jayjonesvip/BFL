@@ -326,7 +326,7 @@ function defenseActions(d) {
   if (g.grab) return [g.grab.a === d ? "TACKLE" : "", ""];
   if (d.lock) return ["SHED", ""];
   if (g.flight || g.loose || g.hitStick || !canCover(d)) return ["", ""];
-  return ["DIVE", canHitStick(d) ? "HIT STICK" : ""];
+  return [canHitStick(d) ? "HIT STICK" : "", "DIVE"];
 }
 function coverageBar(d) {
   const pad = fieldPad();
@@ -335,7 +335,7 @@ function coverageBar(d) {
     ? "TAP X " + x
     : x
       ? "X " + x + (z ? "   Z " + z : "")
-      : g.hitStick ? "HIT STICK" : "";
+      : z ? "Z " + z : g.hitStick ? "HIT STICK" : "";
   const name = last(d.p);
   rect(-pad, 212, 36, 12, "#143546");
   rect(-pad, 212, 1, 12, sky);
@@ -534,7 +534,7 @@ function onField() {
       : g.grab || (d?.lock && playing(d.i))
         ? "TAP " + key
         : !playing(g.off)
-          ? "X DIVE   Z HIT STICK"
+          ? "X HIT STICK   Z DIVE"
           : g.carryMove
             ? g.carryMove.kind === "dive"
               ? "DIVE"
@@ -870,7 +870,7 @@ function render() {
     if (x === "SWITCH") hint = "X to cycle  ·  Z for nearest to the landing spot";
     else if (x === "TACKLE") hint = "Tap X to tackle";
     else if (x === "SHED") hint = "Tap X to shed the block";
-    else if (x === "DIVE") hint = "X to dive" + (z ? "  ·  Z for hit stick" : "");
+    else if (z === "DIVE") hint = (x ? "X for hit stick  ·  " : "") + "Z to dive";
     else if (g.grab) hint = "Tackle in progress";
   }
   if (mode === "live" && g.flight?.tip)
@@ -1248,8 +1248,8 @@ function press(code) {
         const [x, z] = defenseActions(d);
         if (A && x === "TACKLE") g.grab.defTaps++;
         else if (A && x === "SHED") shed(d);
-        else if (A && x === "DIVE") dive(d);
-        else if (B && z) startHitStick(d);
+        else if (A && x === "HIT STICK") startHitStick(d);
+        else if (B && z === "DIVE") dive(d);
       }
     }
   }

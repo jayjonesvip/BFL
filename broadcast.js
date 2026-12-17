@@ -449,7 +449,7 @@ function modal() {
       ["CYCLE RECEIVER / RUNNER DIVE", "Z"],
       ["SWITCH BEFORE SNAP", "X OR Z"],
       ["KICK IN AIR   CYCLE / NEAREST", "X / Z"],
-      ["DEFENSE   DIVE / HIT STICK", "X / Z"],
+      ["DEFENSE   HIT STICK / DIVE", "X / Z"],
       ["BREAK FREE / SHED / TACKLE", "TAP X"],
       touch
         ? ["PLAY OR COVERAGE", "TAP CARD"]

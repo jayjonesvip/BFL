@@ -49,7 +49,7 @@ function openGuide() {
     ["Runner dive / truck", "Z / X"],
     ["Switch before snap", "X or Z"],
     ["Kick in air", "X cycle / Z nearest"],
-    ["Defender dive / hit stick", "X / Z"],
+    ["Defender dive / hit stick", "Z / X"],
     ["Escape / shed / tackle", "Tap X"],
     ["Pause", touch ? "Gear" : "Esc"],
     ["Replay", touch ? "Gear → Replay" : "R"],
