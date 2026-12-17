@@ -2,7 +2,7 @@ const { chromium } = require("playwright-core"),
   assert = require("node:assert/strict"),
   fs = require("fs");
 const file = require("url").pathToFileURL(
-  require("path").resolve("BFL - Browser Football League.html"),
+  require("path").resolve("BFL - Bigtime Football League.html"),
 ).href;
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });

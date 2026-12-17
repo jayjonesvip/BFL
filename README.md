@@ -1,8 +1,8 @@
-# BFL · Browser Football League
+# BFL · Bigtime Football League
 
 Single-player arcade football with 32 city teams, 8-bit graphics and a synthesized soundtrack. Call plays, scramble behind your blockers, chase down tipped passes and fight for loose balls. Review a close play in slow motion or catch the flyover at halftime.
 
-**[Play BFL in your browser](https://jayjonesvip.github.io/BFL/)**
+**[Play BFL in your browser](https://bfl.rocks/)**
 
 ## Getting started
 
@@ -41,7 +41,7 @@ Progress and trophies are local to this browser and site. The offline copy and G
 
 ## Play offline
 
-[Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Browser%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
+[Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Bigtime%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
 In Exhibition, pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
@@ -148,7 +148,7 @@ npm run build
 npm test
 ```
 
-GitHub Pages serves `index.html` from the root of `main`. The build uses `template.html` for both editions. The standalone **BFL - Browser Football League.html** embeds its icon and asks search engines to skip the duplicate. Rebuild and commit both editions after editing the source.
+GitHub Pages serves `index.html` from the root of `main`. The build uses `template.html` for both editions. The standalone **BFL - Bigtime Football League.html** embeds its icon and asks search engines to skip the duplicate. Rebuild and commit both editions after editing the source.
 
 ### Publishing on bfl.rocks
 

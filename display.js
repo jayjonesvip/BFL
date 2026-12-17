@@ -1704,7 +1704,7 @@ observePlay = (first) => {
 if (BFL_DATA.modern) {
   canvas.setAttribute(
     "aria-label",
-    "BFL Browser Football League. Enter starts a game against the CPU. S shuffles teams. H opens controls.",
+    "BFL Bigtime Football League. Enter starts a game against the CPU. S shuffles teams. H opens controls.",
   );
 }
 let previous = 0,

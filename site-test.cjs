@@ -17,7 +17,7 @@ for (const [i, n] of [16, 32, 48].entries()) {
 assert.ok(read("robots.txt").includes("Sitemap: " + root + "sitemap.xml"));
 assert.ok(read("sitemap.xml").includes("<loc>" + root + "</loc>"));
 assert.equal(new URL(manifest.start_url, root).href, root);
-assert.equal(manifest.name, "Browser Football League");
+assert.equal(manifest.name, "Bigtime Football League");
 for (const purpose of ["any", "maskable"]) {
   for (const n of [192, 512]) {
     const icon = manifest.icons.find(
@@ -29,7 +29,7 @@ for (const purpose of ["any", "maskable"]) {
     if (purpose === "maskable") assert.equal(image.data[3], 255);
   }
 }
-const offline = read("BFL - Browser Football League.html");
+const offline = read("BFL - Bigtime Football League.html");
 assert.match(offline, /name="robots" content="noindex"/);
 assert.match(offline, /href="data:image\/svg\+xml;base64,/);
 assert.doesNotMatch(

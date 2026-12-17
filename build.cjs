@@ -63,4 +63,4 @@ for (const [id, content] of Object.entries({
 const site = require("./site.cjs");
 site.writeDiscoveryFiles();
 fs.writeFileSync("index.html", page.replace("__HEAD__", () => site.head(false)));
-fs.writeFileSync("BFL - Browser Football League.html", page.replace("__HEAD__", () => site.head(true)));
+fs.writeFileSync("BFL - Bigtime Football League.html", page.replace("__HEAD__", () => site.head(true)));

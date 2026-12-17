@@ -218,7 +218,7 @@ async function artwork() {
       q.fillStyle = color;
       q.fillText(text, 600, y);
     }
-    title("BROWSER FOOTBALL LEAGUE", 299, "40px Anton", "#fffceb", 4);
+    title("BIGTIME FOOTBALL LEAGUE", 299, "40px Anton", "#fffceb", 4);
     title("BFL.ROCKS", height - 80, '58px "Jersey 10"', "#ffcf57", 2);
     save(height === 630 ? "bfl-share.png" : "bfl-twitter.png", c);
   }

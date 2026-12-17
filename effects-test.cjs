@@ -12,7 +12,7 @@ const { chromium } = require("playwright-core"),
     });
     await page.goto(
       require("url").pathToFileURL(
-        require("path").resolve("BFL - Browser Football League.html"),
+        require("path").resolve("BFL - Bigtime Football League.html"),
       ).href,
     );
     await page.click("#startBtn");

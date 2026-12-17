@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BFL – Browser Football League | Free Retro Football Game</title>
+<title>BFL – Bigtime Football League | Free Retro Football Game</title>
 <meta name="description" content="Play free 8-bit American football in your browser. Pick one of 32 teams, call plays and take on the CPU in Exhibition or a Road to Glory season.">
 <meta name="theme-color" content="#081931">
 <meta name="application-name" content="BFL">
@@ -1592,13 +1592,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </g>
   </defs>
 </svg>
-<section id="titleScene" aria-label="Browser Football League">
+<section id="titleScene" aria-label="Bigtime Football League">
   <div id="mast">
   <h1>
   <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL"><use href="#brandArt"/></svg>
-  <span>Browser Football League</span>
+  <span>Bigtime Football League</span>
   </h1>
-  <noscript>Browser Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
+  <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
   <div id="titleActions">
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
@@ -1685,7 +1685,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="guideList"></div>
     <p class="game-intro">For a single game, choose Exhibition and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
-<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Browser Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
+<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
 <div id="game-stats">
 <table aria-label="Game stats">
 <thead><tr><th scope="col">TEAM</th><th scope="col">RUSH YDS</th><th scope="col">PASS YDS</th><th scope="col">TURNOVERS</th></tr></thead>
@@ -7632,7 +7632,7 @@ function lobby() {
         i === 1 ? "#ff7842" : sky,
       );
   badge(ctx, 176, 17, 107);
-  center("BROWSER FOOTBALL LEAGUE", 176, 38, white);
+  center("BIGTIME FOOTBALL LEAGUE", 176, 38, white);
   for (let j = -1; j <= 1; j++) star(173 + j * 12, 64, j === 0 ? yellow : sky);
 }
 function pitch() {
@@ -15572,7 +15572,7 @@ observePlay = (first) => {
 if (BFL_DATA.modern) {
   canvas.setAttribute(
     "aria-label",
-    "BFL Browser Football League. Enter starts a game against the CPU. S shuffles teams. H opens controls.",
+    "BFL Bigtime Football League. Enter starts a game against the CPU. S shuffles teams. H opens controls.",
   );
 }
 let previous = 0,

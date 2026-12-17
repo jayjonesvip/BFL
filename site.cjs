@@ -2,14 +2,14 @@
 // page and a domain-root deployment on the same set of files.
 const fs = require("node:fs");
 const home = "https://bfl.rocks/";
-const name = "Browser Football League";
-const title = "BFL – Browser Football League | Free Retro Football Game";
+const name = "Bigtime Football League";
+const title = "BFL – Bigtime Football League | Free Retro Football Game";
 const description =
   "Play free 8-bit American football in your browser. Pick one of 32 teams, call plays and take on the CPU in Exhibition or a Road to Glory season.";
 const alt =
   "BFL logo above a teal ball carrier facing a defender under the lights of a pixel-art stadium at sunset.";
 const color = "#081931";
-const card = home + "bfl-share.png";
+const card = home + "bfl-share.png?v=bigtime";
 const data = {
   "@context": "https://schema.org",
   "@graph": [
@@ -76,7 +76,7 @@ function head(offline) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
-<meta name="twitter:image" content="${home}bfl-twitter.png">
+<meta name="twitter:image" content="${home}bfl-twitter.png?v=bigtime">
 <meta name="twitter:image:alt" content="${alt}">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
