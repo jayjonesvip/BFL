@@ -84,6 +84,21 @@ The mobile camera stays wide before the snap and while the ball is in flight. It
 
 On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 
+All 32 teams and the CPU use the same 16 offensive plays and 16 defensive calls. Kicks are separate. The CPU picks before you open the book. Its defensive choices account for down, distance, field position, late-game urgency and the run/pass mix of your last eight snaps in this game.
+
+| Run defense | Pass defense |
+| --- | --- |
+| 4-3 Base | Cover 3 Drop |
+| 3-4 Base | Cover 2 Hole |
+| 8-Man Box | Cover 42 |
+| 4-4 Heavy | Spin Cover 2 |
+| 5-2 Eagle | Man Robber |
+| 5-3 Goal Line | Quarters |
+| 6-2 Wall | Creeper |
+| 46 Bear | Zero Blitz |
+
+The fronts use the same eleven defenders. Linebackers can move up to the line and a safety can enter the box. Orange arrows show rush lanes, red arrows show pressure, blue lines show man coverage and yellow marks a QB spy. Purple marks linebackers and teal marks defensive backs. Run cards show gap assignments and pass cards show coverage drops.
+
 Adjust **Settings → Stadium crowd** independently of music and game effects. The crowd quiets during play selection and reacts to long gains, turnovers and scores.
 
 The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster music on third and fourth downs or inside the opponent’s 20. Overtime and the final minute of a one-score game use the fastest field theme. To stick with a single theme, choose one under **Settings → On-field themes**.
@@ -91,11 +106,11 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Situation | Controls |
 | --- | --- |
 | Play type | On offense, tap **Run**, **Pass** or **Special Teams**. Use **1–3** or press **X** for runs, **Z** for passes or **Right** for kicks. All 32 teams share eight runs and eight passes. |
-| Play selection | Tap a diagram, press **1–8**, or hold a direction and press **X** for the top row or **Z** for the bottom row. **Back** or **Esc** returns to the categories. Defense goes straight to coverage selection. |
+| Play selection | Tap a diagram, press **1–8**, or hold a direction and press **X** for the top row or **Z** for the bottom row. **Back** or **Esc** returns to the categories. On either side of the ball, the button opposite **Back** switches directly between the run and pass pages. |
 | Offense | On passing plays, **Z** cycles eligible receivers before or after the snap. The pink brackets mark your target. Before the snap, your target’s route appears in pink and the other eligible receivers’ routes appear in faded blue. Press **X** to snap and **X** again to throw to that receiver. Cross the line of scrimmage to run behind downfield blocks. |
 | Running plays | Before the snap, the orange arrow shows the intended runner’s path. On reverses, faded blue shows the first back’s path to the exchange. Press **X** to snap. |
 | Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
-| Defense | Choose a coverage, then cycle defenders with **X** or **Z** before the snap. Your choice locks at the snap. **Z** dives and **X** delivers a hit stick. Tap **X** to shed a block or finish a tackle. |
+| Defense | Choose **Run Defense** with **X** or **1**, or **Pass Defense** with **Z** or **2**. Pick a call, then cycle defenders with **X** or **Z** before the snap. Your choice locks at the snap. **Z** dives and **X** delivers a hit stick. Tap **X** to shed a block or finish a tackle. |
 | Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |
 | Special teams | On any down, open **Special Teams** to punt (**X** or **P**) or attempt a field goal (**Z** or **F**). Check your kicker’s range before choosing. Use **X** for power on punts or aim for the center on field goals and extra points. While covering a kickoff or punt, **X** cycles defenders and **Z** selects the one nearest the landing spot. Your choice locks when the return starts. |
 | Game | **Esc** pauses, **H** opens help and **R** opens replay after a play. |

@@ -168,6 +168,7 @@ function newGame(series = [0, 0], rival = null, road = null) {
     time: period,
     score: [0, 0],
     monsterUsed: false,
+    recentSnaps: [],
     injury: null,
     // One per-game roll, then pick a tackle in the expected span of the game.
     injuryAt: pick(100) < 8 ? 1 + pick(quarters * 6) : 0,
@@ -893,83 +894,122 @@ const rush = (lane, depth = 8) => ({ role: "rush", lane, depth }),
     ),
   front = [rush(56), rush(80), rush(104)],
   singles = [man(55), man(80), man(105), man(12), man(148)],
-  four = [...front, rush(40, 14)];
+  four = [rush(64), rush(88), rush(112), rush(40)],
+  // A defender's initial alignment can differ from his assignment after the snap.
+  show = (role, lane, depth) => ({ ...role, showLane: lane, showDepth: depth }),
+  fit = (role, lane, depth = 23) => ({ ...show(role, lane, depth), fit: true }),
+  edge = (lane) => ({ role: "edge", depth: 12, lane }),
+  spyRole = { role: "spy", lane: 80, depth: 25 },
+  corners = [zoneRole(20, 42, 22), zoneRole(140, 42, 22)],
+  eagle = [...front, edge(36), fit(zoneRole(62, 28, 21), 65),
+    fit(zoneRole(98, 28, 21), 95), edge(124)];
+// Keep call IDs independent of display order for saved CPU choices. Each
+// assignment is in roster order (three linemen, four linebackers, four DBs).
+// Heavier fronts walk linebackers down or rotate a safety into the box.
+const defenseSlots = {
+  run: [1, 10, 11, 12, 6, 13, 14, 15],
+  pass: [3, 5, 8, 2, 0, 4, 9, 7],
+};
 const coverages = [
   {
-    name: "COVER 1 MAN",
-    tag: "1 DEEP",
-    tip: "Trail each receiver with one high safety and a middle robber.",
-    roles: [...four, ...singles, ...deep(1), zoneRole(80, 48, 36)],
+    name: "MAN ROBBER", tag: "QB SPY",
+    tip: "Mirror the QB. Corners need to win one on one.",
+    roles: [...four, ...singles, ...deep(1), spyRole],
   },
   {
-    name: "2 MAN",
-    tag: "2 DEEP",
-    tip: "Match receivers underneath with two safeties over the top.",
-    roles: [...four, ...singles, ...deep(2)],
+    name: "4-3 BASE", tag: "BALANCED", loose: true,
+    tip: "Hold both edges. Watch the slot.",
+    roles: [...four, fit(man(55), 56), fit(man(80), 80), fit(man(105), 104),
+      man(12), man(148), ...deep(2)],
   },
   {
-    name: "COVER 2 ZONE",
-    tag: "FLATS",
-    tip: "Guard the flats and short routes. Watch the deep middle.",
-    roles: [...four, ...underneath(5), ...deep(2)],
+    name: "SPIN COVER 2", tag: "ROTATE",
+    tip: "Rotate to the flats. Watch the seam.",
+    roles: [...four, zoneRole(48, 43, 16), zoneRole(80, 43, 16),
+      show(deep(2)[1], 127, 42), ...corners, deep(2)[0],
+      show(zoneRole(112, 43, 16), 103, 74)],
   },
   {
-    name: "COVER 3",
-    tag: "3 DEEP",
-    tip: "Split the deep field in thirds with four short zones.",
-    roles: [...four, ...underneath(4), ...deep(3)],
+    name: "COVER 3 DROP", tag: "3 DEEP",
+    tip: "Blanket short routes. Slow rush.",
+    roles: [...front, zoneRole(48, 43, 16), zoneRole(80, 43, 16),
+      zoneRole(112, 43, 16), zoneRole(144, 43, 16), zoneRole(16, 43, 16), ...deep(3)],
   },
   {
-    name: "QUARTERS",
-    tag: "4 DEEP",
-    tip: "Take away deep throws. Short passes and runs have more room.",
+    name: "QUARTERS", tag: "4 DEEP",
+    tip: "Stop deep shots. Watch the flats.",
     roles: [...four, ...underneath(3), ...deep(4)],
   },
   {
-    name: "QB SPY",
-    tag: "SPY",
-    tip: "Mirror the quarterback while five defenders play man and two stay deep.",
-    roles: [
-      ...front,
-      man(50),
-      { role: "spy", lane: 80, depth: 28 },
-      man(73),
-      man(110),
-      man(12),
-      man(148),
-      ...deep(2),
-    ],
+    name: "COVER 2 HOLE", tag: "SEAMS",
+    tip: "Close the middle. Sidelines are soft.",
+    roles: [...front, zoneRole(54, 39, 20), show(zoneRole(80, 73, 23), 80, 51),
+      zoneRole(106, 39, 20), spyRole, ...corners, ...deep(2)],
   },
   {
-    name: "RUN CONTAIN",
-    tag: "EDGES",
-    tip: "Set both edges and fill inside gaps. Vulnerable to play action.",
-    roles: [
-      ...front,
-      { role: "edge", depth: 14, lane: 36 },
-      zoneRole(62, 24, 21),
-      zoneRole(98, 24, 21),
-      { role: "edge", depth: 14, lane: 124 },
-      zoneRole(16, 38, 20),
-      zoneRole(144, 38, 20),
-      ...deep(2),
-    ],
+    name: "5-2 EAGLE", tag: "CONTAIN", heavy: true,
+    tip: "Force sweeps inside. Watch cutbacks.",
+    roles: [...eagle, ...corners, ...deep(2)],
   },
   {
-    name: "ZERO BLITZ",
-    tag: "RUSH 6",
-    tip: "Send six rushers. Five defenders play man with no deep help.",
-    roles: [
-      ...front,
-      rush(38, 12),
-      rush(68, 17),
-      man(94),
-      rush(122, 12),
-      man(12),
-      man(148),
-      man(52),
-      man(115),
-    ],
+    name: "ZERO BLITZ", tag: "RUSH 6", heavy: true, blitz: true,
+    tip: "Send six. No deep safety help.",
+    roles: [...front, rush(38, 12), rush(68, 17), man(94),
+      rush(122, 12), man(12), man(148), man(52), man(115)],
+  },
+  {
+    name: "COVER 42", tag: "SPLIT FIELD",
+    tip: "Bracket one side. Watch the other flat.",
+    roles: [...front, zoneRole(43, 40, 15), zoneRole(75, 52, 17),
+      zoneRole(107, 40, 18), zoneRole(142, 41, 18), zoneRole(14, 41, 14),
+      zoneRole(120, 104, 40), zoneRole(20, 104, 20), zoneRole(60, 104, 20)],
+  },
+  {
+    name: "CREEPER", tag: "FAKE BLITZ",
+    tip: "Rush a linebacker. Watch quick throws.",
+    roles: [show(zoneRole(54, 39, 22), 56, 8), rush(80), rush(104),
+      rush(38, 12), rush(68, 17), zoneRole(98, 43, 23),
+      zoneRole(140, 43, 20), zoneRole(17, 43, 18), ...deep(3)],
+  },
+  {
+    name: "3-4 BASE", tag: "PURSUIT",
+    tip: "Keep linebackers free. Light rush.",
+    roles: [...front, fit(zoneRole(20, 38, 21), 40, 17),
+      fit(zoneRole(60, 42, 20), 65), fit(zoneRole(100, 42, 20), 95),
+      fit(zoneRole(140, 38, 21), 120, 17), ...deep(3), show(spyRole, 80, 43)],
+  },
+  {
+    name: "8-MAN BOX", tag: "SAFETY DOWN", heavy: true,
+    tip: "Extra run support. Watch play action.",
+    roles: [...four, fit(zoneRole(47, 36, 20), 50), fit(zoneRole(75, 36, 18), 73),
+      fit(zoneRole(113, 36, 20), 115), ...corners, ...deep(1), fit(spyRole, 94, 22)],
+  },
+  {
+    name: "4-4 HEAVY", tag: "STOP QB", heavy: true,
+    tip: "Seal QB runs. Slots have space.",
+    roles: [...four, fit(zoneRole(36, 32, 27), 42), fit(spyRole, 68),
+      fit(zoneRole(90, 33, 21), 92), ...deep(3), fit(zoneRole(124, 32, 27), 118)],
+  },
+  {
+    name: "5-3 GOAL LINE", tag: "TIGHT GAPS", heavy: true,
+    tip: "Clog inside lanes. Watch wide throws.",
+    roles: [rush(62), rush(80), rush(98), rush(44), fit(zoneRole(52, 24, 23), 57, 18),
+      fit(zoneRole(108, 24, 23), 103, 18), rush(116), ...corners,
+      show(zoneRole(80, 62, 65), 80, 45), fit(spyRole, 80, 17)],
+  },
+  {
+    name: "6-2 WALL", tag: "INCHES", heavy: true,
+    tip: "Stuff the dive. Exposed deep.",
+    roles: [rush(56), rush(73), rush(90), rush(39),
+      fit(zoneRole(59, 26, 26), 63, 19), fit(zoneRole(101, 26, 26), 97, 19),
+      rush(107), ...corners, show(zoneRole(80, 66, 60), 80, 46), rush(124)],
+  },
+  {
+    name: "46 BEAR", tag: "OVERLOAD", heavy: true,
+    tip: "Collapse the middle. Watch quick outs.",
+    roles: [rush(67), rush(80), rush(93), rush(39, 12), fit(spyRole, 78, 23),
+      fit(zoneRole(110, 31, 32), 111), rush(119, 12), ...corners,
+      ...deep(1), fit(zoneRole(50, 31, 32), 49, 19)],
   },
 ];
 function roadPlay(need) {
@@ -981,24 +1021,28 @@ function roadPlay(need) {
 function autoCoverage() {
   if (g.rival?.style.blitz && pick(100) < 53) return 7;
   if (g.rival?.style.safe && pick(100) < 55) return 2 + pick(3);
-  const need = Math.abs(g.line - g.spot) / 8;
-  const short = need <= 3 || yard(g.spot, g.off) >= 92,
-    long = g.down >= 3 && need >= 7;
-  if (g.road && pick(5) < g.road.tier) {
-    // Use down and distance, never the player's current call.
-    const choices = short ? [6, 7, 0, 6, 5] : long ? [4, 3, 1, 4, 2] : [0, 1, 2, 3, 5];
-    return choices[pick(choices.length)];
-  }
-  const pool = short
-    ? [6, 6, 7, 7, 0, 2, 5, 6]
-    : long
-      ? [1, 2, 3, 4, 4, 3, 5, 7]
-      : [0, 1, 2, 3, 3, 4, 5, 6, 7];
-  return pool[pick(pool.length)];
+  const need = Math.abs(g.line - g.spot) / 8,
+    goal = yard(g.spot, g.off) >= 95,
+    short = need <= 3 || goal,
+    long = g.down >= 3 && need >= 7,
+    urgent = g.q === 4 && g.time < 3600 && g.score[g.off] < g.score[1 - g.off];
+  // Only previous snaps contribute. The CPU locks its call before the
+  // playbook opens, including when resuming a saved game.
+  const trend = g.recentSnaps.reduce((n, pass) => n + (pass ? 1 : -1), 0);
+  const tier = g.road?.tier ?? 0;
+  const passChance = clamp((urgent ? 81 : short ? 24 : long ? 83 : 53) +
+    trend * (3 + tier / 2) + (long ? tier * 2 : short ? -tier * 2 : 0), 8, 94);
+  const pass = pick(100) < passChance;
+  const slots = defenseSlots[pass ? "pass" : "run"];
+  // Weight useful calls without excluding any card in either book.
+  const favored = pass
+    ? long ? [0, 2, 5, 5] : [1, 3, 4, 6]
+    : goal ? [2, 5, 5, 6] : short ? [2, 3, 6, 7] : [0, 0, 1, 4];
+  return slots[pick(100) < 50 + tier * 6 ? favored[pick(favored.length)] : pick(8)];
 }
 // Pick a blocking variant by defensive front, never by matching menu slots.
 function blockingPlan(p, call) {
-  return p.attack[call >= 6 ? 0 : 4];
+  return p.attack[coverages[call].heavy ? 0 : 4];
 }
 function alignCoverage(side, call) {
   const s = dir(side),
@@ -1015,15 +1059,16 @@ function alignCoverage(side, call) {
     let depth = r.depth;
     if (r.role === "man") depth = match.k === 3 || match.k === 4 ? 28 : 38;
     if (r.role === "zone") depth = r.depth > 80 ? 74 : Math.min(r.depth, 28);
-    const shift = r.role === "rush" || r.role === "edge" ? g.hash - 80 : 0;
+    const front = r.role === "rush" || r.role === "edge" || r.fit || r.showDepth === 8;
+    const shift = front ? g.hash - 80 : 0;
     const a = add(
       1 - side,
       17 + k,
-      g.spot + s * depth,
-      clamp(lane + shift, 5, 155),
+      g.spot + s * (r.showDepth ?? depth),
+      clamp((r.showLane ?? lane) + shift, 5, 155),
     );
 
-    a.stance = k < 3 ? 3 : 2;
+    a.stance = front && (r.showDepth ?? depth) <= 12 ? 3 : 2;
     a.duty = r;
     a.mark = match?.k;
     a.task = r.role === "man" ? "tight" : r.role;
@@ -1076,9 +1121,9 @@ function playCoverage(a) {
     s = dir(g.off),
     c = g.carrier;
   if (r.role === "rush") {
-    const inside = a.k < 3;
+    const inside = r.depth === 8;
     if (!g.blitz) {
-      // Four-man fronts attack their gaps before closing on the ball.
+      // Down linemen attack their gaps before closing on the ball.
       if (g.live <= (inside ? 8 : 20) + stagger(a)) return;
       if (!inside && g.live < 65) {
         toward(a, g.snapX - s * 30, a.hy);
@@ -1104,10 +1149,16 @@ function playCoverage(a) {
   }
   if (!g.pass && !g.transfer) {
     const depth = (c.x - g.snapX) * s;
-    if (
-      g.open &&
-      (g.coverage === 6 || g.blitz || depth > -17 || g.live > 140)
-    ) {
+    // Read the exchange in the assigned gap, then flow to the runner.
+    // A backside linebacker stays home until the ball clears the backfield.
+    if (r.fit && depth < -8 && g.live < 100) {
+      const flow = clamp((c.y - a.hy) * 0.4, -10, 10);
+      if (!g.open || depth < -20 || Math.abs(c.y - a.hy) > 26) {
+        toward(a, g.snapX + s * (g.open ? 16 : 20), a.hy + flow);
+        return;
+      }
+    }
+    if (g.open && (r.fit || g.blitz || depth > -17 || g.live > 140)) {
       chase(a, true);
       return;
     }
@@ -1120,7 +1171,7 @@ function playCoverage(a) {
   if (r.role === "spy") {
     if ((c.x - g.snapX) * s > -8 && g.live > 24) chase(a, true);
     else toward(a, g.snapX + s * 20, c.y);
-  } else if (r.role === "man") cover(a, g.coverage === 1);
+  } else if (r.role === "man") cover(a, coverages[g.coverage].loose);
   else patrol(a, r);
 }
 
@@ -1139,7 +1190,7 @@ function lineup() {
     runPlan: null,
     coverage: d,
     execution: attack,
-    blitz: d === 7,
+    blitz: !!coverages[d].blitz,
     pass: id >= 32,
     snapX: g.spot,
     live: 0,
@@ -1228,6 +1279,10 @@ function snap() {
     a.hx = a.x;
     a.hy = a.y;
     a.moved = a.dx || a.dy ? 0 : -10;
+  }
+  if (playing(g.off)) {
+    g.recentSnaps.push(g.pass);
+    if (g.recentSnaps.length > 8) g.recentSnaps.shift();
   }
   const cadence = g.age - 56;
   phase("live");

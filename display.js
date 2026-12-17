@@ -891,8 +891,8 @@ function render() {
         ? "Waiting for play selection"
         : mode === "call" && g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
           ? "Release the controls or click a play"
-          : g?.off === 0 && g.bookPage === "types"
-            ? "X Run  ·  Z Pass  ·  Right Special Teams"
+          : g?.bookPage === "types"
+            ? g.off ? "X Run Defense  ·  Z Pass Defense" : "X Run  ·  Z Pass  ·  Right Special Teams"
             : g?.off === 0 && g.bookPage === "special"
               ? "P Punt  ·  F Field Goal  ·  Esc Back"
               : "Click a play or press 1–8",
@@ -1257,7 +1257,7 @@ function press(code) {
     return;
   }
   if (kickPrompt() && esc) return setKickPrompt(false);
-  if (esc && mode === "call" && !g.waiting && playing(g.off) && g.bookPage !== "types")
+  if (esc && mode === "call" && !g.waiting && g.bookPage !== "types")
     return openBook("types");
   if (esc || code === "Space") {
     pause();
@@ -1302,7 +1302,7 @@ function press(code) {
         g.callWait[i] = releaseTicks;
         return;
       }
-      if (playing(g.off) && g.bookPage === "types") {
+      if (g.bookPage === "types") {
         if (A || B || idx === 2) pickCard(A ? 0 : B ? 1 : 2);
         return;
       }
@@ -1316,7 +1316,7 @@ function press(code) {
         let n = keys[i].slice(0, 4).findIndex((k) => held.has(k));
         if (n < 0) n = g.hover;
         if (n >= 0) pickCard((n % 4) + (B ? 4 : 0));
-        else if (B && playing(g.off)) openBook("types");
+        else if (B) openBook("types");
       }
     } else if (mode === "kick" && i === g.kicker && A) launch();
     else if (mode === "airKick" && coveringKick() && i === g.kicker && (A || B)) {
@@ -1501,9 +1501,9 @@ function showActions() {
   else if (kickPrompt()) {
     x = "SELECT";
     z = "GO FOR IT";
-  } else if (mode === "call" && playing(g.off) && g.bookPage === "types") {
-    x = "RUN";
-    z = "PASS";
+  } else if (mode === "call" && g.bookPage === "types") {
+    x = g.off ? "RUN D" : "RUN";
+    z = g.off ? "PASS D" : "PASS";
   } else if (mode === "call" && playing(g.off) && g.bookPage === "special") {
     x = "PUNT";
     z = "FIELD GOAL";

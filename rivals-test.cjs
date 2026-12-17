@@ -57,7 +57,8 @@ const { chromium } = require("playwright-core"),
     await pic("field");
     await ev("wideField=false;drive(1,540);for(let i=0;i<190;i++)step()");
     await pic("defense");
-    await key("3");
+    await key("2");
+    await key("4");
     await ev("for(let i=0;i<24;i++)step()");
     assert(await ev("mode==='ready' && g.coverage===2"));
     await ev(

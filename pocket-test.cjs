@@ -22,9 +22,9 @@ function test() {
     let seed = n * 400313 + 119;
     Math.random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-    const i = n >> 8,
+    const i = (n >> 8) % 2,
       id = 32 + (n % 32),
-      d = (n >> 5) % 8;
+      d = (n >> 5) % 8 + (n >> 9) * 8;
     scripted = true;
     held.clear();
     selected = [(id + 3 * d) % 32, (id + 13 + d * 2) % 32];
@@ -47,7 +47,7 @@ function test() {
     pickups: 0,
     drive: 0,
   }));
-  for (let n = 0; n < 512; n++) {
+  for (let n = 0; n < 1024; n++) {
     setup(n);
     const result = stats[g.off],
       s = dir(g.off),
@@ -101,7 +101,7 @@ function test() {
   }
   console.log("200-frame throw attempts and 80-frame pocket checks", stats);
   for (const t of stats) {
-    assert.equal(t.calls, 224);
+    assert.equal(t.calls, 480);
     assert(
       t.arc > t.calls * 0.8 && t.throws > t.calls * 0.8 && t.throws < t.calls,
     );

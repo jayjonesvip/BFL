@@ -705,6 +705,15 @@ function draw(pose, i, card) {
       "kmmdmddddkk...",
       ".kkkkkkkk.....",
     ]);
+    if (card === "pick") cardPixels(56, 0, [
+      "....kkkkkk...",
+      "..kklrrrrmkk.",
+      ".klrrwrwrmmmk",
+      "klrrwwwwrrmdk",
+      "krrrwrwrmmdk.",
+      ".kmmmmmddkk..",
+      "..kkkkkkk....",
+    ]);
     if (!leap) arm(false);
     if (leap) {
       head(x + [7, 3, 0, 0, 3, 7][i], y - [17, 19, 18, 18, 19, 17][i]);
@@ -723,9 +732,10 @@ function draw(pose, i, card) {
 const crests = {},
   recipes = [null],
   keys = new Map(),
-  tiles = Buffer.alloc(64 * 48 * 40 * 2);
-const cardFrames = [[1, 0, "run"], [7, 2, "pass"], [8, 5, "punt"], [8, 5, "goal"]];
-for (let frame = 0; frame < 64; frame++) {
+  cardFrames = [[1, 0, "run"], [7, 2, "pass"], [8, 5, "punt"], [8, 5, "goal"], [9, 3, "pick"]],
+  frameCount = 60 + cardFrames.length,
+  tiles = Buffer.alloc(frameCount * 48 * 40 * 2);
+for (let frame = 0; frame < frameCount; frame++) {
   const { buf, label, crest } = frame >= 60
     ? draw(...cardFrames[frame - 60])
     : draw(Math.floor(frame / 6), frame % 6);

@@ -41,14 +41,17 @@ const { chromium } = require("playwright-core"),
               "base64",
             ),
           );
-        if (side) assert.equal(await p.evaluate("hits.length"), 8);
+        assert.equal(await p.evaluate("hits.length"), side ? 2 : 3);
       }
     }
-    for (let j = 0; j < 8; j++) {
+    const pages = [[1, 10, 11, 12, 6, 13, 14, 15], [3, 5, 8, 2, 0, 4, 9, 7]];
+    for (const [page, ids] of pages.entries()) for (let j = 0; j < 8; j++) {
       await p.evaluate(() => {
         drive(1, 400);
         render();
       });
+      await p.keyboard.press(page ? "z" : "x");
+      assert.equal(await p.evaluate("hits.length"), 10);
       if (j % 2) await p.keyboard.press(String(j + 1));
       else {
         const b = await p.locator("canvas").boundingBox();
@@ -59,8 +62,8 @@ const { chromium } = require("playwright-core"),
       }
       assert.deepEqual(await p.evaluate("[mode,g.coverage,g.blitz]"), [
         "ready",
-        j,
-        j === 7,
+        ids[j],
+        ids[j] === 7,
       ]);
     }
     await p.evaluate(() => {
@@ -68,9 +71,63 @@ const { chromium } = require("playwright-core"),
         if (!ok) throw Error(label);
       };
 
+      drive(1, 400);
+      press("Digit3");
+      check(g.bookPage === "types", "no defensive special teams");
+      press("Digit1");
+      render();
+      hits.at(-1).act();
+      check(g.bookPage === "pass", "cross-book navigation");
+      press("Escape");
+      check(g.bookPage === "types" && !overlay, "back");
+      press("Digit2");
+      press("ArrowRight");
+      press("KeyZ");
+      check(mode === "ready" && g.coverage === 9, "bottom row creeper");
+
+      const originalRandom = Math.random;
+      let seed = 441;
+      Math.random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+      try {
+        const seen = [new Set(), new Set()];
+        for (let n = 0; n < 1024; n++) {
+          for (const side of [0, 1]) {
+            drive(side, 400);
+            const locked = g.calls[1];
+            seen[side].add(locked);
+            pickCard(n % 2);
+            pickCard(n % 8);
+            check(g.calls[1] === locked && mode === "ready", "CPU changed call");
+          }
+        }
+        for (const book of seen) check(book.size === 16, "full CPU book");
+        drive(0, 400);
+        const passRate = (down, yards) => {
+          g.down = down;
+          g.line = g.spot + yards * 8;
+          let count = 0;
+          for (let i = 0; i < 1000; i++) count += defenseSlots.pass.includes(autoCoverage());
+          return count;
+        };
+        check(passRate(3, 12) > passRate(3, 1) + 400, "distance");
+        for (const page of ["run", "pass"]) {
+          for (let j = 0; j < 8; j++) {
+            drive(0, 400);
+            openBook(page);
+            pickCard(j);
+            snap();
+          }
+          check(g.recentSnaps.length === 8, "recent plays");
+          if (page === "pass") check(passRate(1, 10) > 650, "pass tendency");
+          else check(passRate(1, 10) < 400, "run tendency");
+        }
+        newGame();
+        check(g.recentSnaps.length === 0, "reset tendency");
+      } finally { Math.random = originalRandom; }
+
       for (let side of [0, 1])
         for (let id = 0; id < 64; id++)
-          for (let d = 0; d < 8; d++) {
+          for (let d = 0; d < 16; d++) {
             const book = club(side).book,
               k = id >> 3,
               old = book[k];
@@ -104,7 +161,7 @@ const { chromium } = require("playwright-core"),
             );
             check(
               def.filter((a) => a.duty.role === "rush").length ===
-                [4, 4, 4, 4, 4, 3, 3, 6][d],
+                [4, 4, 4, 3, 4, 3, 3, 6, 3, 4, 3, 4, 4, 5, 6, 5][d],
               "rush " + d,
             );
             book[k] = old;
@@ -112,7 +169,7 @@ const { chromium } = require("playwright-core"),
     });
     assert.deepEqual(errors, []);
     console.log(
-      "Coverage selection, all 1024 matchups, primary targets and rush counts passed",
+      "Both CPU books, defensive menus, tendencies, all 2048 matchups, primary targets and rush counts passed",
     );
   } finally {
     await browser.close();

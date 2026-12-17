@@ -117,7 +117,8 @@ function playHeader(left, width, who) {
   );
   badge(ctx, left + 19, 38, 26);
   lettering(
-    attack ? pageTitles[g.bookPage] : "CHOOSE COVERAGE",
+    attack ? pageTitles[g.bookPage] : g.bookPage === "types"
+      ? "CHOOSE DEFENSE" : g.bookPage.toUpperCase() + " DEFENSE",
     left + 36,
     38,
     7.3,
@@ -128,9 +129,9 @@ function playHeader(left, width, who) {
   if (g.rival) return rivalStatus(left, width);
   lettering(
     touchLayout.matches
-      ? !attack ? "TAP A COVERAGE" : g.bookPage === "types" ? "TAP A CATEGORY"
+      ? g.bookPage === "types" ? "TAP A CATEGORY"
         : g.bookPage === "special" ? "TAP A KICK" : "TAP A PLAY"
-      : "CLICK OR PRESS 1–" + (attack && g.bookPage === "types" ? 3 :
+      : "CLICK OR PRESS 1–" + (g.bookPage === "types" ? (attack ? 3 : 2) :
         attack && g.bookPage === "special" ? 2 : 8),
     left + width - 8,
     38,
@@ -261,7 +262,8 @@ function attackDiagram(id, ink) {
 const zoneInk = "#56e7ce",
   linebackerInk = "#d4a1ff",
   manInk = "#8bbcff",
-  rushInk = "#ff8a68";
+  rushInk = "#ffa85f",
+  blitzInk = "#ff5c69";
 function coverageDiagram(call) {
   const dot = (x, y, r, c, outline = navy) => {
     ctx.beginPath();
@@ -277,115 +279,48 @@ function coverageDiagram(call) {
   panel(12, 20, 4, 4, 0.6, "#9eb5c4");
   for (const [k, r] of call.roles.entries()) {
     const y = lane(r.lane);
-    // Same defensive slot order as alignCoverage, including DBs in the flats.
     const linebacker = BFL_DATA.slots[17 + k].endsWith("LB");
-    const coverageInk = linebacker ? linebackerInk : zoneInk;
-    if (r.role === "zone") {
-      const deep = r.depth > 80,
-        x = deep
-          ? call.tag === "1 DEEP"
-            ? 80
-            : 74
-          : r.depth < 30
-            ? 42
-            : call.tag === "1 DEEP"
-              ? 50
-              : 48;
+    const color = linebacker ? linebackerInk : zoneInk;
+    if (r.fit && g.bookPage === "run") {
+      const start = lane(r.showLane);
+      const x = 36 + r.showDepth * 0.48;
+      diagramLine([[x, start], [36, start], [31, start + (start < 22 ? 1.4 : -1.4)]], color, 1);
+      dot(x, start, 2, r.role === "spy" ? yellow : color);
+    } else if (r.role === "zone") {
+      const deep = r.depth > 80;
+      const x = deep ? 77 : r.depth > 56 ? 63 : 47;
       ctx.beginPath();
-      ctx.ellipse(
-        x,
-        y,
-        deep
-          ? call.tag === "1 DEEP"
-            ? 10
-            : 14
-          : r.depth < 30
-            ? 6
-            : call.tag === "1 DEEP"
-              ? 6
-              : 9,
-        r.width * 0.223,
-        0,
-        0,
-        2 * Math.PI,
-      );
-      ctx.fillStyle = linebacker
-        ? "#b06aff42"
-        : deep
-          ? "#31d1bc44"
-          : "#31d1bc26";
+      ctx.ellipse(x, y, deep ? 11 : 8, r.width * 0.223, 0, 0, 2 * Math.PI);
+      ctx.fillStyle = color + (deep ? "40" : "2a");
       ctx.fill();
       ctx.save();
       if (linebacker) ctx.setLineDash([2.4, 1.3]);
-      ctx.strokeStyle = coverageInk;
+      ctx.strokeStyle = color;
       ctx.lineWidth = linebacker ? 0.85 : 0.62;
       ctx.stroke();
       ctx.restore();
-      dot(
-        x - 3,
-        y + (call.tag === "1 DEEP" && !deep ? 3 : 0),
-        1.7,
-        coverageInk,
-      );
+      const rotate = r.showLane != null && r.lane !== r.showLane;
+      const sx = rotate ? 26 + r.showDepth * 0.6 : x - 3;
+      const sy = rotate ? lane(r.showLane) : y;
+      if (rotate) diagramLine([[sx, sy], [x, y]], color, 1.1, true);
+      dot(sx, sy, 1.8, color);
     } else if (r.role === "man") {
-      const x =
-        call.tag === "SPY"
-          ? 57
-          : call.tag === "1 DEEP"
-            ? 62
-            : call.tag === "RUSH 6"
-              ? 78
-              : 54;
-      const end = call.tag === "SPY" ? 49 : 39;
-      diagramLine(
-        [
-          [x, y],
-          [end, y],
-        ],
-        manInk,
-        0.8,
-        true,
-        false,
-      );
-      dot(x, y, 1.9, linebacker ? linebackerInk : manInk);
-      dot(end, y, 1.55, navy, white);
+      const x = call.blitz ? 78 : 61;
+      diagramLine([[x, y], [39, y]], manInk, 0.9, true, false);
+      dot(x, y, 2, linebacker ? linebackerInk : manInk);
+      dot(39, y, 1.55, navy, white);
     } else if (r.role === "spy") {
-      diagramLine(
-        [
-          [42, 15],
-          [42, 29],
-        ],
-        yellow,
-        1.2,
-      );
-      diagramLine(
-        [
-          [42, 24],
-          [42, 15],
-        ],
-        yellow,
-        1.2,
-      );
-      dot(42, 22, 2.5, yellow);
+      const x = r.showDepth ? 58 : call.tag === "SEAMS" ? 37 : 50;
+      for (const end of [16, 28]) diagramLine([[x, 22], [x, end]], yellow, 1.1);
+      dot(x, 22, 2.2, yellow);
     } else {
-      const edge = r.role === "edge",
-        x = r.depth === 8 ? 30 : 35,
-        sy = edge ? (y < 22 ? 6 : 38) : y;
-      diagramLine(
-        edge
-          ? [
-              [x, y],
-              [27, sy],
-              [13, sy],
-            ]
-          : [
-              [x, y],
-              [r.depth > 8 ? 11 : 16, y],
-            ],
-        rushInk,
-        1.15,
-      );
-      dot(x, y, 1.63, rushInk);
+      const edge = r.role === "edge", pressure = r.depth > 8 && !edge;
+      const ink = pressure ? blitzInk : rushInk;
+      const x = pressure ? 36 : 30;
+      const sy = y < 22 ? 6 : 38;
+      diagramLine(edge ? [[x, y], [27, sy], [13, sy]]
+        : [[x, y], [pressure ? 10 : 16, y]], ink, 1.15);
+      dot(x, y, 1.63, ink);
     }
   }
 }
@@ -394,18 +329,9 @@ function callCard(x, y, w, k, who, hi) {
   const offense = who === g.off,
     id = offense ? club(g.off).book[playSlots[g.bookPage][k]] : null,
     pass = g.bookPage === "pass",
-    call = coverages[k];
-  const ink = offense
-    ? pass
-      ? passInk
-      : runInk
-    : k === 7 || k === 6
-      ? rushInk
-      : k === 5
-        ? yellow
-        : k < 2
-          ? manInk
-          : zoneInk;
+    call = offense ? null : coverages[defenseSlots[g.bookPage][k]];
+  const ink = offense ? (pass ? passInk : runInk)
+    : call.blitz ? blitzInk : !pass ? runInk : call.roles.includes(spyRole) ? yellow : zoneInk;
   const title = offense ? plays[id].name : call.name;
   ctx.save();
   ctx.translate(x, y);
@@ -631,12 +557,11 @@ function openBook(page) {
 }
 function pickCard(k) {
   if (mode !== "call" || g.waiting || kickPrompt()) return;
-  if (!playing(g.off)) return choose(0, k);
   if (g.bookPage === "types") {
-    if (k < 3) openBook(["run", "pass", "special"][k]);
+    if (k < (playing(g.off) ? 3 : 2)) openBook(["run", "pass", "special"][k]);
   } else if (g.bookPage === "special") {
     if (k < 2) specialCall(0, k ? "fg" : "punt");
-  } else choose(0, playSlots[g.bookPage][k]);
+  } else choose(0, (playing(g.off) ? playSlots : defenseSlots)[g.bookPage][k]);
 }
 function bookButton(x, label, ink, act) {
   const hot = hit(x, 199, 70, 20, act);
@@ -667,16 +592,18 @@ function bookChevrons(x, y, ink) {
 const kickInk = "#a7b8ff";
 function playTypes(left, width, enabled) {
   const special = g.bookPage === "special";
-  const count = special ? 2 : 3;
-  const margin = special ? Math.round(width / 10) : 8;
-  const gap = special ? 8 : 5;
+  const defense = !playing(g.off);
+  const count = special || defense ? 2 : 3;
+  const margin = count === 2 ? Math.round(width / 10) : 8;
+  const gap = count === 2 ? 8 : 5;
   const w = (width - margin * 2 - gap * (count - 1)) / count;
   for (let k = 0; k < count; k++) {
     const x = left + margin + k * (w + gap);
     const hot = enabled && hit(x, 49, w, 146, () => pickCard(k));
-    const type = special ? k + 3 : k;
+    const type = defense ? k + 5 : special ? k + 3 : k;
     const distance = Math.round(fieldGoalYards(g.off));
-    const detail = type < 2 ? "8 PLAYS" : type === 2 ? "PUNT  /  FIELD GOAL" :
+    const detail = defense ? (k ? "8 CALLS   /   COVER ROUTES" : "8 CALLS   /   STOP THE RUN") :
+      type < 2 ? "8 PLAYS" : type === 2 ? "PUNT  /  FIELD GOAL" :
       type === 3 ? "CHANGE POSSESSION" :
       distance + " YD  /  " + (inKickRange(g.off) ? "IN RANGE" : "OUT OF RANGE");
     typeCard(x, w, type, k + 1, detail, hot);
@@ -691,7 +618,9 @@ function playTypes(left, width, enabled) {
     actionButton(kickSituation() === "fourth" ? "4TH DOWN OPTIONS" : "KICK OPTIONS",
       68, 199, 120, 20, () => setKickPrompt(true));
   } else {
-    const row = [[-92, "RUN", runInk, "X"], [-18, "PASS", passInk, "Z"], [92, "SPECIAL TEAMS", kickInk]];
+    const row = defense
+      ? [[-42, "RUN DEFENSE", runInk, "X"], [93, "PASS DEFENSE", passInk, "Z"]]
+      : [[-92, "RUN", runInk, "X"], [-18, "PASS", passInk, "Z"], [92, "SPECIAL TEAMS", kickInk]];
     for (const [offset, label, ink, key] of row) {
       const x = 128 + offset;
       lettering(label, x - 10, 210, 6.4, ink, "right");
@@ -702,8 +631,8 @@ function playTypes(left, width, enabled) {
   }
 }
 function typeCard(x, width, type, number, detail, hot) {
-  const title = ["RUN", "PASS", "SPECIAL TEAMS", "PUNT", "FIELD GOAL"][type];
-  const ink = [runInk, passInk, kickInk, kickInk, yellow][type];
+  const title = ["RUN", "PASS", "SPECIAL TEAMS", "PUNT", "FIELD GOAL", "RUN DEFENSE", "PASS DEFENSE"][type];
+  const ink = [runInk, passInk, kickInk, kickInk, yellow, runInk, passInk][type];
   const mid = width / 2;
   ctx.save();
   ctx.translate(x, 49);
@@ -749,6 +678,27 @@ function typeCard(x, width, type, number, detail, hot) {
   ctx.restore();
 }
 function typeArtwork(type, mid, ink) {
+  if (type === 5 || type === 6) {
+    const run = type === 5;
+    ctx.translate(mid, 0);
+    ctx.scale(-1, 1);
+    rect(-28, 83, 56, 3, "#03101cb8");
+    rect(-20, 81, 40, 3, "#041629ad");
+    if (run) {
+      for (let j = 0; j < 3; j++) {
+        bookChevrons(-61 + j * 9, 55, ink);
+        rect(-60 + j * 9, 67 + j * 4, 28 - j * 2, 1, ink + "bb");
+      }
+      for (let n = 0; n < 14; n++)
+        rect(-23 - n * 11 % 26, 81 - n * 7 % 12, n % 2 + 1, 1, n % 3 ? "#c6a367" : "#a2de72");
+    } else {
+      for (let j = 0; j < 3; j++)
+        rect(34 + j * 4, 10 + j * 5, 11 - j * 2, 1.5, ink + "c0");
+    }
+    const sprite = uniformSprite(run ? 43 : 64, 0, person(0, run ? 21 : 26).num, true, true);
+    ctx.drawImage(sprite, run ? -62 : -57, run ? 3 : 5, 108, 90);
+    return;
+  }
   const x = mid - (type >= 2 ? 15 : 0);
   if (type === 3) {
     for (let n = 0; n < 9; n++)
@@ -786,7 +736,7 @@ function callScreen() {
   hoverPlay = -1;
   playHeader(left, width, who);
   const prompt = kickPrompt();
-  if (who === i && (g.bookPage === "types" || g.bookPage === "special")) {
+  if (g.bookPage === "types" || g.bookPage === "special") {
     playTypes(left, width, !prompt && !g.waiting);
     if (prompt) kickModal(left, width);
     else if (g.waiting) waitScreen();
@@ -801,38 +751,27 @@ function callScreen() {
     callCard(x, y, w, k, who, over || g.hover === k % 4);
   }
   if (g.waiting) return waitScreen();
+  bookBack(left);
   if (who !== i) {
-    if (hoverPlay >= 0)
-      lettering(
-        coverages[hoverPlay].tip.toUpperCase(),
-        128,
-        208,
-        7.2,
-        white,
-        "center",
-        width - 20,
-      );
-    else {
-      const legend = [
-        ["MAN", manInk],
-        ["LB", linebackerInk],
-        ["DB ZONE", zoneInk],
-        ["RUSH", rushInk],
-        ["SPY", yellow],
-      ];
+    const space = width - 166;
+    if (hoverPlay >= 0) {
+      const call = coverages[defenseSlots[g.bookPage][hoverPlay]];
+      lettering(call.tip.toUpperCase(), 128, 209, 6.6, white, "center", space);
+    } else {
+      const legend = [["MAN", manInk], ["LB", linebackerInk], ["DB", zoneInk],
+        ["RUSH", rushInk], ["BLITZ", blitzInk], ["SPY", yellow]];
+      const span = Math.min(38, space / legend.length);
       legend.forEach(([title, color], j) => {
-        const x = 128 + (j - 2) * 46;
-        panel(x - 17, 205, 6, 6, 1.5, color);
-        lettering(title, x - 7, 208, 6.6, white);
+        const x = 128 + (j - 2.5) * span;
+        panel(x - span * 0.42, 206, 4.5, 5.5, 1, color);
+        lettering(title, x - span * 0.42 + 6, 209, 5.5, white, "left", span - 7);
       });
     }
-    return;
+  } else {
+    lettering("TOP ROW    X", 118, 209, 6.5, white, "right");
+    rect(128, 205, 1, 8, "#41617a");
+    lettering("Z    BOTTOM ROW", 138, 209, 6.5, white);
   }
-
-  bookBack(left);
-  lettering("TOP ROW    X", 118, 209, 6.5, white, "right");
-  rect(128, 205, 1, 8, "#41617a");
-  lettering("Z    BOTTOM ROW", 138, 209, 6.5, white);
   const other = g.bookPage === "run" ? "pass" : "run";
   bookButton(left + width - 78, other.toUpperCase(), other === "pass" ? passInk : runInk, () => openBook(other));
 }

@@ -22,7 +22,7 @@ function test() {
       if (mode === "call") {
         let o = g.off;
         choose(o, pick(16));
-        choose(1 - o, pick(8));
+        choose(1 - o, pick(16));
       }
       if (mode === "ready" && playing(g.off)) snap();
       if (mode === "live") {

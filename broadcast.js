@@ -478,7 +478,7 @@ function modal() {
       ["DEFENSE   HIT STICK / DIVE", "X / Z"],
       ["BREAK FREE / SHED / TACKLE", "TAP X"],
       touch
-        ? ["PLAY OR COVERAGE", "TAP CARD"]
+        ? ["RUN / PASS DEFENSE", "TAP CARD"]
         : ["TOP / BOTTOM ROW", "DIR + X / Z"],
     ];
     rows.forEach(([label, key], j) => {

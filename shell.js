@@ -43,6 +43,7 @@ function openGuide() {
   for (const [label, key] of [
     ["Move", touch ? "Thumbstick" : "Arrow keys"],
     ["Play type", touch ? "Tap a category" : "Run X / Pass Z / Kicks →"],
+    ["Defense", touch ? "Tap Run or Pass" : "Run D X / Pass D Z"],
     ["Choose play", touch ? "Tap a card" : "Click or 1–8"],
     ["Fourth down", touch ? "Tap an option" : "P / F / Esc"],
     ["Snap / throw / kick", "X"],

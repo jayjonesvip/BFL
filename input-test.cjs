@@ -137,7 +137,8 @@ const url = require("url").pathToFileURL(
     assert(cpu >= 0 && cpu < 16);
     for (const code of ["w", "a", "s", "d", "k", "j", "l"]) await key(code);
     assert.deepEqual(await ev("[mode,g.calls]"), ["call", [-1, cpu]]);
-    await key("2");
+    await key("1");
+    await key("1");
     assert.deepEqual(await ev("[mode,g.coverage]"), ["ready", 1]);
     await tick(100);
     assert.equal(await ev("mode"), "live");

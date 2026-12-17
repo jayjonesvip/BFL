@@ -121,10 +121,11 @@ const url =
       await ev(
         "drive(1,coord(55,1));g.down=4;g.line=coord(56,1);call();render()",
       );
-      assert(await ev("mode==='call' && !kickPrompt() && hits.length===8"));
+      assert(await ev("mode==='call' && !kickPrompt() && hits.length===2"));
       await key("p");
       await key("f");
-      await key("2");
+      await key("1");
+      await key("1");
       assert(await ev("mode==='ready' && g.coverage===1"));
       // Reach fourth down from a real third-down whistle. A held button cannot choose a kick.
       await setup(42, 3);
@@ -174,7 +175,7 @@ const url =
       await key("f");
       assert(await ev("mode==='kick' && g.kind==='fg'"));
       await ev("drive(1,coord(77,1));render()");
-      assert(await ev("mode==='call' && !kickPrompt() && hits.length===8"));
+      assert(await ev("mode==='call' && !kickPrompt() && hits.length===2"));
       await setup(77, 1);
       for (const [quarter, ticks, behind, expected] of [
         [1, 599, 1, null],

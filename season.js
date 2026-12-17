@@ -144,6 +144,7 @@ function checkpoint() {
     "down",
     "hash",
     "calls",
+    "recentSnaps",
     "kind",
     "kicker",
     "random",
