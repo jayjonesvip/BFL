@@ -100,7 +100,21 @@ const { chromium } = require("playwright-core"),
               pixels.filter(Boolean).length < 180
             )
               throw Error("Invalid sprite " + [team, swap, pose]);
-            if (pose === 0 || pose === 6 || pose === 42) {
+            const diagonal = pose >= 12 && pose < 24;
+            if (diagonal) {
+              const [x, y] = art.crests[pose];
+              const mark = runningCrests[club(0).abbr];
+              const accent = parseInt(kit[1].slice(1), 16);
+              for (let v = 0; v < 4; v++)
+                for (let u = 0; u < 7; u++) {
+                  if (!(mark[v] & (64 >> u))) continue;
+                  const at = ((y + v) * 48 + x + u) * 4;
+                  const [r, g, b, a] = image.data.subarray(at, at + 4);
+                  if (a !== 255 || ((r << 16) | (g << 8) | b) !== accent)
+                    throw Error("Missing helmet crest " + [team, swap, pose]);
+                }
+            }
+            if (diagonal || pose === 0 || pose === 6 || pose === 42) {
               let cells = 0;
               for (let i = 0; i < 1920; i++) {
                 const cell = art.recipes[playerPixels[pose * 1920 + i]]?.[0];
@@ -117,7 +131,9 @@ const { chromium } = require("playwright-core"),
                 )
                   throw Error("Missing jersey pixel");
               }
-              if (cells !== 35) throw Error("Clipped jersey " + pose);
+              // An arm can cross the chest on the near sideline cut.
+              const minimum = pose >= 18 && pose < 24 ? 28 : 35;
+              if (cells < minimum) throw Error("Clipped jersey " + pose);
             }
           }
         }

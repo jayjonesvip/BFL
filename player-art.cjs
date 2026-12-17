@@ -145,13 +145,22 @@ function draw(pose, i) {
       V = Y + [6, 9, 11, 8, 7, 3][r],
       A = X + [18, 6, -10, -22, -18, 2][r],
       B = [64, 70, 68, 62, 50, 56][r];
-    if (straight || diagonal) {
-      const s = far ? -1 : 1,
-        dep = pose === 4 ? -1 : 1;
-      X += s * (straight ? 6 : 4);
-      U = X + Math.round((U - hip) * (straight ? 0.12 : 0.7));
-      A = X + Math.round((A - hip) * (straight ? 0.06 : 0.7));
-      if (straight) B += dep * [3, 1, -1, -3, -1, 1][r];
+    if (diagonal) {
+      // Foreshorten the lead foot on the far sideline cut and the trailing
+      // foot on the near cut. Keep the same ground contact beats on both.
+      const side = far ? -1 : 1,
+        away = pose === 2;
+      X = hip + side * (away ? 5 : -3);
+      U = X + [10, 6, 1, -5, -2, 8][r];
+      V = Y + (away ? [3, 8, 11, 10, 8, 3] : [7, 10, 11, 7, 6, 5])[r] + side;
+      A = X + [12, 4, -7, -15, -13, 1][r];
+      B =
+        (away ? [60, 68, 70, 66, 54, 54] : [66, 70, 67, 59, 48, 58])[r] + side;
+    } else if (straight) {
+      X += far ? -6 : 6;
+      U = X + Math.round((U - hip) * 0.12);
+      A = X + Math.round((A - hip) * 0.06);
+      B += (pose === 4 ? -1 : 1) * [3, 1, -1, -3, -1, 1][r];
     } else if (prone) {
       [X, Y, U, V, A, B] = far
         ? [34, floor, 24, floor - 4, 14, floor - (down ? 2 : 14)]
@@ -284,7 +293,20 @@ function draw(pose, i) {
       V = Y + [6, 10, 12, 10, 12, 11][r],
       A = U + [5, 10, 11, 8, 10, 11][r],
       B = V + [10, 5, -4, -10, -7, 1][r];
-    if (straight) {
+    if (diagonal) {
+      const side = (far ? -1 : 1) * (pose === 2 ? 1 : -1);
+      X = x + side * 14 + (pose === 2 ? -2 : 0);
+      Y = y - 4 + (far ? -2 : 2);
+      U = X + [-9, -6, 0, 6, 3, -4][r] + side * 3;
+      V = Y + [8, 11, 12, 9, 11, 11][r];
+      A = U + [3, 7, 9, 6, 8, 8][r];
+      B = V + [9, 5, -5, -11, -9, 0][r];
+      if (pose === 3 && !far) {
+        // Keep the pumping glove just outside the center of the chest.
+        U -= [0, 0, 1, 4, 3, 1][r];
+        A -= [0, 0, 2, 5, 5, 2][r];
+      }
+    } else if (straight) {
       const side = far ? 1 : -1;
       const reach = (pose === 4 ? -1 : 1) * side * [2, 1, -1, -2, -1, 1][i];
       X = x + side * 14;
@@ -399,7 +421,99 @@ function draw(pose, i) {
       },
     );
   }
+
+  function backQuarter() {
+    const turn = [0, 0, -2, -2, -2, 0][i],
+      x0 = x - 4 + turn;
+    path(k, 20, x - 9, y - 3, x + 5, y);
+    path(js, 17, x - 9, y - 3, x + 5, y);
+    path(k, 24, x - 4, y - 1, hip, base - 7);
+    path(jd, 21, x - 4, y - 2, hip, base - 7);
+    path(js, 18, x - 5, y - 3, hip - 1, base - 8);
+    path(j, 16, x - 6, y - 4, hip - 1, base - 9);
+    path(jl, 4, x - 13, y - 9, x - 4, y - 9, x + 4, y - 6);
+    path(jt, 2, x - 13, y - 9, x - 8, y - 10);
+    box(x - 19, y - 3, 5, 2, w);
+    box(x - 19, y - 1, 5, 2, ts);
+    path(jd, 3, x - 6, y - 8, x, y - 6, x + 6, y - 6);
+    box(x - 12, y - 6, 12, 10, j);
+    box(hip - 8, base - 3, 17, 5, k);
+    box(hip - 8, base - 2, 16, 2, a);
+    box(hip - 4, base - 2, 5, 2, w);
+    box(hip - 5, base + 2, 10, 2, pd);
+    for (let v = 0; v < 10; v++)
+      for (let u = 0; u < 14; u++) {
+        const z = x0 - 8 + u + 96 * (y - 5 + v);
+        label[z] = 1 + (u >> 1) + (v >> 1) * 7;
+      }
+  }
+  // Each cell here is one finished pixel. The team crest is added when
+  // the colored sprite is cached. Its anchor follows the helmet's bob.
+  let crest;
+  function diagonalHelmet(X, Y) {
+    const colors = {
+      k,
+      h,
+      W,
+      s: st,
+      p: hs,
+      q: hd,
+      d,
+      a,
+      b,
+      c,
+      x: glass,
+      L,
+      S,
+      M,
+    };
+    const away = pose === 2;
+    crest = [X / 2 - 8 + (away ? 7 : 1), Y / 2 - 2];
+    const rows = away
+      ? [
+          ".....kkkkkk......",
+          "...kkhhsshhkk....",
+          "..khhWsshhhhhk...",
+          ".khWWsshhhhhhhk..",
+          ".khhsshhhhhhhhk..",
+          "khhhsshhhhhhhhhk.",
+          "khhsshhhhhhhhhhk.",
+          "kphsshhhhhhhhkkk.",
+          "kppssppphhpkpkdk.",
+          ".kqssppppqpqkccck",
+          ".kaWWWbqqqqkdk.bk",
+          "..kkddkkkqkkbbbbk",
+          "....kkkkkk..kkkk.",
+        ]
+      : [
+          ".....kkkkkk......",
+          "...kkhhhsshhk....",
+          "..khWWWhhsshhk...",
+          ".khWWhhhhhsshhk..",
+          "khhhhhhhhhhsshhk.",
+          "khhhhhhhhkkkkkkk.",
+          "khhhhhhhkaxWxbdk.",
+          "khhhhhhhkddddddk.",
+          "kppppkphkSLLSLkk.",
+          ".kqqphqkcccccccck",
+          "..kqqqkbkMkkkakbk",
+          "...kkkkakbbbbbbbk",
+          "......kkkakkkakk.",
+          "........kbbbbbk..",
+          ".........kkkkk...",
+        ];
+    rows.forEach((row, v) =>
+      [...row].forEach((z, u) => {
+        if (z !== ".") box(X - 16 + 2 * u, Y - 12 + 2 * v, 2, 2, colors[z]);
+      }),
+    );
+  }
   function torso() {
+    if (pose === 2) return backQuarter();
+    if (pose === 3) {
+      path(k, 18, x - 10, y - 1, x + 9, y - 3);
+      path(js, 15, x - 10, y - 1, x + 9, y - 3);
+    }
     path(k, 26, x + 1, y, hip, base - 7);
     path(jd, 22, x + 1, y, hip, base - 7);
     path(js, 20, x + 1, y - 1, hip + 1, base - 9);
@@ -409,7 +523,7 @@ function draw(pose, i) {
     box(hip - 8, base - 2, 16, 2, a);
     box(hip, base - 2, 5, 2, w);
     box(hip - 5, base + 2, 10, 2, pd);
-    const left = x - (straight ? 6 : 2),
+    const left = x - (straight ? 6 : diagonal ? 4 : 2),
       top = 2 * Math.round((y - 5) / 2);
     for (let r = 0; r < 10; r++)
       for (let u = 0; u < 14; u++) {
@@ -455,21 +569,19 @@ function draw(pose, i) {
     );
   }
 
-  // Straight and three-quarter views share the shell and rotate the stripe and cage.
-  function turnedHead(X, Y) {
-    const offset = diagonal ? 4 : 0;
+  function straightHelmet(X, Y) {
     path(k, 26, X - 1, Y, X + 1, Y);
     path(hd, 22, X - 1, Y, X + 1, Y);
     path(hs, 21, X - 1, Y - 1, X + 1, Y - 1);
     path(h, 18, X - 2, Y - 3, X + 2, Y - 3);
     path(W, 2, X - 8, Y - 6, X - 5, Y - 9, X, Y - 10);
-    path(st, 4, X + offset, Y - 10, X + offset * 2, Y + 9);
-    if (pose === 2 || pose === 4) {
-      box(X - 5 + offset, Y + 7, 10, 3, hd);
-      box(X - 4 + offset, Y + 7, 8, 2, w);
+    path(st, 4, X, Y - 10, X, Y + 9);
+    if (pose === 4) {
+      box(X - 5, Y + 7, 10, 3, hd);
+      box(X - 4, Y + 7, 8, 2, w);
       return;
     }
-    const cx = X + offset;
+    const cx = X;
     path(k, 8, cx - 7, Y + 1, cx + 7, Y + 1);
     path(a, 3, cx - 7, Y, cx + 7, Y);
     for (const m of [-7, 2]) {
@@ -496,21 +608,24 @@ function draw(pose, i) {
     leg(false);
     torso();
     arm(false);
-    if (straight || diagonal) turnedHead(x + (diagonal ? 4 : 0), y - 19);
+    if (diagonal) diagonalHelmet(x + 6, y - (pose === 2 ? 19 : 21));
+    else if (straight) straightHelmet(x, y - 19);
     else if (set) head(x + 12, y - 9);
     else if (block) head(x + 8, 2 * Math.round((y - 16) / 2));
     else head(x + 4, y - (catching ? 17 : warm && i === 2 ? 17 : 21));
     if (front) glove(...front, false, catching);
   }
-  return { buf, label };
+  return { buf, label, crest };
 }
 // Deduplicate color combinations across the 54 poses. Omit cells with less
 // than half coverage and retain the lower-left sample for sharp diagonals.
-const recipes = [null],
+const crests = {},
+  recipes = [null],
   keys = new Map(),
   tiles = Buffer.alloc(54 * 48 * 40 * 2);
 for (let frame = 0; frame < 54; frame++) {
-  const { buf, label } = draw(Math.floor(frame / 6), frame % 6);
+  const { buf, label, crest } = draw(Math.floor(frame / 6), frame % 6);
+  if (crest) crests[frame] = crest;
   for (let pixel = 0; pixel < 1920; pixel++) {
     const start = Math.floor(pixel / 48) * 192 + 2 * (pixel % 48);
     const indices = [start, start + 1, start + 96, start + 97];
@@ -529,4 +644,4 @@ for (let frame = 0; frame < 54; frame++) {
     tiles.writeUInt16LE(keys.get(key), 2 * (frame * 1920 + pixel));
   }
 }
-module.exports = { inks, recipes, tiles: tiles.toString("base64") };
+module.exports = { inks, recipes, crests, tiles: tiles.toString("base64") };
