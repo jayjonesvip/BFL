@@ -205,7 +205,7 @@ function menu() {
   updateMatchupArt();
 }
 function list() {
-  rect(0, 0, 352, 256, navy);
+  exhibitionBackdrop(true);
   center(side ? "SELECT OPPONENT" : "SELECT YOUR TEAM", 176, 10, white);
   const cols = teams.length / 4,
     w = cols === 8 ? 42 : 48;

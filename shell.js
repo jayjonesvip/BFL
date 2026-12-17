@@ -97,7 +97,7 @@ function installShell() {
   $("#viewtype").onchange = (e) => {
     if ((e.target.value === "wide") !== wideField) $("#aspect").click();
   };
-  // Draw the stadium only when the title is visible and its size changes.
+  // Share the stadium across menus and redraw only when its size changes.
   let lastSize = "";
   new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect;
@@ -106,5 +106,5 @@ function installShell() {
       $("#skyline").src = stadiumBackdrop(width, height);
       lastSize = size;
     }
-  }).observe($("#titleScene"));
+  }).observe($("#skyline"));
 }

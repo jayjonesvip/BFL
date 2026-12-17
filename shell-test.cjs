@@ -19,6 +19,8 @@ const url =
     await p.waitForFunction(
       () => document.querySelector("#skyline").naturalWidth > 0,
     );
+    const skyline = p.locator("#skyline");
+    const titleBackdrop = await skyline.getAttribute("src");
     assert(await p.locator("#startBtn").isVisible());
     assert.equal(await p.locator("canvas").isVisible(), false);
     assert.deepEqual(await record(), ["0", "0"]);
@@ -46,6 +48,9 @@ const url =
     await p.reload();
     await key("Enter");
     assert.equal(await ev("!atTitle && mode==='menu'"), true);
+    assert(await skyline.isVisible());
+    assert.equal(await skyline.getAttribute("src"), titleBackdrop);
+    assert(await ev("!!exhibitionStadium && getComputedStyle($('#skyline')).filter.includes('blur')"));
     await p.click("#help");
     await key("Escape");
     await p.click("#music");
@@ -59,8 +64,10 @@ const url =
     await key("u");
     await key("Enter");
     assert.equal(await ev("g.period"), 7200);
+    assert.equal(await skyline.isVisible(), false);
     await ev("goMenu();render()");
     await p.click("#homeBtn");
+    assert(await skyline.isVisible());
     assert.deepEqual(await record(), ["0", "0"]);
     await p.click("#startBtn");
     await ev(

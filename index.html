@@ -192,6 +192,8 @@ body:has(#rotate[open]) main{visibility:hidden}
   --ink: #061425;
 }
 body {
+  position: relative;
+  isolation: isolate;
   background: radial-gradient(ellipse at 50% 23%, #142e49, #061324 78%);
   color: var(--paper);
 }
@@ -209,7 +211,6 @@ body {
   width: 100%;
   min-height: 100dvh;
   overflow: hidden;
-  background: #0b1932;
 }
 #skyline {
   position: absolute;
@@ -218,6 +219,14 @@ body {
   height: 100%;
   z-index: -2;
   image-rendering: pixelated;
+  pointer-events: none;
+}
+body:not(.at-title) #skyline {
+  filter: blur(5px);
+  opacity: 0.18;
+}
+body:not(.at-title) main.live ~ #skyline {
+  display: none;
 }
 #titleScene:before {
   content: "";
@@ -1404,7 +1413,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </defs>
 </svg>
 <section id="titleScene" aria-label="Browser Football League">
-  <img alt="" id="skyline">
   <div id="mast">
   <h1>
   <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL"><use href="#brandArt"/></svg>
@@ -1488,6 +1496,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button id="replay-exit">Back to game</button>
 </div></section>
 </main>
+<img alt="" id="skyline">
 <dialog id="road" aria-label="Road to Glory">
   <div id="roadStage">
     <button id="roadBack"></button><button id="roadAction"></button>
@@ -7170,17 +7179,26 @@ function skyline() {
     }
   });
 }
+// Keep the sunset independent of uniform and crowd cache changes.
+let exhibitionStadium;
+function exhibitionBackdrop(list = false) {
+  exhibitionStadium ??= stadiumCanvas(960, 700);
+  if (list) {
+    ctx.drawImage(exhibitionStadium, 0, 0, 352, 256);
+    rect(0, 0, 352, 256, "#04132abf");
+    return;
+  }
+  // Frame the skyline between the logo and helmets, with turf at their feet.
+  ctx.drawImage(exhibitionStadium, 0, -64, 352, 239);
+  rect(0, 0, 352, 100, "#04132936");
+}
 function lobby() {
   arena();
-  ctx.drawImage(skyline(), 0, 0, 352, 132);
+  exhibitionBackdrop();
   rect(0, 50, 352, 16, "#07172dd9");
   stands(0, 100, 352, 29);
   rect(0, 100, 352, 29, "#06142862");
   rect(0, 128, 352, 3, sky);
-  rect(0, 131, 352, 40, "#117354");
-  for (let i = -10; i < 11; i++)
-    for (let y = 0; y < 39; y++)
-      rect(176 + i * (22 + y * 0.32), 131 + y, 1, 1, "#52b891");
   arenaDeck();
   for (let i = 0; i < 3; i++)
     for (let d of [-1, 1])
@@ -10793,8 +10811,11 @@ function drawHalftime(game) {
   ctx.restore();
 }
 
-// Independent title art. It never draws into the field.
+// Share the same pixel stadium across the title, Exhibition and season board.
 function stadiumBackdrop(w, h) {
+  return stadiumCanvas(w, h).toDataURL();
+}
+function stadiumCanvas(w, h) {
   const rnd = seedStream(8315),
     px = Math.max(1.7, Math.min(w / 200, h / 296));
   const W = Math.round(w / px),
@@ -11033,7 +11054,7 @@ function stadiumBackdrop(w, h) {
       glow(x, y, 6, "#a1d4ed");
     }
   }
-  return pic.toDataURL();
+  return pic;
 }
 
 // Final snapshots use team abbreviations so they survive roster reordering.
@@ -12903,7 +12924,7 @@ function installShell() {
   $("#viewtype").onchange = (e) => {
     if ((e.target.value === "wide") !== wideField) $("#aspect").click();
   };
-  // Draw the stadium only when the title is visible and its size changes.
+  // Share the stadium across menus and redraw only when its size changes.
   let lastSize = "";
   new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect;
@@ -12912,7 +12933,7 @@ function installShell() {
       $("#skyline").src = stadiumBackdrop(width, height);
       lastSize = size;
     }
-  }).observe($("#titleScene"));
+  }).observe($("#skyline"));
 }
 
 const $ = (s) => document.querySelector(s),
@@ -13122,7 +13143,7 @@ function menu() {
   updateMatchupArt();
 }
 function list() {
-  rect(0, 0, 352, 256, navy);
+  exhibitionBackdrop(true);
   center(side ? "SELECT OPPONENT" : "SELECT YOUR TEAM", 176, 10, white);
   const cols = teams.length / 4,
     w = cols === 8 ? 42 : 48;

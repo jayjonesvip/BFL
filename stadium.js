@@ -301,17 +301,26 @@ function skyline() {
     }
   });
 }
+// Keep the sunset independent of uniform and crowd cache changes.
+let exhibitionStadium;
+function exhibitionBackdrop(list = false) {
+  exhibitionStadium ??= stadiumCanvas(960, 700);
+  if (list) {
+    ctx.drawImage(exhibitionStadium, 0, 0, 352, 256);
+    rect(0, 0, 352, 256, "#04132abf");
+    return;
+  }
+  // Frame the skyline between the logo and helmets, with turf at their feet.
+  ctx.drawImage(exhibitionStadium, 0, -64, 352, 239);
+  rect(0, 0, 352, 100, "#04132936");
+}
 function lobby() {
   arena();
-  ctx.drawImage(skyline(), 0, 0, 352, 132);
+  exhibitionBackdrop();
   rect(0, 50, 352, 16, "#07172dd9");
   stands(0, 100, 352, 29);
   rect(0, 100, 352, 29, "#06142862");
   rect(0, 128, 352, 3, sky);
-  rect(0, 131, 352, 40, "#117354");
-  for (let i = -10; i < 11; i++)
-    for (let y = 0; y < 39; y++)
-      rect(176 + i * (22 + y * 0.32), 131 + y, 1, 1, "#52b891");
   arenaDeck();
   for (let i = 0; i < 3; i++)
     for (let d of [-1, 1])

@@ -1,5 +1,8 @@
-// Independent title art. It never draws into the field.
+// Share the same pixel stadium across the title, Exhibition and season board.
 function stadiumBackdrop(w, h) {
+  return stadiumCanvas(w, h).toDataURL();
+}
+function stadiumCanvas(w, h) {
   const rnd = seedStream(8315),
     px = Math.max(1.7, Math.min(w / 200, h / 296));
   const W = Math.round(w / px),
@@ -238,5 +241,5 @@ function stadiumBackdrop(w, h) {
       glow(x, y, 6, "#a1d4ed");
     }
   }
-  return pic.toDataURL();
+  return pic;
 }
