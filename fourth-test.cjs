@@ -59,7 +59,7 @@ const url =
         assert.deepEqual(await ev("[mode, kickPrompt(), hits.length]"), [
           "call",
           false,
-          8,
+          3,
         ]);
       }
       for (const [position, choice] of [
@@ -91,13 +91,14 @@ const url =
         "call",
         "",
         false,
-        9,
+        4,
       ]);
-      await center(8);
+      await center(3);
       assert(await ev("kickPrompt()"));
       await center(2);
       assert(await ev("!kickPrompt() && mode==='call' && !overlay"));
-      await center(5);
+      await center(1);
+      await center(1);
       assert(await ev("mode==='ready' && g.calls[0]===5"));
       await setup(35);
       await center(1);
@@ -151,11 +152,12 @@ const url =
         await key("ArrowDown");
         assert.equal(await ev("kickChoice()"), 1);
         await key("Escape");
-        assert(await ev("!kickPrompt() && !overlay && hits.length===9"));
-        await center(8);
+        assert(await ev("!kickPrompt() && !overlay && hits.length===4"));
+        await center(3);
         assert(await ev("kickPrompt() && hits.length===2"));
         await center(1);
-        await center(5);
+        await center(1);
+        await center(1);
         assert(await ev("mode==='ready' && g.calls[0]===5"));
       }
       await ev("g.score=[14,17];g.time=180");
@@ -195,7 +197,7 @@ const url =
         );
         assert.deepEqual(await ev("[kickSituation(),hits.length]"), [
           expected,
-          expected ? 2 : 8,
+          expected ? 2 : 3,
         ]);
       }
       // Each kicker's longest makeable kick and the next yard outside it.

@@ -2,7 +2,9 @@ const { chromium } = require("playwright-core"),
   assert = require("node:assert/strict"),
   fs = require("fs");
 (async () => {
-  const b = await chromium.launch({ channel: "chrome", headless: true });
+  // Repeated pixel reads can switch Chrome from GPU to software antialiasing
+  // mid-sample. Use one renderer throughout the exact pulse comparisons.
+  const b = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu"] });
   try {
     const p = await b.newPage(),
       errors = [];
@@ -109,10 +111,13 @@ const { chromium } = require("playwright-core"),
           render();
           press("KeyX");
           render();
-          selected[0] = teams.findIndex((t) => t.book.includes(22));
+          // Exercise the reverse diagram even though it isn't in the shared eight.
           drive(0, 400);
-          g.calls = [club(0).book.indexOf(22), 0];
+          const saved = club(0).book[0];
+          club(0).book[0] = 22;
+          g.calls = [0, 0];
           lineup();
+          club(0).book[0] = saved;
           render();
           press("KeyX");
           render();

@@ -169,6 +169,13 @@ const { chromium } = require("playwright-core"),
     assert(replayBox.y >= replayField.y + replayField.height);
     assert(replayBox.y + replayBox.height <= 390);
     await page.tap("#replay-exit");
+    // A diagonal that opens Special Teams must release both axes immediately.
+    await ev("drive(0,320);render()");
+    const right = await center('[data-key="ArrowRight"]', 1);
+    const down = await center('[data-key="ArrowDown"]', 1);
+    await touch("touchStart", { ...right, y: down.y });
+    await touch("touchEnd");
+    assert.deepEqual(await ev("[g.bookPage,held.size]"), ["special", 0]);
     await ev(`
       newGame();
       drive(0,320);g.calls=[1,1];lineup();snap();endOfPlay(360,"");

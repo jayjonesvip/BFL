@@ -44,7 +44,8 @@ const { chromium } = require("playwright-core"),
     assert(await ev("g.rival && mode==='kick' && selected[0]!==selected[1]"));
     await ev("drive(0,200)");
     await pic("calls");
-    await key("6");
+    await key("2");
+    await key("2");
     await key("1");
     await key("p");
     assert(await ev("mode==='call' && g.waiting && g.calls[0]===5"));
@@ -67,7 +68,7 @@ const { chromium } = require("playwright-core"),
     assert(await ev("mode==='kick' && g.kind==='punt'"));
     const results = await ev(`rivalStyles.map(style=>{
  g.rival.style=style;drive(1,400);let passes=0,blitz=0;
- for(let n=0;n<1000;n++){if(rivalOffense(10)>3)passes++;if(autoCoverage()===7)blitz++}
+ for(let n=0;n<1000;n++){if(playSlots.pass.includes(rivalOffense(10)))passes++;if(autoCoverage()===7)blitz++}
  g.down=4;g.line=384;call();
  const fourth=g.waiting?.kind||'go';
  return [style.name,passes,blitz,fourth]})`);

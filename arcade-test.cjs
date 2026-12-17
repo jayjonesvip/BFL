@@ -61,6 +61,7 @@ const url = require("url").pathToFileURL(
     }
     await ev("drive(0,200);render()");
     await key("1");
+    await key("1");
     await key("x");
     await ev("g.carrier.x=800;endOfPlay(800,'');render()");
     await snap("score");

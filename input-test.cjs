@@ -44,8 +44,9 @@ const url = require("url").pathToFileURL(
     await key("Enter");
     await p.setViewportSize({ width: 820, height: 390 });
     await ev("drive(0,200);render()");
-    await key("ArrowLeft");
     await key("z");
+    await key("ArrowLeft");
+    await key("x");
     assert.deepEqual(await ev("[mode,g.calls[0]]"), ["ready", 5]);
     await key("x");
     await down("ArrowRight");
@@ -69,6 +70,7 @@ const url = require("url").pathToFileURL(
     }
     await idle();
     await tick(12);
+    await key("x");
     await key("ArrowDown");
     await key("x");
     assert.deepEqual(await ev("[mode,g.calls[0]]"), ["ready", 3]);
@@ -79,6 +81,7 @@ const url = require("url").pathToFileURL(
     await key("x");
     await idle();
     await tick(10);
+    await clickAt("[viewWidth()/6,100]");
     await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),80]");
     assert.deepEqual(await ev("[mode,g.calls[0],vector(0)]"), [
       "ready",
@@ -99,12 +102,14 @@ const url = require("url").pathToFileURL(
     await ev("drive(0,200);render()");
     assert.equal(await p.locator("#play-input").count(), 0);
     await key("1");
+    await key("1");
     await key("z");
     assert.deepEqual(await ev("[mode,g.target]"), ["ready", 0]);
     await ev("drive(0,200);render()");
     const tap = (code) => p.locator('#pad [data-key="' + code + '"]').tap();
 
-    await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),151]");
+    await clickAt("[viewWidth()/2,100]");
+    await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),80]");
     const actions = () => ev("fireButtons.map(b => b.dataset.action)");
     assert.deepEqual(await actions(), ["TARGET", "SNAP"]);
     await tap("KeyZ");
@@ -122,13 +127,14 @@ const url = require("url").pathToFileURL(
     await tap("KeyZ");
     await idle();
     await tick(12);
-    await tap("ArrowLeft");
     await tap("KeyZ");
+    await tap("ArrowLeft");
+    await tap("KeyX");
     assert.equal(await ev("g.calls[0]"), 5);
     await p.setViewportSize({ width: 1280, height: 810 });
     await ev("newGame();drive(1,400);render()");
     const cpu = await ev("g.calls[1]");
-    assert(cpu >= 0 && cpu < 8);
+    assert(cpu >= 0 && cpu < 16);
     for (const code of ["w", "a", "s", "d", "k", "j", "l"]) await key(code);
     assert.deepEqual(await ev("[mode,g.calls]"), ["call", [-1, cpu]]);
     await key("2");
@@ -136,6 +142,7 @@ const url = require("url").pathToFileURL(
     await tick(100);
     assert.equal(await ev("mode"), "live");
     await ev("newGame();drive(0,400);g.calls[1]=0;render()");
+    await key("2");
     await key("5");
     const count = await ev("g.targets.length");
     assert(count > 1);
@@ -163,6 +170,7 @@ const url = require("url").pathToFileURL(
     await key("z");
     assert.equal(await ev("g.target"), 1);
     await ev("newGame();drive(0,400);render()");
+    await key("2");
     await key("5");
     assert.equal(await ev("g.target"), 0);
     await key("x");

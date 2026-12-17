@@ -490,7 +490,7 @@ function modal() {
     lettering(
       touch
         ? "STICK + X   TOP ROW      STICK + Z   BOTTOM ROW"
-        : "1–8   PLAY     4TH DOWN     P   PUNT     F   FIELD GOAL",
+        : "X  RUN      Z  PASS      3  KICKS      1–8  PLAY      ESC  BACK",
       x,
       y + 51,
       7,

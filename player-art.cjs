@@ -37,7 +37,11 @@ const k = color("#080f23"),
   st = tint(stripe);
 
 const glass = color("#6addec");
-function draw(pose, i) {
+const leather = {
+  k, w, d: color("#502020"), m: color("#90391f"),
+  r: color("#c4622e"), l: color("#ffac60"),
+};
+function draw(pose, i, tucked = false) {
   const buf = new Uint8Array(96 * 80);
   // Separate number mask lets gloves and the cage obscure the jersey naturally.
   const label = new Uint8Array(buf.length);
@@ -378,10 +382,10 @@ function draw(pose, i) {
       [U, V, A, B] = far ? [68, 42, 64, 34] : [42, 48, 54, 47];
     }
     if (carry && !far) {
-      U = X + 3;
-      V = Y + 13;
-      A = 59;
-      B = 45 + bob;
+      U = X + (tucked ? 0 : 3);
+      V = Y + (tucked ? 17 : 13);
+      A = tucked ? 68 : 59;
+      B = tucked ? 43 : 45 + bob;
     }
     if (block) {
       const drive = [-2, 0, 2, 3, 1, 0][i];
@@ -407,7 +411,7 @@ function draw(pose, i) {
       wy = Math.round(0.43 * V + 0.57 * B);
     path(far ? a : b, 7, wx, wy, wx, wy);
     path(far ? b : w, 5, wx, wy - 1, wx, wy - 1);
-    glove(A, B, far, block || catching || (leap && i < 3));
+    glove(A, B, far, block || catching || (leap && i < 3) || (tucked && !far));
     if (!far && (catching || (warm && (i === 1 || i === 2)))) front = [A, B];
     stamp(
       X - 7,
@@ -544,8 +548,8 @@ function draw(pose, i) {
     box(hip - 8, base - 2, 16, 2, a);
     box(hip, base - 2, 5, 2, w);
     box(hip - 5, base + 2, 10, 2, pd);
-    const left = x - (straight ? 6 : diagonal ? 4 : 2),
-      top = 2 * Math.round((y - 5) / 2);
+    const left = x - (straight ? 6 : diagonal || tucked ? 4 : 2),
+      top = 2 * Math.round((y - 5) / 2) - (tucked ? 2 : 0);
     for (let r = 0; r < 10; r++)
       for (let u = 0; u < 14; u++) {
         const z = left + u + 96 * (top + r);
@@ -628,6 +632,22 @@ function draw(pose, i) {
   } else {
     leg(false);
     torso();
+    // Menu art only. The ball lies under the forearm and the glove
+    // closes around the tip. Gameplay still draws a separate live ball.
+    if (tucked) {
+      [
+        "........kkkkk.",
+        ".....kkkllrrmk",
+        "....krrrwrwrmk",
+        "..kkrrwwwwrmk.",
+        ".krmrwrwrmmmk.",
+        "krrmmmmmmmdk..",
+        "kmmdmddddkk...",
+        ".kkkkkkkk.....",
+      ].forEach((row, v) => [...row].forEach((pixel, u) => {
+        if (pixel !== ".") box(48 + u * 2, 30 + v * 2, 2, 2, leather[pixel]);
+      }));
+    }
     if (!leap) arm(false);
     if (leap) {
       head(x + [7, 3, 0, 0, 3, 7][i], y - [17, 19, 18, 18, 19, 17][i]);
@@ -646,9 +666,11 @@ function draw(pose, i) {
 const crests = {},
   recipes = [null],
   keys = new Map(),
-  tiles = Buffer.alloc(60 * 48 * 40 * 2);
-for (let frame = 0; frame < 60; frame++) {
-  const { buf, label, crest } = draw(Math.floor(frame / 6), frame % 6);
+  tiles = Buffer.alloc(61 * 48 * 40 * 2);
+for (let frame = 0; frame < 61; frame++) {
+  const { buf, label, crest } = frame === 60
+    ? draw(1, 0, true)
+    : draw(Math.floor(frame / 6), frame % 6);
   if (crest) crests[frame] = crest;
   for (let pixel = 0; pixel < 1920; pixel++) {
     const start = Math.floor(pixel / 48) * 192 + 2 * (pixel % 48);

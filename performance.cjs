@@ -55,6 +55,7 @@ const { chromium } = require("playwright-core"),
       drive(0, 200);
       render();
     });
+    await p.keyboard.press("2");
     await p.keyboard.press("5");
     const data = await p.evaluate(async () => {
       const stadium = stands;

@@ -891,7 +891,11 @@ function render() {
         ? "Waiting for play selection"
         : mode === "call" && g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
           ? "Release the controls or click a play"
-          : "Click a play or press 1–8",
+          : g?.off === 0 && g.bookPage === "types"
+            ? "X Run  ·  Z Pass  ·  Right Special Teams"
+            : g?.off === 0 && g.bookPage === "special"
+              ? "P Punt  ·  F Field Goal  ·  Esc Back"
+              : "Click a play or press 1–8",
       ready:
         game && playing(g.off)
           ? g.pass
@@ -1253,6 +1257,8 @@ function press(code) {
     return;
   }
   if (kickPrompt() && esc) return setKickPrompt(false);
+  if (esc && mode === "call" && !g.waiting && playing(g.off) && g.bookPage !== "types")
+    return openBook("types");
   if (esc || code === "Space") {
     pause();
     return;
@@ -1280,7 +1286,7 @@ function press(code) {
       +code.slice(-1) >= 1 &&
       +code.slice(-1) <= 8
     ) {
-      choose(g.calls[g.off] < 0 ? g.off : 1 - g.off, +code.slice(-1) - 1);
+      pickCard(+code.slice(-1) - 1);
       return;
     }
   }
@@ -1296,11 +1302,21 @@ function press(code) {
         g.callWait[i] = releaseTicks;
         return;
       }
+      if (playing(g.off) && g.bookPage === "types") {
+        if (A || B || idx === 2) pickCard(A ? 0 : B ? 1 : 2);
+        return;
+      }
+      if (playing(g.off) && g.bookPage === "special") {
+        if (A || B) pickCard(A ? 0 : 1);
+        else if (idx === 1) openBook("types");
+        return;
+      }
       if (idx < 4) g.hover = idx;
       if (A || B) {
         let n = keys[i].slice(0, 4).findIndex((k) => held.has(k));
         if (n < 0) n = g.hover;
-        if (n >= 0) choose(i, (n % 4) + (B ? 4 : 0));
+        if (n >= 0) pickCard((n % 4) + (B ? 4 : 0));
+        else if (B && playing(g.off)) openBook("types");
       }
     } else if (mode === "kick" && i === g.kicker && A) launch();
     else if (mode === "airKick" && coveringKick() && i === g.kicker && (A || B)) {
@@ -1485,6 +1501,12 @@ function showActions() {
   else if (kickPrompt()) {
     x = "SELECT";
     z = "GO FOR IT";
+  } else if (mode === "call" && playing(g.off) && g.bookPage === "types") {
+    x = "RUN";
+    z = "PASS";
+  } else if (mode === "call" && playing(g.off) && g.bookPage === "special") {
+    x = "PUNT";
+    z = "FIELD GOAL";
   } else if (mode === "call") {
     x = "TOP";
     z = "BOTTOM";
@@ -1539,6 +1561,8 @@ function steer(e) {
   const threshold = Math.max(bounds.width * 0.105, distance * 0.38);
   let changed = false;
   arrows.forEach((button, i) => {
+    // A category shortcut can release the stick on the first axis of a diagonal.
+    if (thumb !== e.pointerId) return;
     const active = [-y, -x, x, y][i] > threshold;
     if (active === button.classList.contains("held")) return;
     changed = true;

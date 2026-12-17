@@ -117,7 +117,7 @@ function playHeader(left, width, who) {
   );
   badge(ctx, left + 19, 38, 26);
   lettering(
-    attack ? "CHOOSE YOUR PLAY" : "CHOOSE COVERAGE",
+    attack ? pageTitles[g.bookPage] : "CHOOSE COVERAGE",
     left + 36,
     38,
     7.3,
@@ -128,10 +128,10 @@ function playHeader(left, width, who) {
   if (g.rival) return rivalStatus(left, width);
   lettering(
     touchLayout.matches
-      ? attack
-        ? "TAP A PLAY"
-        : "TAP A COVERAGE"
-      : "CLICK OR PRESS 1–8",
+      ? !attack ? "TAP A COVERAGE" : g.bookPage === "types" ? "TAP A CATEGORY"
+        : g.bookPage === "special" ? "TAP A KICK" : "TAP A PLAY"
+      : "CLICK OR PRESS 1–" + (attack && g.bookPage === "types" ? 3 :
+        attack && g.bookPage === "special" ? 2 : 8),
     left + width - 8,
     38,
     5.8,
@@ -392,8 +392,8 @@ function coverageDiagram(call) {
 
 function callCard(x, y, w, k, who, hi) {
   const offense = who === g.off,
-    id = club(g.off).book[k],
-    pass = k >= 4,
+    id = offense ? club(g.off).book[playSlots[g.bookPage][k]] : null,
+    pass = g.bookPage === "pass",
     call = coverages[k];
   const ink = offense
     ? pass
@@ -457,7 +457,7 @@ function callCard(x, y, w, k, who, hi) {
   ctx.restore();
   panel(w - 12, 59.5, 9, 9, 1.5, "#213e52");
   lettering(
-    keys[0][pass ? 5 : 4].slice(-1),
+    keys[0][k >= 4 ? 5 : 4].slice(-1),
     w - 7.5,
     64,
     5.3,
@@ -503,10 +503,7 @@ function kickChoice() {
 function setKickPrompt(open) {
   g.goForIt = !open;
   g.kickChoice = null;
-  g.hover = -1;
-  held.clear();
-  clearTouchPad();
-  tone("tap");
+  openBook("types");
 }
 function chooseKickOption(index) {
   if (!hasKickOptions()) return;
@@ -514,6 +511,13 @@ function chooseKickOption(index) {
   specialCall(g.off, index === 0 ? "punt" : "fg");
 }
 function kickOptionKey(code) {
+  if (mode === "call" && playing(g.off) && g.bookPage === "special" && !g.waiting) {
+    if (code === "KeyP" || code === "KeyF") {
+      specialCall(g.off, code === "KeyP" ? "punt" : "fg");
+      return true;
+    }
+    return false;
+  }
   if (!hasKickOptions()) return false;
   if (code === "KeyP" || code === "KeyF") {
     chooseKickOption(code === "KeyP" ? 0 : 1);
@@ -612,6 +616,177 @@ function kickModal(left, width) {
     }
   }
 }
+const pageTitles = {
+  types: "CHOOSE PLAY TYPE",
+  run: "RUN PLAYS",
+  pass: "PASS PLAYS",
+  special: "SPECIAL TEAMS",
+};
+function openBook(page) {
+  g.bookPage = page;
+  g.hover = -1;
+  held.clear();
+  clearTouchPad();
+  tone("tap");
+}
+function pickCard(k) {
+  if (mode !== "call" || g.waiting || kickPrompt()) return;
+  if (!playing(g.off)) return choose(0, k);
+  if (g.bookPage === "types") {
+    if (k < 3) openBook(["run", "pass", "special"][k]);
+  } else if (g.bookPage === "special") {
+    if (k < 2) specialCall(0, k ? "fg" : "punt");
+  } else choose(0, playSlots[g.bookPage][k]);
+}
+function bookButton(x, label, ink, act) {
+  const hot = hit(x, 199, 70, 20, act);
+  panel(x, 199, 70, 20, 3, hot ? "#26536a" : "#17344a", hot ? ink : "#42627a");
+  if (label === "BACK") {
+    arrow(x + 10, 209, -1, sky, 3);
+    lettering(label, x + 18, 209, 7, white);
+    if (!touchLayout.matches) lettering("ESC", x + 63, 209, 5.5, sky, "right");
+  } else {
+    lettering(label, x + 29, 209, 7, ink, "center");
+    bookChevrons(x + 55, 209, ink);
+  }
+}
+function bookBack(left) {
+  bookButton(left + 8, "BACK", sky, () => openBook("types"));
+}
+function bookChevrons(x, y, ink) {
+  for (let i = 0; i < 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + i * 5 - 2, y - 3);
+    ctx.lineTo(x + i * 5 + 1, y);
+    ctx.lineTo(x + i * 5 - 2, y + 3);
+    ctx.strokeStyle = i ? ink : ink + "77";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+}
+const kickInk = "#a7b8ff";
+function playTypes(left, width, enabled) {
+  const special = g.bookPage === "special";
+  const count = special ? 2 : 3;
+  const margin = special ? Math.round(width / 10) : 8;
+  const gap = special ? 8 : 5;
+  const w = (width - margin * 2 - gap * (count - 1)) / count;
+  for (let k = 0; k < count; k++) {
+    const x = left + margin + k * (w + gap);
+    const hot = enabled && hit(x, 49, w, 146, () => pickCard(k));
+    const type = special ? k + 3 : k;
+    const distance = Math.round(fieldGoalYards(g.off));
+    const detail = type < 2 ? "8 PLAYS" : type === 2 ? "PUNT  /  FIELD GOAL" :
+      type === 3 ? "CHANGE POSSESSION" :
+      distance + " YD  /  " + (inKickRange(g.off) ? "IN RANGE" : "OUT OF RANGE");
+    typeCard(x, w, type, k + 1, detail, hot);
+  }
+  if (!enabled) return;
+  if (special) {
+    bookBack(left);
+    const kicker = last(person(g.off, 28)), range = Math.floor(kickRange(g.off));
+    lettering("KICKER  " + kicker + "    /    RANGE  " + range + " YD",
+      left + width - 9, 209, 6.7, sky, "right");
+  } else if (hasKickOptions()) {
+    actionButton(kickSituation() === "fourth" ? "4TH DOWN OPTIONS" : "KICK OPTIONS",
+      68, 199, 120, 20, () => setKickPrompt(true));
+  } else {
+    const row = [[-92, "RUN", runInk, "X"], [-18, "PASS", passInk, "Z"], [92, "SPECIAL TEAMS", kickInk]];
+    for (const [offset, label, ink, key] of row) {
+      const x = 128 + offset;
+      lettering(label, x - 10, 210, 6.4, ink, "right");
+      panel(x - 6, 204, 13, 12, 2, "#193447");
+      if (key) lettering(key, x, 210, 7, white, "center");
+      else arrow(x - 1, 210, 1, white, 4);
+    }
+  }
+}
+function typeCard(x, width, type, number, detail, hot) {
+  const title = ["RUN", "PASS", "SPECIAL TEAMS", "PUNT", "FIELD GOAL"][type];
+  const ink = [runInk, passInk, kickInk, kickInk, yellow][type];
+  const mid = width / 2;
+  ctx.save();
+  ctx.translate(x, 49);
+  panel(0, 2, width, 146, 4, "#020912");
+  panel(0, 0, width, 146, 4, "#102b41", hot ? white : ink + "c0");
+  ctx.beginPath();
+  ctx.roundRect(0.5, 0.5, width - 1, 145, 3.5);
+  ctx.clip();
+  exhibitionStadium ??= stadiumCanvas(960, 700);
+  ctx.drawImage(exhibitionStadium, 0, 1, width, 97);
+  rect(0, 0, width, 98, hot ? "#03102430" : "#03102470");
+  const glow = ctx.createRadialGradient(mid, 50, 4, mid, 50, 68);
+  glow.addColorStop(0, ink + "70");
+  glow.addColorStop(1, ink + "00");
+  rect(0, 0, width, 96, glow);
+  rect(0, 0, width, 2, ink);
+  for (let t = 0; t < 3; t++) {
+    ctx.fillStyle = ink + "33";
+    ctx.beginPath();
+    const p = width - 5 - t * 7;
+    ctx.moveTo(p, 2);
+    ctx.lineTo(p - 4, 2);
+    ctx.lineTo(p - 12, 15);
+    ctx.lineTo(p - 8, 15);
+    ctx.fill();
+  }
+  panel(6, 7, 14, 14, 2, ink);
+  lettering(number, 13, 14, 9, navy, "center");
+  ctx.save();
+  ctx.translate(mid, 81);
+  const scale = Math.min(1, width / (type === 3 ? 155 : 124));
+  ctx.scale(scale, scale);
+  ctx.translate(-mid, -81);
+  typeArtwork(type, mid, ink);
+  ctx.restore();
+  ribbon(0, 93, width, 33, hot ? ink : "#142f45");
+  rect(0, 93, width, 1, ink);
+  rect(0, 126, width, 20, "#0b1e2e");
+  if (!hot) lettering(title, mid, 111, 15, "#03101d", "center", width - 14);
+  lettering(title, mid, 109, 15, hot ? navy : white, "center", width - 14);
+  lettering(detail, 9, 136, 6.8, ink, "left", width - 32);
+  bookChevrons(width - 17, 136, ink);
+  ctx.restore();
+}
+function typeArtwork(type, mid, ink) {
+  const x = mid - (type >= 2 ? 15 : type === 1 ? 5 : 0);
+  if (type === 3) {
+    for (let n = 0; n < 10; n++)
+      rect(x + 21 + 5 * n, 55 - 8 * n + 0.43 * n * n, 2.5, 1.4, "#eef4ffce");
+    ctx.drawImage(leather(1), x + 62, 10, 16, 16);
+    ctx.drawImage(uniformSprite(42, 1, person(1, 2).num, true, true), mid + 42, 55, 32, 27);
+  } else if (type >= 2) {
+    const post = mid + 26;
+    rect(post - 1, 49, 2, 26, "#dad7ab");
+    rect(post - 2, 64, 4, 10, "#224575");
+    for (const s of [-1, 1]) {
+      rect(post + s * 13 - 1, 17, 2, 35, yellow);
+      rect(post + s * 13 - 1, 15, 2, 3, "#ff7d54");
+    }
+    rect(post - 14, 50, 28, 2, yellow);
+    for (let n = 0; n < 6; n++)
+      rect(x + 20 + n * 4, 55 - 9 * n + 0.6 * n * n, 2, 1.4, "#fff4d6c0");
+    ctx.drawImage(leather(0), post - 7, 20, 13, 13);
+  } else if (type === 0) {
+    for (const [dx, y, len] of [[-55,42,33],[-41,47,24],[-59,52,25],[-47,58,29],[-53,67,20]]) {
+      rect(x + dx, y, len, 1, ink + "b0");
+      rect(x + dx + len - 9, y - 1, 13, 1, "#ffffff8c");
+    }
+    for (let n = 0; n < 13; n++)
+      rect(x - 25 - (n * 13 % 26), 81 - (n * 11 % 13), n % 2 + 1, 1, n % 3 ? "#c6a367" : "#a2de72");
+  } else {
+    for (let n = 0; n < 3; n++) {
+      rect(x + 14 + n * 6, 29 - n * 3, 12, 1, ink);
+      rect(x + 20 + n * 6, 30 - n * 3, 6, 1, "#ecffffcb");
+    }
+    ctx.drawImage(leather(2), x + 37, 13, 17, 17);
+  }
+  rect(x - 24, 82, 48, 3, "#020a1bb8");
+  rect(x - 19, 80, 40, 3, "#05142294");
+  const pose = [60, 44, 53, 53, 53][type];
+  const player = person(0, [2, 0, 28, 29, 28][type]);
+  ctx.drawImage(uniformSprite(pose, 0, player.num, false, true), x - 48, 15, 96, 80);
+}
 function callScreen() {
   const left = -fieldPad(),
     width = viewWidth(),
@@ -621,15 +796,20 @@ function callScreen() {
   hoverPlay = -1;
   playHeader(left, width, who);
   const prompt = kickPrompt();
+  if (who === i && (g.bookPage === "types" || g.bookPage === "special")) {
+    playTypes(left, width, !prompt && !g.waiting);
+    if (prompt) kickModal(left, width);
+    else if (g.waiting) waitScreen();
+    return;
+  }
   for (let k = 0; k < 8; k++) {
     const x = left + 8 + (k % 4) * (w + 4),
       y = k < 4 ? 48 : 123;
     const over =
-      !prompt && !g.waiting && hit(x, y, w, 71, () => choose(who, k));
+      !g.waiting && hit(x, y, w, 71, () => pickCard(k));
     if (over) hoverPlay = k;
     callCard(x, y, w, k, who, over || g.hover === k % 4);
   }
-  if (prompt) return kickModal(left, width);
   if (g.waiting) return waitScreen();
   if (who !== i) {
     if (hoverPlay >= 0)
@@ -659,18 +839,10 @@ function callScreen() {
     return;
   }
 
-  if (hasKickOptions()) {
-    actionButton(
-      kickSituation() === "fourth" ? "4TH DOWN OPTIONS" : "KICK OPTIONS",
-      68,
-      199,
-      120,
-      20,
-      () => setKickPrompt(true),
-    );
-  } else {
-    lettering("1–4   RUN", 119, 208, 7, runInk, "right");
-    rect(128, 204, 1, 9, "#42627a");
-    lettering("5–8   PASS", 138, 208, 7, passInk);
-  }
+  bookBack(left);
+  lettering("TOP ROW    X", 118, 209, 6.5, white, "right");
+  rect(128, 205, 1, 8, "#41617a");
+  lettering("Z    BOTTOM ROW", 138, 209, 6.5, white);
+  const other = g.bookPage === "run" ? "pass" : "run";
+  bookButton(left + width - 78, other.toUpperCase(), other === "pass" ? passInk : runInk, () => openBook(other));
 }

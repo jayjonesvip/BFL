@@ -1,7 +1,7 @@
 "use strict";
 // All field positions are in native pixels. The goal lines are at x = 0 and 800.
 // The simulation advances in 60 Hz ticks independent of display refresh.
-const { teams, plays, colors } = BFL_DATA,
+const { teams, plays, colors, playSlots } = BFL_DATA,
   clamp = (v, min, max) => Math.max(min, Math.min(max, v)),
   pick = (n) => Math.floor(Math.random() * n);
 const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
@@ -111,6 +111,10 @@ const rivalStyles = [
     slow: true,
   },
 ];
+function cpuPlay(passChance) {
+  const index = pick(8);
+  return (Math.random() < passChance ? playSlots.pass : playSlots.run)[index];
+}
 function rivalOffense(need) {
   const style = g.rival.style;
   let chance = style.pass;
@@ -118,7 +122,7 @@ function rivalOffense(need) {
     chance = need <= 3 ? chance * 0.57 : Math.min(0.96, chance + 0.34);
   if (g.q === 4 && g.time < 2700 && g.score[1] < g.score[0])
     chance = Math.max(0.82, chance);
-  return pick(4) + (Math.random() < chance ? 4 : 0);
+  return cpuPlay(chance);
 }
 function rivalDecisionTime() {
   if (g.down === 4) return 180 + pick(121);
@@ -126,7 +130,8 @@ function rivalDecisionTime() {
   return pick(7) === 0 ? 30 + pick(28) : 60 + pick(121);
 }
 const fieldGoalYards = (i) => 117 - yard(g.spot, i),
-  inKickRange = (i) => fieldGoalYards(i) <= 39 + person(i, 28).v * 1.75;
+  kickRange = (i) => 39 + person(i, 28).v * 1.75,
+  inKickRange = (i) => fieldGoalYards(i) <= kickRange(i);
 
 function kickSituation() {
   const i = g.off;
@@ -139,10 +144,11 @@ function kickSituation() {
   return g.down === 4 ? "fourth" : null;
 }
 function specialCall(i, kind) {
+  if ((playing(i) && mode !== "call") || i !== g.off || g.waiting) return;
   const situation = kickSituation();
-  if (!situation || (situation !== "fourth" && kind !== "fg")) return;
+  const manual = playing(i) && g.bookPage === "special" && g.calls[i] < 0;
+  if (!manual && (!situation || (situation !== "fourth" && kind !== "fg"))) return;
   if (!g.rival) return kick(i, kind);
-  if (g.waiting) return;
   g.waiting = { i, kind };
   g.advanceAt = (i === 1 ? g.lockAt : Math.max(g.age, g.lockAt)) + 24;
   tone("select");
@@ -648,6 +654,7 @@ function call() {
   g.stopper = null;
   g.switchTarget = null;
   g.calls = [-1, -1];
+  g.bookPage = "types";
   g.hover = -1;
   g.returning = false;
   g.pickReturn = false;
@@ -690,8 +697,7 @@ function call() {
       ? roadPlay(need)
       : g.rival
       ? rivalOffense(need)
-      : pick(4) +
-        (Math.random() < (g.down >= 3 && need > 4 ? 0.85 : 0.51) ? 4 : 0);
+      : cpuPlay(g.down >= 3 && need > 4 ? 0.85 : 0.51);
   }
   if (!playing(1 - i)) g.calls[1 - i] = autoCoverage();
   // Leave a short input buffer between post-play animation and the playbook.
@@ -970,7 +976,7 @@ function roadPlay(need) {
   const hurry = g.q === 4 && g.time <= 3600 && g.score[1] <= g.score[0];
   const short = need <= 3 || yard(g.spot, 1) >= 96;
   const pass = hurry ? 0.92 : short ? 0.25 : g.down >= 3 ? 0.9 : 0.56;
-  return pick(4) + (Math.random() < pass ? 4 : 0);
+  return cpuPlay(pass);
 }
 function autoCoverage() {
   if (g.rival?.style.blitz && pick(100) < 53) return 7;

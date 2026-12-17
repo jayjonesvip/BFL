@@ -35,6 +35,7 @@ const { chromium } = require("playwright-core"),
       render();
     });
     await photo("play");
+    await p.keyboard.press("2");
     await p.keyboard.press("5");
     await photo("field");
     await photo("action", "snap();for(let n=0;n<44;n++)step()");
@@ -79,6 +80,7 @@ const { chromium } = require("playwright-core"),
       render();
     });
     await p.keyboard.press("1");
+    await p.keyboard.press("1");
     await photo("classic");
     assert.equal(await ev("viewWidth()"), 298);
     await ev("goMenu()");
@@ -90,7 +92,7 @@ const { chromium } = require("playwright-core"),
           reverseKits = swap;
           const kit = club(0).uniforms[uniformSide(0)];
           const ink = playerPalette(kit).ink;
-          for (let pose = 0; pose < 60; pose++) {
+          for (let pose = 0; pose < 61; pose++) {
             const sprite = uniformSprite(pose, 0, 27, swap);
             const image = sprite.getContext("2d").getImageData(0, 0, 48, 40);
             const pixels = new Uint32Array(image.data.buffer);
@@ -139,7 +141,7 @@ const { chromium } = require("playwright-core"),
         }
       }
     });
-    console.log("All 60 poses across 64 uniforms passed");
+    console.log("All 61 poses across 64 uniforms passed");
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

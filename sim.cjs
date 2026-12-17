@@ -21,7 +21,7 @@ function test() {
       }
       if (mode === "call") {
         let o = g.off;
-        choose(o, pick(8));
+        choose(o, pick(16));
         choose(1 - o, pick(8));
       }
       if (mode === "ready" && playing(g.off)) snap();

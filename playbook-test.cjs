@@ -40,7 +40,49 @@ const { chromium } = require("playwright-core"),
       render();
       if (!fontAt(20).includes("Anton") || !document.fonts.check(fontAt(20)))
         throw Error("Expected Anton on the play screen");
-      if (hits.length !== 8 || g.down !== 2) throw Error("Play selection");
+      if (hits.length !== 3 || g.down !== 2) throw Error("Play selection");
+      const books = { run: [28,8,9,18,1,0,21,30], pass: [38,44,54,33,50,51,62,56] };
+      for (const [page, ids] of Object.entries(books)) {
+        for (const team of teams) {
+          const actual = playSlots[page].map(k => team.book[k]);
+          if (actual.join() !== ids.join()) throw Error(team.abbr + " " + page);
+        }
+        for (let n = 0; n < 8; n++) {
+          drive(0, 400);
+          render();
+          hits[page === "run" ? 0 : 1].act();
+          render();
+          if (hits.length !== 10 || g.bookPage !== page) throw Error(page);
+          hits[n].act();
+          if (mode !== "ready" || g.playID !== ids[n] || g.pass !== (page === "pass"))
+            throw Error("Incorrect card " + page + n);
+          if (g.pass && !g.targets.length) throw Error("Missing receiver");
+          snap();
+          for (let i = 0; i < 50 && mode === "live"; i++) step();
+        }
+      }
+      for (const [key, kind] of [["Digit1","punt"],["Digit2","fg"]]) {
+        drive(0, 600);
+        press("Digit3");
+        press("Escape");
+        if (overlay || g.bookPage !== "types") throw Error("Back");
+        press("ArrowRight");
+        press(key);
+        if (mode !== "kick" || g.kind !== kind) throw Error("Manual " + kind);
+      }
+      drive(0, 320);
+      press("KeyX");
+      render();
+      hits.at(-1).act();
+      press("ArrowRight");
+      press("KeyZ");
+      if (mode !== "ready" || g.playID !== 62) throw Error("Switch to pass, bottom row");
+      for (const [chance, page] of [[0, "run"], [1, "pass"]]) {
+        const seen = new Set();
+        for (let i = 0; i < 500; i++) seen.add(cpuPlay(chance));
+        if (seen.size !== 8 || playSlots[page].some(k => !seen.has(k)))
+          throw Error("CPU " + page);
+      }
     });
     await p.reload();
     await p.click("#startBtn");
@@ -93,7 +135,7 @@ const { chromium } = require("playwright-core"),
     });
     assert.deepEqual(errors, []);
     console.log(
-      "Fixed menu font and 16 scoring sequences passed",
+      "Shared offense, 16 play cards, special teams, CPU selections and 16 scoring sequences passed",
     );
   } finally {
     await b.close();
