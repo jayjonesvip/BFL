@@ -749,24 +749,20 @@ function typeCard(x, width, type, number, detail, hot) {
   ctx.restore();
 }
 function typeArtwork(type, mid, ink) {
-  const x = mid - (type >= 2 ? 15 : type === 1 ? 5 : 0);
+  const x = mid - (type >= 2 ? 15 : 0);
   if (type === 3) {
-    for (let n = 0; n < 10; n++)
-      rect(x + 21 + 5 * n, 55 - 8 * n + 0.43 * n * n, 2.5, 1.4, "#eef4ffce");
-    ctx.drawImage(leather(1), x + 62, 10, 16, 16);
+    for (let n = 0; n < 9; n++)
+      rect(x + 47 + 5 * n, 35 - 7 * n + 0.89 * n * n, 2.5, 1.4, "#eef4ffce");
     ctx.drawImage(uniformSprite(42, 1, person(1, 2).num, true, true), mid + 42, 55, 32, 27);
   } else if (type >= 2) {
-    const post = mid + 26;
-    rect(post - 1, 49, 2, 26, "#dad7ab");
+    const post = mid + 37;
+    rect(post - 1, 43, 2, 32, "#dad7ab");
     rect(post - 2, 64, 4, 10, "#224575");
     for (const s of [-1, 1]) {
-      rect(post + s * 13 - 1, 17, 2, 35, yellow);
-      rect(post + s * 13 - 1, 15, 2, 3, "#ff7d54");
+      rect(post + s * 13 - 1, 13, 2, 33, yellow);
+      rect(post + s * 13 - 1, 11, 2, 3, "#ff7d54");
     }
-    rect(post - 14, 50, 28, 2, yellow);
-    for (let n = 0; n < 6; n++)
-      rect(x + 20 + n * 4, 55 - 9 * n + 0.6 * n * n, 2, 1.4, "#fff4d6c0");
-    ctx.drawImage(leather(0), post - 7, 20, 13, 13);
+    rect(post - 14, 44, 28, 2, yellow);
   } else if (type === 0) {
     for (const [dx, y, len] of [[-55,42,33],[-41,47,24],[-59,52,25],[-47,58,29],[-53,67,20]]) {
       rect(x + dx, y, len, 1, ink + "b0");
@@ -774,16 +770,10 @@ function typeArtwork(type, mid, ink) {
     }
     for (let n = 0; n < 13; n++)
       rect(x - 25 - (n * 13 % 26), 81 - (n * 11 % 13), n % 2 + 1, 1, n % 3 ? "#c6a367" : "#a2de72");
-  } else {
-    for (let n = 0; n < 3; n++) {
-      rect(x + 14 + n * 6, 29 - n * 3, 12, 1, ink);
-      rect(x + 20 + n * 6, 30 - n * 3, 6, 1, "#ecffffcb");
-    }
-    ctx.drawImage(leather(2), x + 37, 13, 17, 17);
   }
   rect(x - 24, 82, 48, 3, "#020a1bb8");
   rect(x - 19, 80, 40, 3, "#05142294");
-  const pose = [60, 44, 53, 53, 53][type];
+  const pose = [60, 61, 63, 62, 63][type];
   const player = person(0, [2, 0, 28, 29, 28][type]);
   ctx.drawImage(uniformSprite(pose, 0, player.num, false, true), x - 48, 15, 96, 80);
 }

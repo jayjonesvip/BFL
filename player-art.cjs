@@ -41,7 +41,8 @@ const leather = {
   k, w, d: color("#502020"), m: color("#90391f"),
   r: color("#c4622e"), l: color("#ffac60"),
 };
-function draw(pose, i, tucked = false) {
+function draw(pose, i, card) {
+  const tucked = card === "run";
   const buf = new Uint8Array(96 * 80);
   // Separate number mask lets gloves and the cage obscure the jersey naturally.
   const label = new Uint8Array(buf.length);
@@ -62,6 +63,13 @@ function draw(pose, i, tucked = false) {
   function box(x, y, l, r, v) {
     for (let f = y; f < y + r; f++)
       for (let e = x; e < x + l; e++) dot(e, f, v);
+  }
+  // Menu football art uses the same pixel grid and outline as the uniform.
+  // Paint it behind the fingers or cleat before the layers are flattened.
+  function cardPixels(x, y, rows, colors = leather) {
+    rows.forEach((row, v) => [...row].forEach((pixel, u) => {
+      if (pixel !== ".") box(x + u * 2, y + v * 2, 2, 2, colors[pixel]);
+    }));
   }
   function path(v, width, ...pts) {
     let rad = width / 2;
@@ -201,6 +209,8 @@ function draw(pose, i, tucked = false) {
       B = catching ? (far ? 52 : 58) : 68;
       if (warm && i === 5)
         [U, V, A, B] = far ? [60, 48, 78, 38] : [44, 58, 40, 68];
+      if (far && card === "goal") [U, V, A, B] = [60, 52, 74, 60];
+      if (far && card === "punt") [U, V, A, B] = [60, 46, 74, 42];
     }
     if (block) {
       U = X + (far ? 11 : -5);
@@ -362,6 +372,9 @@ function draw(pose, i, tucked = false) {
         ],
       ];
       [U, V, A, B] = gestures[i][far ? 0 : 1];
+      // Leave daylight between the balancing arm and the kicking leg.
+      if (far && card === "goal") [U, V, A, B] = [68, 34, 76, 26];
+      if (far && card === "punt") [U, V, A, B] = [69, 25, 80, 16];
     } else if (leap) {
       [U, V, A, B] = [
         [[68, 43, 76, 34], [44, 49, 55, 47]],
@@ -373,6 +386,7 @@ function draw(pose, i, tucked = false) {
       ][i][far ? 0 : 1];
     } else if (throwing) {
       [U, V, A, B] = far ? [64, 38, 72, 30] : [24, 30, 24, 18];
+      if (!far && card === "pass") [U, V, A, B] = [20, 30, 16, 17];
     } else if (set) {
       [U, V, A, B] = far ? [72, 52, 70, 65] : [46, 54, 54, 66];
     } else if (catching) {
@@ -411,7 +425,26 @@ function draw(pose, i, tucked = false) {
       wy = Math.round(0.43 * V + 0.57 * B);
     path(far ? a : b, 7, wx, wy, wx, wy);
     path(far ? b : w, 5, wx, wy - 1, wx, wy - 1);
-    glove(A, B, far, block || catching || (leap && i < 3) || (tucked && !far));
+    if (!far && card === "pass") {
+      cardPixels(4, 4, [
+        ".......kkkkk..",
+        "....kkklrrrmk.",
+        "..kklrrwrwrmk.",
+        ".klrrwwwwwmmk.",
+        "krrrwrmrmmmdk.",
+        "krmmmmmmmmdk..",
+        "kmddmmdddkk...",
+        ".kkkkkkkk.....",
+      ]);
+      // Fingers wrap across the near seam, with the thumb under the nose.
+      cardPixels(8, 12, [
+        "...c.c..",
+        ".w.w.c..",
+        ".cwcwck.",
+        "..bccwb.",
+        "...bbb..",
+      ], { k, w: W, c: w, b });
+    } else glove(A, B, far, block || catching || (leap && i < 3) || (tucked && !far));
     if (!far && (catching || (warm && (i === 1 || i === 2)))) front = [A, B];
     stamp(
       X - 7,
@@ -619,6 +652,34 @@ function draw(pose, i, tucked = false) {
     box(cx - 7, Y + 10, 14, 2, b);
     for (const m of [-8, 0, 6]) box(cx + m, Y + 8, 2, 2, b);
   }
+  if (card === "punt") cardPixels(72, 20, [
+    ".......kkk.",
+    ".....kklrmk",
+    "...kklrrrmk",
+    "..klrrwwrmk",
+    ".klrrwrwmdk",
+    ".krrwrmmdk.",
+    "krmwmrrmdk.",
+    "krmrmmmdk..",
+    "krmmmddk...",
+    "kmmddkk....",
+    ".kkkk......",
+  ]);
+  if (card === "goal") cardPixels(76, 36, [
+    ".....kk..",
+    "....klrk.",
+    "...klrrk.",
+    "..klrrrmk",
+    ".klrrwrmk",
+    ".klrwwrmk",
+    "klrrwrmdk",
+    "krrwwrmdk",
+    "krrwrmdk.",
+    "krrmmmdk.",
+    "kmmmdkk..",
+    ".kddk....",
+    "..kk.....",
+  ]);
   leg(true);
   arm(true);
   if (prone) {
@@ -634,20 +695,16 @@ function draw(pose, i, tucked = false) {
     torso();
     // Menu art only. The ball lies under the forearm and the glove
     // closes around the tip. Gameplay still draws a separate live ball.
-    if (tucked) {
-      [
-        "........kkkkk.",
-        ".....kkkllrrmk",
-        "....krrrwrwrmk",
-        "..kkrrwwwwrmk.",
-        ".krmrwrwrmmmk.",
-        "krrmmmmmmmdk..",
-        "kmmdmddddkk...",
-        ".kkkkkkkk.....",
-      ].forEach((row, v) => [...row].forEach((pixel, u) => {
-        if (pixel !== ".") box(48 + u * 2, 30 + v * 2, 2, 2, leather[pixel]);
-      }));
-    }
+    if (tucked) cardPixels(48, 30, [
+      "........kkkkk.",
+      ".....kkkllrrmk",
+      "....krrrwrwrmk",
+      "..kkrrwwwwrmk.",
+      ".krmrwrwrmmmk.",
+      "krrmmmmmmmdk..",
+      "kmmdmddddkk...",
+      ".kkkkkkkk.....",
+    ]);
     if (!leap) arm(false);
     if (leap) {
       head(x + [7, 3, 0, 0, 3, 7][i], y - [17, 19, 18, 18, 19, 17][i]);
@@ -666,10 +723,11 @@ function draw(pose, i, tucked = false) {
 const crests = {},
   recipes = [null],
   keys = new Map(),
-  tiles = Buffer.alloc(61 * 48 * 40 * 2);
-for (let frame = 0; frame < 61; frame++) {
-  const { buf, label, crest } = frame === 60
-    ? draw(1, 0, true)
+  tiles = Buffer.alloc(64 * 48 * 40 * 2);
+const cardFrames = [[1, 0, "run"], [7, 2, "pass"], [8, 5, "punt"], [8, 5, "goal"]];
+for (let frame = 0; frame < 64; frame++) {
+  const { buf, label, crest } = frame >= 60
+    ? draw(...cardFrames[frame - 60])
     : draw(Math.floor(frame / 6), frame % 6);
   if (crest) crests[frame] = crest;
   for (let pixel = 0; pixel < 1920; pixel++) {
