@@ -89,6 +89,7 @@ function inside(x, y, w, h) {
 function hit(x, y, w, h, act) {
   // The field uses the original 256-pixel center as its coordinate space.
   if (BFL_DATA.modern && g) x += ctx.getTransform().e / density;
+  if (mobileField) y -= fieldCrop;
   hits.push({ x, y, w, h, act });
   return inside(x, y, w, h);
 }
@@ -254,7 +255,13 @@ function fieldCam() {
   return clamp(Math.round(g.cam), -160 + pad, 704 - pad);
 }
 function scoreboard() {
-  if (mode !== "call" && mode !== "break" && mode !== "final") gameBar();
+  if (mode === "call" || mode === "break" || mode === "final") return;
+  if (!mobileField) return gameBar();
+  ctx.save();
+  ctx.translate(0, fieldCrop);
+  ctx.scale(1, scoreScale);
+  gameBar();
+  ctx.restore();
 }
 function field() {
   let cam = fieldCam();
@@ -478,11 +485,12 @@ function onField() {
   if (mode !== "dead") {
     if (c && !g.flight && playing(c.i)) marker(c.x - cam, 47 + c.y, yellow);
     if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, sky);
-    if (stance && playing(1 - g.off))
+    if (!mobileField && stance && playing(1 - g.off))
       lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
     const defending = coveringKick() || defendingPlay();
     if (stance && playing(1 - g.off)) defenderClicks(cam);
     if (f?.tip) {
+      if (mobileField) return;
       rect(-pad, 209, viewWidth(), 15, black);
       rect(90, 209, 76, 15, yellow);
       lettering("LIVE TIP!", 128, 216, 8, black, "center");
@@ -493,6 +501,7 @@ function onField() {
     if (g.pass && playing(g.off) && g.targets?.length) {
       const target = g.flight?.a || g.send || g.targets[g.target];
       routePointer(target, cam);
+      if (mobileField) return;
       rect(-pad, 209, viewWidth(), 15, black);
       const targetColor = receiverInk;
       rect(-pad, 209, 44, 15, "#163244");
@@ -517,7 +526,10 @@ function onField() {
       );
       return;
     }
-    if (defending) return coverageBar(d);
+    if (defending) {
+      if (!mobileField) coverageBar(d);
+      return;
+    }
     const previewRun = stance && playing(g.off) && !g.pass;
     if (previewRun) {
       routePointer(g.runner, cam, runInk);
@@ -667,7 +679,7 @@ function kickScreen() {
     if (coveringKick()) {
       const d = defenders()[g.chosen];
       marker(d.x - cam, 47 + d.y, sky);
-      coverageBar(d);
+      if (!mobileField) coverageBar(d);
       defenderClicks(cam);
     }
     if (
@@ -723,6 +735,16 @@ function kickScreen() {
 const mobile = matchMedia("(pointer: coarse)");
 const compactField = matchMedia("(pointer: coarse), (orientation: portrait) and (max-width: 720px)");
 const landscape = matchMedia("(orientation: landscape)");
+// Keep simulation coordinates intact. The phone view omits 20 units of
+// grandstand and 13 units of footer, leaving both sidelines in frame.
+const fieldCrop = 20, scoreScale = 0.745;
+let mobileField = false;
+function useMobileField() {
+  if (!mobile.matches || !landscape.matches || !g || overlay) return false;
+  if (mode === "airKick") return !goalKick() || g.age < postStart;
+  if (mode === "dead") return !playCutaway(false);
+  return mode === "ready" || mode === "live" || mode === "kick";
+}
 function needsRotation() {
   return mobile.matches && landscape.matches !== !!g;
 }
@@ -782,6 +804,9 @@ function render() {
   if (syncRotation() || atTitle) return;
   gameOnScreen = g;
   soundtrack.sync();
+  mobileField = useMobileField();
+  main.classList.toggle("field-view", mobileField);
+  if (mobileField) showFieldInfo();
   if (g && mobile.matches) showActions();
   if (g && overlay !== "replay") showStats();
   let game = !!g,
@@ -790,7 +815,7 @@ function render() {
   main.classList.toggle("options", overlay === "pause" && !touchLayout.matches);
   main.classList.toggle("wide", wideField);
   main.classList.toggle("classic", !wideField);
-  fitDisplay(w, game ? 224 : 256);
+  fitDisplay(w, mobileField ? 191 : game ? 224 : 256);
   $("#pause").hidden = !game || mode === "final";
   const expanded = String(!!overlay && overlay !== "replay");
   if ($("#pause").getAttribute("aria-expanded") !== expanded)
@@ -892,7 +917,7 @@ function drawGame(reviewing) {
   else {
     const pad = fieldPad();
     ctx.save();
-    ctx.translate(pad, 0);
+    ctx.translate(pad, mobileField ? -fieldCrop : 0);
     rect(-pad, 0, viewWidth(), 224, navy);
     if (BFL_DATA.modern && mode === "final") matchReport(true);
     else drawPlay(reviewing);
@@ -1007,21 +1032,23 @@ function injuryScreen() {
   );
   scoreboard();
 }
+function defenseResult() {
+  return mode === "dead" && ["SACK!", "SAFETY!", "TURNOVER ON DOWNS"].includes(g.msg);
+}
+function stopDelay() {
+  return g.passBounce ? Math.min(54, g.passBounce.length) : 10;
+}
+function playCutaway(reviewing) {
+  if (mode !== "dead") return "";
+  if (!g.carrier && goalKick()) return "kick";
+  if (reviewing) return "";
+  if (g.msg === "TOUCHDOWN!" && g.carrier) return "touchdown";
+  if (defenseResult() && g.age >= stopDelay()) return "stop";
+  return g.firstDown && g.age >= 9 ? "first" : "";
+}
 function drawPlay(reviewing) {
-  const touchdown = g.msg === "TOUCHDOWN!" && g.carrier;
-  const kickResult = mode === "dead" && !g.carrier && goalKick();
-  const defenseEvent =
-    mode === "dead" &&
-    ["SACK!", "SAFETY!", "TURNOVER ON DOWNS"].includes(g.msg);
-  const wait = g.passBounce ? Math.min(54, g.passBounce.length) : 10;
-  if (
-    mode === "dead" &&
-    (!reviewing || kickResult) &&
-    (kickResult ||
-      touchdown ||
-      (defenseEvent && g.age >= wait) ||
-      (g.firstDown && g.age >= 9))
-  ) {
+  const cut = playCutaway(reviewing);
+  if (cut) {
     const pad = fieldPad(),
       w = viewWidth();
     ctx.save();
@@ -1030,9 +1057,9 @@ function drawPlay(reviewing) {
     // Stretch just the cutaway, preserving the on-field lead-in.
     const shotTime = (start) =>
       ((g.age - start) * (104 - start)) / (resultFrames - start);
-    if (kickResult) scoringBanner(shotTime(0) * 0.55, "kick");
-    else if (defenseEvent) scoringBanner(shotTime(wait) * 0.63, "stop");
-    else if (touchdown) scoringBanner(shotTime(0) * 0.6);
+    if (cut === "kick") scoringBanner(shotTime(0) * 0.55, "kick");
+    else if (cut === "stop") scoringBanner(shotTime(stopDelay()) * 0.63, "stop");
+    else if (cut === "touchdown") scoringBanner(shotTime(0) * 0.6);
     else firstDownScreen(g.off, shotTime(9) / 3);
     if (g.impact?.monster) monsterTag(199, 17, ticks - g.impact.t);
     ctx.restore();
@@ -1066,14 +1093,18 @@ function drawPlay(reviewing) {
       onField();
       ctx.restore();
     } else onField();
-    if (impact?.monster) monsterTag(128, g.carrier.y > 80 ? 34 : 195, n);
+    if (impact?.monster) monsterTag(128, g.carrier.y > 80 ? (mobileField ? 49 : 34) : 195, n);
     if (
       (mode === "live" || mode === "dead") &&
       (g.pickReturn || g.recoveredAt != null)
-    )
+    ) {
+      ctx.save();
+      if (mobileField) ctx.translate(0, 17);
       interceptionToast();
+      ctx.restore();
+    }
     if (mode === "dead" && !reviewing) {
-      if (g.firstDown || defenseEvent) {
+      if (g.firstDown || defenseResult()) {
         return scoreboard();
       }
       {
@@ -1096,7 +1127,7 @@ function drawPlay(reviewing) {
       }
     }
   }
-  if (!kickResult && !(mode === "airKick" && goalKick() && g.age >= postStart))
+  if (!(mode === "airKick" && goalKick() && g.age >= postStart))
     scoreboard();
 }
 function help() {
@@ -1371,6 +1402,37 @@ canvas.onpointerup = (e) => {
 const cross = $("#cross");
 const arrows = Array.from(cross.querySelectorAll("button"));
 const fireButtons = Array.from(document.querySelectorAll("#fire button"));
+const fieldInfo = $("#fieldInfo");
+function showFieldInfo() {
+  let role = "notice", text = "";
+  const defender = defenders()[g.chosen];
+  if (mode === "kick" || mode === "airKick") {
+    if (goalKick()) text = g.kind === "pat" ? "PAT" : fieldGoalYards(g.kicker) + " YD FG";
+    else if (coveringKick() && defender) {
+      role = "defense";
+      text = last(defender.p);
+    } else if (mode === "airKick" && g.actors[0]) {
+      role = "carry";
+      text = last(g.actors[0].p);
+    } else text = playing(g.kicker) ? last(person(g.kicker, g.kind === "punt" ? 29 : 28)) : "RETURN";
+  } else if (mode !== "dead") {
+    if (g.loose) text = "FUMBLE";
+    else if (g.flight?.tip) text = "LIVE TIP!";
+    else if (!playing(g.off) && defender) {
+      role = "defense";
+      text = last(defender.p);
+    } else if (g.pass && g.targets?.length) {
+      role = "target";
+      text = "TO " + last((g.flight?.a || g.send || g.targets[g.target]).p);
+    } else if (mode === "ready" && g.runner) text = "RUN " + last(g.runner.p);
+    else if (g.carrier) {
+      role = "carry";
+      text = last(g.carrier.p);
+    }
+  }
+  if (fieldInfo.textContent !== text) fieldInfo.textContent = text;
+  if (fieldInfo.dataset.role !== role) fieldInfo.dataset.role = role;
+}
 function showActions() {
   let x = "",
     z = "";

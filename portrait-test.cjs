@@ -195,7 +195,41 @@ const { chromium } = require("playwright-core"),
       assert(bottom.y + bottom.height + 24 < height);
       assert.equal(await ev("viewWidth()"), 298);
       assert(await ev("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight"));
+      // Calls use the classic canvas. The shorter field keeps both sidelines
+      // and moves the selected player number out of the playing area.
+      await ev("drive(1,400);g.calls=[1,5];lineup();render()");
+      const live = await bounds("canvas");
+      const cross = await bounds("#cross");
+      const info = await bounds("#fieldInfo");
+      const fire = await bounds('#fire [data-key="KeyX"]');
+      assert.equal(await ev("viewHeight()"), 191);
+      assert(Math.abs(live.width / live.height - 298 / 191) < 0.002);
+      assert(live.width >= field.width && live.y >= -1);
+      assert(live.y + live.height <= height + 1);
+      assert(cross.x >= 0 && cross.x + cross.width < live.x);
+      assert(info.y >= cross.y + cross.height && info.y + info.height <= height);
+      assert(info.x + info.width < live.x && fire.x > live.x + live.width);
+      assert.equal(await page.locator("#fieldInfo").textContent(), await ev("last(defenders()[g.chosen].p)"));
+      await ev("drive(0,320);render()");
     }
+    await rotate(858,396);
+    await ev("drive(1,400);g.calls=[2,5];lineup();render()");
+    assert((await page.locator("canvas").boundingBox()).width > 615);
+    const defender = await ev("defenders()[5].k");
+    const coords = await ev("[defenders()[5].x-fieldCam()+fieldPad(),47+defenders()[5].y-7-20]");
+    await tapMenu(...coords);
+    assert.equal(await ev("g.chosen"), defender);
+    await ev("drive(0,320);g.calls=[7,1];lineup();render()");
+    const target = await page.locator("#fieldInfo").textContent();
+    await page.tap('[data-key="KeyZ"]');
+    await ev("render()");
+    assert.notEqual(await page.locator("#fieldInfo").textContent(), target);
+    assert.equal(await page.locator("#fieldInfo").textContent(), await ev("'TO '+last(g.targets[g.target].p)"));
+    const inset = await page.addStyleTag({content:"main.live.classic.field-view{--safe-left:42px}"});
+    const safePad = await page.locator("#cross").boundingBox();
+    assert(safePad.x >= 42 && safePad.x + safePad.width < (await page.locator("canvas").boundingBox()).x);
+    await inset.evaluate(el => el.remove());
+    await ev("drive(0,320);render()");
     await ev('g.calls=[1,1];lineup();snap();step();render();held.add("KeyX")');
     const at = await ev("g.frame");
     await rotate(390, 844);

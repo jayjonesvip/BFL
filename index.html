@@ -1121,7 +1121,7 @@ summary:hover .match-line {
 #roadDetails details:not(.past-game) .player-lines{margin-bottom:14px}
 #roadDetails:has(details .roadRow)::before{content:"Select a season for player stats";display:block;margin:0 0 10px;color:#c1dcef;font-size:15px}
 
-#railBrand{display:none}
+#railBrand,#fieldInfo{display:none}
 @media (orientation:landscape) and (pointer:coarse){
  #cross{
    width:var(--pad-size);height:var(--pad-size);position:relative;
@@ -1165,6 +1165,34 @@ summary:hover .match-line {
  }
  main.live.classic #console{width:var(--play);margin:0;z-index:2;grid-area:1/1}
  main.live.classic canvas{aspect-ratio:4/3;width:100%;height:auto;outline:1px solid #436078;box-shadow:0 0 0 5px #030c17,0 0 0 6px #335069,0 0 30px #010817a6}
+ /* Reserve thumb space first. Only the on-field camera uses the shorter frame. */
+ main.live.classic.field-view{
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --usable:calc(100vw - var(--safe-left) - var(--safe-right));
+  --wing:min(18.8vw,clamp(98px,27dvh,210px));
+  --play:min(calc(100dvh * 298 / 191),calc(var(--usable) - 2 * var(--wing)),1200px);
+  --room:calc((var(--usable) - var(--play)) / 2);
+  --mid:calc(var(--room) / 2 + var(--safe-right));
+  --left-mid:calc(var(--room) / 2 + var(--safe-left));
+  padding-left:var(--safe-left);padding-right:var(--safe-right);
+  --pad-size:min(calc(var(--room) - 16px),44dvh,212px);
+  --key-size:min(calc(var(--room) - 22px),21dvh,100px);
+ }
+ main.live.classic.field-view canvas{aspect-ratio:298/191}
+ main.live.classic.field-view #fieldInfo:not(:empty){
+  position:absolute;left:var(--left-mid);top:82%;transform:translate(-50%,-50%);
+  display:flex;gap:6px;align-items:center;justify-content:center;
+  width:max-content;min-width:min(68px,80%);max-width:calc(var(--room) - 12px);
+  color:#65ffed;background:#081b2dda;border:1px solid #395970;border-radius:6px;
+  padding:4px 8px;box-shadow:0 2px #051323;text-align:center;
+  font:400 clamp(13px,4.3dvh,20px)/1.2 var(--type);letter-spacing:.04em;pointer-events:none
+ }
+ #fieldInfo[data-role="defense"]:before,#fieldInfo[data-role="carry"]:before{
+  content:"";width:13px;height:8px;background:currentColor;clip-path:polygon(0 0,100% 0,50% 100%)
+ }
+ main.live.classic.field-view #fieldInfo:is([data-role="carry"],[data-role="notice"]){color:#ffce53}
+ main.live.classic.field-view #fieldInfo[data-role="target"]{color:#ff91d4}
  main.live.classic #game-stats,main.live.classic nav>:not(#pause,#full){display:none!important}
  main.live.classic.can-expand nav #full{display:inline-flex;padding:0}
  main.live.classic nav{flex-wrap:nowrap;gap:6px;position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
@@ -1174,7 +1202,7 @@ summary:hover .match-line {
  main.live.classic #cross{
   /* Inset the art inside the touch area and account for the 6px field frame. */
   padding:clamp(3px,.55vw,5px);background-origin:content-box;background-repeat:no-repeat;
-  position:absolute;left:calc(var(--mid) - 3px);top:54%;transform:translate(-50%,-50%);
+  position:absolute;left:calc(var(--left-mid,var(--mid)) - 3px);top:54%;transform:translate(-50%,-50%);
   touch-action:none;-webkit-touch-callout:none;filter:drop-shadow(0 4px 1px #020b18a6)
  }
  main.live.classic #pad button{touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -1185,6 +1213,7 @@ summary:hover .match-line {
  main.live.classic #pad #fire button{margin:0;padding:0;min-height:0;min-width:0;border:2px solid #ffffff59;font-family:var(--type)}
  main.live.classic #fire button:after{top:calc(100% + 11px);font:400 clamp(11px,3.65dvh,16px) var(--type);line-height:1.1;white-space:nowrap;letter-spacing:.085em}
  main.live #railBrand{display:block;width:min(calc(var(--room) * .66),28dvh,138px);position:absolute;left:var(--mid);top:10%;transform:translate(-50%,-50%);filter:drop-shadow(0 3px #040e1d);pointer-events:none}
+ main.live.field-view #railBrand{left:var(--left-mid)}
  main.live.classic.reviewing{
   --bar:calc(104px + env(safe-area-inset-bottom));
   --play:min(calc((100dvh - var(--bar)) * 4 / 3),100vw);
@@ -1481,6 +1510,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
 <svg id="railBrand" viewBox="0 0 610 195" aria-hidden="true"><use href="#brandArt"/></svg>
+<div id="fieldInfo"></div>
 <div id="pad"><div id="cross"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">▼</button></div><div id="fire"><button data-key="KeyZ">Z</button><button data-key="KeyX">X</button></div></div>
 <section id="review" hidden aria-label="Instant replay">
 <div class="line"><strong>REPLAY</strong><span id="result"></span><output id="counter"></output></div>
@@ -6375,10 +6405,10 @@ const runningCrests = {
   BAL: [0x77, 0x3e, 0x08, 0x14],
   HOU: [0x63, 0x36, 0x1c, 0x08],
 };
-function uniformSprite(pose, i, num = 7, left = false) {
+function uniformSprite(pose, i, num = 7, left = false, outline = false) {
   const team = club(i),
     side = uniformSide(i),
-    key = [team.abbr, side, pose, num, left].join("/");
+    key = [team.abbr, side, pose, num, left, outline].join("/");
   if (suitCache.has(key)) return suitCache.get(key);
   const kit = team.uniforms[side],
     number = String(num);
@@ -6405,6 +6435,15 @@ function uniformSprite(pose, i, num = 7, left = false) {
   const pixels = new Uint32Array(image.data.buffer);
   for (let j = 0; j < 1920; j++)
     pixels[j] = palette[playerPixels[pose * 1920 + j]];
+  // Expand opaque silhouettes by one source pixel once per cached sprite.
+  if (outline) {
+    const mask = pixels.slice();
+    for (let j = 0; j < pixels.length; j++) {
+      if (!mask[j] && (mask[j - 48] || mask[j + 48] ||
+          (j % 48 && mask[j - 1]) || (j % 48 !== 47 && mask[j + 1])))
+        image.data.set([2, 11, 26, 213], j * 4);
+    }
+  }
   c.putImageData(image, 0, 0);
   const crest = art.crests[pose];
   if (crest) {
@@ -6570,7 +6609,7 @@ function drawAthlete(a, x, y, stance, moving, frame) {
     ctx.rotate(react.tilt * (left ? -1 : 1));
     ctx.translate(0, 5);
   }
-  const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left);
+  const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
   ctx.drawImage(
     (mode === "ready" || (mode === "kick" && g.kind === "punt")) &&
       stance &&
@@ -6782,7 +6821,7 @@ function passTrail(cam) {
     for (let n = 0; n < steps; n++) {
       const u = n / steps,
         xx = x + (X - x) * u - cam,
-        yy = 47 + y + (Y - y) * u;
+        yy = Math.max(mobileField ? 41 : -Infinity, 47 + y + (Y - y) * u);
       ctx.fillStyle = "#ff8b22";
       ctx.fillRect(xx - p * 1.4, yy - p * 1.4, 2.8 * p + 0.5, 2.8 * p + 0.5);
       ctx.fillStyle = p > 0.5 ? "#fff5ae" : "#ffcc40";
@@ -7259,7 +7298,8 @@ function lobby() {
   for (let j = -1; j <= 1; j++) star(173 + j * 12, 64, j === 0 ? yellow : sky);
 }
 function pitch() {
-  return surface("pitch", 4480, 680, (c, r) => {
+  const subdued = mobile.matches;
+  return surface(subdued ? "pitch-touch" : "pitch", 4480, 680, (c, r) => {
     c.scale(2, 2);
     const rand = seedStream(904);
     c.translate(320, 6);
@@ -7304,8 +7344,8 @@ function pitch() {
     for (let n = 0; n <= 100; n++) {
       const x = 16 * n;
       if (n % 5 === 0)
-        r(x - 1, 0, n === 0 || n === 100 ? 4 : 2, 320, "#e0ffe5bc");
-      for (let y of [4, 127, 186, 304]) r(x, y, 2, 10, "#ceffe3bf");
+        r(x - 1, 0, n === 0 || n === 100 ? 4 : 2, 320, subdued ? "#d9f8df6e" : "#e0ffe5bc");
+      for (let y of [4, 127, 186, 304]) r(x, y, 2, 10, subdued ? "#d4fedc79" : "#ceffe3bf");
       if (n > 0 && n < 100 && n % 10 === 0) {
         for (const top of [true, false]) {
           c.save();
@@ -7318,13 +7358,13 @@ function pitch() {
             c.textBaseline = "middle";
             c.fillStyle = "#07423388";
             c.fillText(digit, 9 * d, 2);
-            c.fillStyle = "#def6df";
+            c.fillStyle = subdued ? "#d0f4deb0" : "#def6df";
             c.fillText(digit, 9 * d, 0);
           }
           if (n !== 50) {
             const d = (n < 50 ? -1 : 1) * (top ? -1 : 1);
             for (let a = 0; a < 6; a++)
-              r(d * (19 + a), a - 5, 1, 11 - 2 * a, "#c8efdb");
+              r(d * (19 + a), a - 5, 1, 11 - 2 * a, subdued ? "#c8efdb99" : "#c8efdb");
           }
           c.restore();
         }
@@ -7364,7 +7404,8 @@ function paintField(cam) {
   const pad = fieldPad(),
     w = viewWidth();
   rect(-pad, 0, w, 224, navy);
-  stands(-pad, 17, w, 25, cam - pad);
+  if (mobileField) stands(-pad, 32, w, 10, cam - pad);
+  else stands(-pad, 17, w, 25, cam - pad);
   ctx.drawImage(pitch(), -cam - 160, 44, 1120, 170);
   rect(-pad, 41, w, 3, "#081a2b");
   rect(-pad, 43, w, 1, sky);
@@ -7381,7 +7422,7 @@ function paintField(cam) {
     }
   });
   for (let x = -pad - (((cam % 200) + 200) % 200); x < 256 + pad; x += 200)
-    ctx.drawImage(wall, Math.round(x), 38, 200, 6);
+    ctx.drawImage(wall, Math.round(x), mobileField ? 41 : 38, 200, mobileField ? 3 : 6);
   for (const x of [g.snapX, g.line]) {
     if (g.returning || mode === "airKick" || mode === "kick") break;
     const target = x === g.line;
@@ -9727,6 +9768,11 @@ function ball(x, y, z, carried = false, pose = null) {
   }
   rect(x - 3, y + 3, 6, 2, "#062e29");
   rect(x - 2, y + 2, 4, 1, "#07272899");
+  if (mobileField && (g.flight || (mode === "airKick" && z > 0))) {
+    // Even a high throw to the far sideline must clear the score bar.
+    ctx.drawImage(leather(pose ?? 2), Math.floor(x) - 5, Math.max(36, Math.floor(y - z) - 5), 10, 10);
+    return;
+  }
   if (pose === null)
     ctx.drawImage(leather(2), Math.floor(x) - 4, Math.floor(y - z) - 4, 8, 8);
   else spinningBall(x, y - z, pose);
@@ -9761,11 +9807,17 @@ function pointerTriangle(px, tip, col) {
   const pulse = quietMotion.matches
     ? 0
     : (1 - Math.cos((ticks * Math.PI) / 36)) / 2;
-  const scale = 1 + 0.15 * pulse;
+  const scale = mobileField ? 1.18 + 0.12 * pulse : 1 + 0.15 * pulse;
+  if (mobileField) {
+    col = col === sky ? "#48ffed" : col === yellow ? "#ffda32" : "#ff3748";
+    tip = Math.max(46, tip);
+  }
   ctx.save();
   ctx.translate(Math.round(px) + 0.5, Math.round(tip));
   ctx.scale(scale, scale);
   ctx.translate(-0.5, -5);
+  if (mobileField)
+    for (let k = 0; k < 7; k++) rect(k - 6, k - 1.75, 13 - 2 * k, 1.75, "#02152a");
   for (let k = 0; k < 6; k++) rect(k - 5, k - 1, 11 - 2 * k, 1, black);
   for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, col);
   rect(-2, 0, 5, 1, white);
@@ -9936,7 +9988,12 @@ function gameBar() {
       1.5,
       i === g.off ? yellow : shade(color, 0.25),
     );
-    helmet(selected[i], edge + d * 12, 1, 19, !!i);
+    if (mobileField) {
+      ctx.save();
+      ctx.scale(1, 1 / scoreScale);
+      helmet(selected[i], edge + d * 12, 0.6, 15, !!i);
+      ctx.restore();
+    } else helmet(selected[i], edge + d * 12, 1, 19, !!i);
     lettering(
       team.abbr,
       edge + d * 24,
@@ -9948,7 +10005,7 @@ function gameBar() {
     );
     if (i && g.rival)
       lettering(g.rival.handle, edge + d * 24, 15, 5, white, "right", sw - 47);
-    lettering(g.score[i], end - d * 13, 10, 11, white, "center", 20);
+    lettering(g.score[i], end - d * 13, 10, mobileField ? 12 : 11, white, "center", 20);
     if (i === g.off) arrow(end + d * 2, 10, d, yellow, 3);
   }
   const kick =
@@ -10010,13 +10067,20 @@ function kickGauge(aim) {
   const punt = g.kind === "punt";
   const y = aim ? 15 : punt ? 10 : 160;
   const tooFar = aim && !inKickRange(i);
+  ctx.save();
+  if (mobileField && (aim || punt)) {
+    // Fit the gauge between the scoreboard and the wide players' helmets.
+    ctx.translate(0, 36);
+    ctx.scale(1, 0.55);
+    ctx.translate(0, -22);
+  }
   if (aim) {
     panel(6, 22, 244, 20, 2, navy, "#618698");
     lettering(
       tooFar ? "OUT OF RANGE" : "AIM CENTER",
       216,
       32,
-      7,
+      mobileField ? 10 : 7,
       tooFar ? yellow : sky,
       "center",
       57,
@@ -10025,8 +10089,8 @@ function kickGauge(aim) {
     ctx.translate(-29, -6);
   } else if (punt) {
     panel(-9, 22, 274, 20, 3, navy, "#63879b");
-    lettering(caption, -3, 32, 6.5, white, "left", 59);
-    lettering(Math.round(v * 100) + "%", 259, 32, 7.3, sky, "right", 23);
+    lettering(caption, -3, 32, mobileField ? 10 : 6.5, white, "left", 59);
+    lettering(Math.round(v * 100) + "%", 259, 32, mobileField ? 10 : 7.3, sky, "right", 23);
     ctx.save();
     ctx.translate(17, 0);
   } else {
@@ -10083,6 +10147,7 @@ function kickGauge(aim) {
   rect(x - 2, y + 15, 5, 2, white);
   rect(x - 2, y + 28, 5, 2, white);
   if (aim || punt) ctx.restore();
+  ctx.restore();
 }
 
 function actionButton(label, x, y, w, h, act, primary = false) {
@@ -13072,6 +13137,7 @@ function inside(x, y, w, h) {
 function hit(x, y, w, h, act) {
   // The field uses the original 256-pixel center as its coordinate space.
   if (BFL_DATA.modern && g) x += ctx.getTransform().e / density;
+  if (mobileField) y -= fieldCrop;
   hits.push({ x, y, w, h, act });
   return inside(x, y, w, h);
 }
@@ -13237,7 +13303,13 @@ function fieldCam() {
   return clamp(Math.round(g.cam), -160 + pad, 704 - pad);
 }
 function scoreboard() {
-  if (mode !== "call" && mode !== "break" && mode !== "final") gameBar();
+  if (mode === "call" || mode === "break" || mode === "final") return;
+  if (!mobileField) return gameBar();
+  ctx.save();
+  ctx.translate(0, fieldCrop);
+  ctx.scale(1, scoreScale);
+  gameBar();
+  ctx.restore();
 }
 function field() {
   let cam = fieldCam();
@@ -13461,11 +13533,12 @@ function onField() {
   if (mode !== "dead") {
     if (c && !g.flight && playing(c.i)) marker(c.x - cam, 47 + c.y, yellow);
     if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, sky);
-    if (stance && playing(1 - g.off))
+    if (!mobileField && stance && playing(1 - g.off))
       lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
     const defending = coveringKick() || defendingPlay();
     if (stance && playing(1 - g.off)) defenderClicks(cam);
     if (f?.tip) {
+      if (mobileField) return;
       rect(-pad, 209, viewWidth(), 15, black);
       rect(90, 209, 76, 15, yellow);
       lettering("LIVE TIP!", 128, 216, 8, black, "center");
@@ -13476,6 +13549,7 @@ function onField() {
     if (g.pass && playing(g.off) && g.targets?.length) {
       const target = g.flight?.a || g.send || g.targets[g.target];
       routePointer(target, cam);
+      if (mobileField) return;
       rect(-pad, 209, viewWidth(), 15, black);
       const targetColor = receiverInk;
       rect(-pad, 209, 44, 15, "#163244");
@@ -13500,7 +13574,10 @@ function onField() {
       );
       return;
     }
-    if (defending) return coverageBar(d);
+    if (defending) {
+      if (!mobileField) coverageBar(d);
+      return;
+    }
     const previewRun = stance && playing(g.off) && !g.pass;
     if (previewRun) {
       routePointer(g.runner, cam, runInk);
@@ -13650,7 +13727,7 @@ function kickScreen() {
     if (coveringKick()) {
       const d = defenders()[g.chosen];
       marker(d.x - cam, 47 + d.y, sky);
-      coverageBar(d);
+      if (!mobileField) coverageBar(d);
       defenderClicks(cam);
     }
     if (
@@ -13706,6 +13783,16 @@ function kickScreen() {
 const mobile = matchMedia("(pointer: coarse)");
 const compactField = matchMedia("(pointer: coarse), (orientation: portrait) and (max-width: 720px)");
 const landscape = matchMedia("(orientation: landscape)");
+// Keep simulation coordinates intact. The phone view omits 20 units of
+// grandstand and 13 units of footer, leaving both sidelines in frame.
+const fieldCrop = 20, scoreScale = 0.745;
+let mobileField = false;
+function useMobileField() {
+  if (!mobile.matches || !landscape.matches || !g || overlay) return false;
+  if (mode === "airKick") return !goalKick() || g.age < postStart;
+  if (mode === "dead") return !playCutaway(false);
+  return mode === "ready" || mode === "live" || mode === "kick";
+}
 function needsRotation() {
   return mobile.matches && landscape.matches !== !!g;
 }
@@ -13765,6 +13852,9 @@ function render() {
   if (syncRotation() || atTitle) return;
   gameOnScreen = g;
   soundtrack.sync();
+  mobileField = useMobileField();
+  main.classList.toggle("field-view", mobileField);
+  if (mobileField) showFieldInfo();
   if (g && mobile.matches) showActions();
   if (g && overlay !== "replay") showStats();
   let game = !!g,
@@ -13773,7 +13863,7 @@ function render() {
   main.classList.toggle("options", overlay === "pause" && !touchLayout.matches);
   main.classList.toggle("wide", wideField);
   main.classList.toggle("classic", !wideField);
-  fitDisplay(w, game ? 224 : 256);
+  fitDisplay(w, mobileField ? 191 : game ? 224 : 256);
   $("#pause").hidden = !game || mode === "final";
   const expanded = String(!!overlay && overlay !== "replay");
   if ($("#pause").getAttribute("aria-expanded") !== expanded)
@@ -13875,7 +13965,7 @@ function drawGame(reviewing) {
   else {
     const pad = fieldPad();
     ctx.save();
-    ctx.translate(pad, 0);
+    ctx.translate(pad, mobileField ? -fieldCrop : 0);
     rect(-pad, 0, viewWidth(), 224, navy);
     if (BFL_DATA.modern && mode === "final") matchReport(true);
     else drawPlay(reviewing);
@@ -13990,21 +14080,23 @@ function injuryScreen() {
   );
   scoreboard();
 }
+function defenseResult() {
+  return mode === "dead" && ["SACK!", "SAFETY!", "TURNOVER ON DOWNS"].includes(g.msg);
+}
+function stopDelay() {
+  return g.passBounce ? Math.min(54, g.passBounce.length) : 10;
+}
+function playCutaway(reviewing) {
+  if (mode !== "dead") return "";
+  if (!g.carrier && goalKick()) return "kick";
+  if (reviewing) return "";
+  if (g.msg === "TOUCHDOWN!" && g.carrier) return "touchdown";
+  if (defenseResult() && g.age >= stopDelay()) return "stop";
+  return g.firstDown && g.age >= 9 ? "first" : "";
+}
 function drawPlay(reviewing) {
-  const touchdown = g.msg === "TOUCHDOWN!" && g.carrier;
-  const kickResult = mode === "dead" && !g.carrier && goalKick();
-  const defenseEvent =
-    mode === "dead" &&
-    ["SACK!", "SAFETY!", "TURNOVER ON DOWNS"].includes(g.msg);
-  const wait = g.passBounce ? Math.min(54, g.passBounce.length) : 10;
-  if (
-    mode === "dead" &&
-    (!reviewing || kickResult) &&
-    (kickResult ||
-      touchdown ||
-      (defenseEvent && g.age >= wait) ||
-      (g.firstDown && g.age >= 9))
-  ) {
+  const cut = playCutaway(reviewing);
+  if (cut) {
     const pad = fieldPad(),
       w = viewWidth();
     ctx.save();
@@ -14013,9 +14105,9 @@ function drawPlay(reviewing) {
     // Stretch just the cutaway, preserving the on-field lead-in.
     const shotTime = (start) =>
       ((g.age - start) * (104 - start)) / (resultFrames - start);
-    if (kickResult) scoringBanner(shotTime(0) * 0.55, "kick");
-    else if (defenseEvent) scoringBanner(shotTime(wait) * 0.63, "stop");
-    else if (touchdown) scoringBanner(shotTime(0) * 0.6);
+    if (cut === "kick") scoringBanner(shotTime(0) * 0.55, "kick");
+    else if (cut === "stop") scoringBanner(shotTime(stopDelay()) * 0.63, "stop");
+    else if (cut === "touchdown") scoringBanner(shotTime(0) * 0.6);
     else firstDownScreen(g.off, shotTime(9) / 3);
     if (g.impact?.monster) monsterTag(199, 17, ticks - g.impact.t);
     ctx.restore();
@@ -14049,14 +14141,18 @@ function drawPlay(reviewing) {
       onField();
       ctx.restore();
     } else onField();
-    if (impact?.monster) monsterTag(128, g.carrier.y > 80 ? 34 : 195, n);
+    if (impact?.monster) monsterTag(128, g.carrier.y > 80 ? (mobileField ? 49 : 34) : 195, n);
     if (
       (mode === "live" || mode === "dead") &&
       (g.pickReturn || g.recoveredAt != null)
-    )
+    ) {
+      ctx.save();
+      if (mobileField) ctx.translate(0, 17);
       interceptionToast();
+      ctx.restore();
+    }
     if (mode === "dead" && !reviewing) {
-      if (g.firstDown || defenseEvent) {
+      if (g.firstDown || defenseResult()) {
         return scoreboard();
       }
       {
@@ -14079,7 +14175,7 @@ function drawPlay(reviewing) {
       }
     }
   }
-  if (!kickResult && !(mode === "airKick" && goalKick() && g.age >= postStart))
+  if (!(mode === "airKick" && goalKick() && g.age >= postStart))
     scoreboard();
 }
 function help() {
@@ -14354,6 +14450,37 @@ canvas.onpointerup = (e) => {
 const cross = $("#cross");
 const arrows = Array.from(cross.querySelectorAll("button"));
 const fireButtons = Array.from(document.querySelectorAll("#fire button"));
+const fieldInfo = $("#fieldInfo");
+function showFieldInfo() {
+  let role = "notice", text = "";
+  const defender = defenders()[g.chosen];
+  if (mode === "kick" || mode === "airKick") {
+    if (goalKick()) text = g.kind === "pat" ? "PAT" : fieldGoalYards(g.kicker) + " YD FG";
+    else if (coveringKick() && defender) {
+      role = "defense";
+      text = last(defender.p);
+    } else if (mode === "airKick" && g.actors[0]) {
+      role = "carry";
+      text = last(g.actors[0].p);
+    } else text = playing(g.kicker) ? last(person(g.kicker, g.kind === "punt" ? 29 : 28)) : "RETURN";
+  } else if (mode !== "dead") {
+    if (g.loose) text = "FUMBLE";
+    else if (g.flight?.tip) text = "LIVE TIP!";
+    else if (!playing(g.off) && defender) {
+      role = "defense";
+      text = last(defender.p);
+    } else if (g.pass && g.targets?.length) {
+      role = "target";
+      text = "TO " + last((g.flight?.a || g.send || g.targets[g.target]).p);
+    } else if (mode === "ready" && g.runner) text = "RUN " + last(g.runner.p);
+    else if (g.carrier) {
+      role = "carry";
+      text = last(g.carrier.p);
+    }
+  }
+  if (fieldInfo.textContent !== text) fieldInfo.textContent = text;
+  if (fieldInfo.dataset.role !== role) fieldInfo.dataset.role = role;
+}
 function showActions() {
   let x = "",
     z = "";

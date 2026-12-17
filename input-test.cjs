@@ -173,7 +173,7 @@ const url = require("url").pathToFileURL(
       clickAt(
         "(()=>{const d=defenders()[" +
           k +
-          "];return [fieldPad()+d.x-fieldCam(),47+d.y-8]})()",
+          "];return [fieldPad()+d.x-fieldCam(),47+d.y-8-(mobileField?fieldCrop:0)]})()",
       );
     async function checkDisabledC() {
       const before = await chosen();

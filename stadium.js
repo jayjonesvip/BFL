@@ -336,7 +336,8 @@ function lobby() {
   for (let j = -1; j <= 1; j++) star(173 + j * 12, 64, j === 0 ? yellow : sky);
 }
 function pitch() {
-  return surface("pitch", 4480, 680, (c, r) => {
+  const subdued = mobile.matches;
+  return surface(subdued ? "pitch-touch" : "pitch", 4480, 680, (c, r) => {
     c.scale(2, 2);
     const rand = seedStream(904);
     c.translate(320, 6);
@@ -381,8 +382,8 @@ function pitch() {
     for (let n = 0; n <= 100; n++) {
       const x = 16 * n;
       if (n % 5 === 0)
-        r(x - 1, 0, n === 0 || n === 100 ? 4 : 2, 320, "#e0ffe5bc");
-      for (let y of [4, 127, 186, 304]) r(x, y, 2, 10, "#ceffe3bf");
+        r(x - 1, 0, n === 0 || n === 100 ? 4 : 2, 320, subdued ? "#d9f8df6e" : "#e0ffe5bc");
+      for (let y of [4, 127, 186, 304]) r(x, y, 2, 10, subdued ? "#d4fedc79" : "#ceffe3bf");
       if (n > 0 && n < 100 && n % 10 === 0) {
         for (const top of [true, false]) {
           c.save();
@@ -395,13 +396,13 @@ function pitch() {
             c.textBaseline = "middle";
             c.fillStyle = "#07423388";
             c.fillText(digit, 9 * d, 2);
-            c.fillStyle = "#def6df";
+            c.fillStyle = subdued ? "#d0f4deb0" : "#def6df";
             c.fillText(digit, 9 * d, 0);
           }
           if (n !== 50) {
             const d = (n < 50 ? -1 : 1) * (top ? -1 : 1);
             for (let a = 0; a < 6; a++)
-              r(d * (19 + a), a - 5, 1, 11 - 2 * a, "#c8efdb");
+              r(d * (19 + a), a - 5, 1, 11 - 2 * a, subdued ? "#c8efdb99" : "#c8efdb");
           }
           c.restore();
         }
@@ -441,7 +442,8 @@ function paintField(cam) {
   const pad = fieldPad(),
     w = viewWidth();
   rect(-pad, 0, w, 224, navy);
-  stands(-pad, 17, w, 25, cam - pad);
+  if (mobileField) stands(-pad, 32, w, 10, cam - pad);
+  else stands(-pad, 17, w, 25, cam - pad);
   ctx.drawImage(pitch(), -cam - 160, 44, 1120, 170);
   rect(-pad, 41, w, 3, "#081a2b");
   rect(-pad, 43, w, 1, sky);
@@ -458,7 +460,7 @@ function paintField(cam) {
     }
   });
   for (let x = -pad - (((cam % 200) + 200) % 200); x < 256 + pad; x += 200)
-    ctx.drawImage(wall, Math.round(x), 38, 200, 6);
+    ctx.drawImage(wall, Math.round(x), mobileField ? 41 : 38, 200, mobileField ? 3 : 6);
   for (const x of [g.snapX, g.line]) {
     if (g.returning || mode === "airKick" || mode === "kick") break;
     const target = x === g.line;

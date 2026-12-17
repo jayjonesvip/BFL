@@ -50,6 +50,11 @@ function ball(x, y, z, carried = false, pose = null) {
   }
   rect(x - 3, y + 3, 6, 2, "#062e29");
   rect(x - 2, y + 2, 4, 1, "#07272899");
+  if (mobileField && (g.flight || (mode === "airKick" && z > 0))) {
+    // Even a high throw to the far sideline must clear the score bar.
+    ctx.drawImage(leather(pose ?? 2), Math.floor(x) - 5, Math.max(36, Math.floor(y - z) - 5), 10, 10);
+    return;
+  }
   if (pose === null)
     ctx.drawImage(leather(2), Math.floor(x) - 4, Math.floor(y - z) - 4, 8, 8);
   else spinningBall(x, y - z, pose);
@@ -84,11 +89,17 @@ function pointerTriangle(px, tip, col) {
   const pulse = quietMotion.matches
     ? 0
     : (1 - Math.cos((ticks * Math.PI) / 36)) / 2;
-  const scale = 1 + 0.15 * pulse;
+  const scale = mobileField ? 1.18 + 0.12 * pulse : 1 + 0.15 * pulse;
+  if (mobileField) {
+    col = col === sky ? "#48ffed" : col === yellow ? "#ffda32" : "#ff3748";
+    tip = Math.max(46, tip);
+  }
   ctx.save();
   ctx.translate(Math.round(px) + 0.5, Math.round(tip));
   ctx.scale(scale, scale);
   ctx.translate(-0.5, -5);
+  if (mobileField)
+    for (let k = 0; k < 7; k++) rect(k - 6, k - 1.75, 13 - 2 * k, 1.75, "#02152a");
   for (let k = 0; k < 6; k++) rect(k - 5, k - 1, 11 - 2 * k, 1, black);
   for (let k = 0; k < 4; k++) rect(k - 4, k, 9 - 2 * k, 1, col);
   rect(-2, 0, 5, 1, white);
@@ -259,7 +270,12 @@ function gameBar() {
       1.5,
       i === g.off ? yellow : shade(color, 0.25),
     );
-    helmet(selected[i], edge + d * 12, 1, 19, !!i);
+    if (mobileField) {
+      ctx.save();
+      ctx.scale(1, 1 / scoreScale);
+      helmet(selected[i], edge + d * 12, 0.6, 15, !!i);
+      ctx.restore();
+    } else helmet(selected[i], edge + d * 12, 1, 19, !!i);
     lettering(
       team.abbr,
       edge + d * 24,
@@ -271,7 +287,7 @@ function gameBar() {
     );
     if (i && g.rival)
       lettering(g.rival.handle, edge + d * 24, 15, 5, white, "right", sw - 47);
-    lettering(g.score[i], end - d * 13, 10, 11, white, "center", 20);
+    lettering(g.score[i], end - d * 13, 10, mobileField ? 12 : 11, white, "center", 20);
     if (i === g.off) arrow(end + d * 2, 10, d, yellow, 3);
   }
   const kick =
@@ -333,13 +349,20 @@ function kickGauge(aim) {
   const punt = g.kind === "punt";
   const y = aim ? 15 : punt ? 10 : 160;
   const tooFar = aim && !inKickRange(i);
+  ctx.save();
+  if (mobileField && (aim || punt)) {
+    // Fit the gauge between the scoreboard and the wide players' helmets.
+    ctx.translate(0, 36);
+    ctx.scale(1, 0.55);
+    ctx.translate(0, -22);
+  }
   if (aim) {
     panel(6, 22, 244, 20, 2, navy, "#618698");
     lettering(
       tooFar ? "OUT OF RANGE" : "AIM CENTER",
       216,
       32,
-      7,
+      mobileField ? 10 : 7,
       tooFar ? yellow : sky,
       "center",
       57,
@@ -348,8 +371,8 @@ function kickGauge(aim) {
     ctx.translate(-29, -6);
   } else if (punt) {
     panel(-9, 22, 274, 20, 3, navy, "#63879b");
-    lettering(caption, -3, 32, 6.5, white, "left", 59);
-    lettering(Math.round(v * 100) + "%", 259, 32, 7.3, sky, "right", 23);
+    lettering(caption, -3, 32, mobileField ? 10 : 6.5, white, "left", 59);
+    lettering(Math.round(v * 100) + "%", 259, 32, mobileField ? 10 : 7.3, sky, "right", 23);
     ctx.save();
     ctx.translate(17, 0);
   } else {
@@ -406,6 +429,7 @@ function kickGauge(aim) {
   rect(x - 2, y + 15, 5, 2, white);
   rect(x - 2, y + 28, 5, 2, white);
   if (aim || punt) ctx.restore();
+  ctx.restore();
 }
 
 function actionButton(label, x, y, w, h, act, primary = false) {

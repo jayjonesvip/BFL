@@ -119,10 +119,10 @@ const runningCrests = {
   BAL: [0x77, 0x3e, 0x08, 0x14],
   HOU: [0x63, 0x36, 0x1c, 0x08],
 };
-function uniformSprite(pose, i, num = 7, left = false) {
+function uniformSprite(pose, i, num = 7, left = false, outline = false) {
   const team = club(i),
     side = uniformSide(i),
-    key = [team.abbr, side, pose, num, left].join("/");
+    key = [team.abbr, side, pose, num, left, outline].join("/");
   if (suitCache.has(key)) return suitCache.get(key);
   const kit = team.uniforms[side],
     number = String(num);
@@ -149,6 +149,15 @@ function uniformSprite(pose, i, num = 7, left = false) {
   const pixels = new Uint32Array(image.data.buffer);
   for (let j = 0; j < 1920; j++)
     pixels[j] = palette[playerPixels[pose * 1920 + j]];
+  // Expand opaque silhouettes by one source pixel once per cached sprite.
+  if (outline) {
+    const mask = pixels.slice();
+    for (let j = 0; j < pixels.length; j++) {
+      if (!mask[j] && (mask[j - 48] || mask[j + 48] ||
+          (j % 48 && mask[j - 1]) || (j % 48 !== 47 && mask[j + 1])))
+        image.data.set([2, 11, 26, 213], j * 4);
+    }
+  }
   c.putImageData(image, 0, 0);
   const crest = art.crests[pose];
   if (crest) {
@@ -314,7 +323,7 @@ function drawAthlete(a, x, y, stance, moving, frame) {
     ctx.rotate(react.tilt * (left ? -1 : 1));
     ctx.translate(0, 5);
   }
-  const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left);
+  const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
   ctx.drawImage(
     (mode === "ready" || (mode === "kick" && g.kind === "punt")) &&
       stance &&
@@ -526,7 +535,7 @@ function passTrail(cam) {
     for (let n = 0; n < steps; n++) {
       const u = n / steps,
         xx = x + (X - x) * u - cam,
-        yy = 47 + y + (Y - y) * u;
+        yy = Math.max(mobileField ? 41 : -Infinity, 47 + y + (Y - y) * u);
       ctx.fillStyle = "#ff8b22";
       ctx.fillRect(xx - p * 1.4, yy - p * 1.4, 2.8 * p + 0.5, 2.8 * p + 0.5);
       ctx.fillStyle = p > 0.5 ? "#fff5ae" : "#ffcc40";

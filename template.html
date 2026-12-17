@@ -151,7 +151,7 @@ body:has(#rotate[open]) main{visibility:hidden}
  main:not(.live){width:min(100vw,calc((100dvh - 76px)*1.375));min-width:0}
 }
 __SHELL__
-#railBrand{display:none}
+#railBrand,#fieldInfo{display:none}
 @media (orientation:landscape) and (pointer:coarse){
  #cross{
    width:var(--pad-size);height:var(--pad-size);position:relative;
@@ -195,6 +195,34 @@ __SHELL__
  }
  main.live.classic #console{width:var(--play);margin:0;z-index:2;grid-area:1/1}
  main.live.classic canvas{aspect-ratio:4/3;width:100%;height:auto;outline:1px solid #436078;box-shadow:0 0 0 5px #030c17,0 0 0 6px #335069,0 0 30px #010817a6}
+ /* Reserve thumb space first. Only the on-field camera uses the shorter frame. */
+ main.live.classic.field-view{
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --usable:calc(100vw - var(--safe-left) - var(--safe-right));
+  --wing:min(18.8vw,clamp(98px,27dvh,210px));
+  --play:min(calc(100dvh * 298 / 191),calc(var(--usable) - 2 * var(--wing)),1200px);
+  --room:calc((var(--usable) - var(--play)) / 2);
+  --mid:calc(var(--room) / 2 + var(--safe-right));
+  --left-mid:calc(var(--room) / 2 + var(--safe-left));
+  padding-left:var(--safe-left);padding-right:var(--safe-right);
+  --pad-size:min(calc(var(--room) - 16px),44dvh,212px);
+  --key-size:min(calc(var(--room) - 22px),21dvh,100px);
+ }
+ main.live.classic.field-view canvas{aspect-ratio:298/191}
+ main.live.classic.field-view #fieldInfo:not(:empty){
+  position:absolute;left:var(--left-mid);top:82%;transform:translate(-50%,-50%);
+  display:flex;gap:6px;align-items:center;justify-content:center;
+  width:max-content;min-width:min(68px,80%);max-width:calc(var(--room) - 12px);
+  color:#65ffed;background:#081b2dda;border:1px solid #395970;border-radius:6px;
+  padding:4px 8px;box-shadow:0 2px #051323;text-align:center;
+  font:400 clamp(13px,4.3dvh,20px)/1.2 var(--type);letter-spacing:.04em;pointer-events:none
+ }
+ #fieldInfo[data-role="defense"]:before,#fieldInfo[data-role="carry"]:before{
+  content:"";width:13px;height:8px;background:currentColor;clip-path:polygon(0 0,100% 0,50% 100%)
+ }
+ main.live.classic.field-view #fieldInfo:is([data-role="carry"],[data-role="notice"]){color:#ffce53}
+ main.live.classic.field-view #fieldInfo[data-role="target"]{color:#ff91d4}
  main.live.classic #game-stats,main.live.classic nav>:not(#pause,#full){display:none!important}
  main.live.classic.can-expand nav #full{display:inline-flex;padding:0}
  main.live.classic nav{flex-wrap:nowrap;gap:6px;position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
@@ -204,7 +232,7 @@ __SHELL__
  main.live.classic #cross{
   /* Inset the art inside the touch area and account for the 6px field frame. */
   padding:clamp(3px,.55vw,5px);background-origin:content-box;background-repeat:no-repeat;
-  position:absolute;left:calc(var(--mid) - 3px);top:54%;transform:translate(-50%,-50%);
+  position:absolute;left:calc(var(--left-mid,var(--mid)) - 3px);top:54%;transform:translate(-50%,-50%);
   touch-action:none;-webkit-touch-callout:none;filter:drop-shadow(0 4px 1px #020b18a6)
  }
  main.live.classic #pad button{touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -215,6 +243,7 @@ __SHELL__
  main.live.classic #pad #fire button{margin:0;padding:0;min-height:0;min-width:0;border:2px solid #ffffff59;font-family:var(--type)}
  main.live.classic #fire button:after{top:calc(100% + 11px);font:400 clamp(11px,3.65dvh,16px) var(--type);line-height:1.1;white-space:nowrap;letter-spacing:.085em}
  main.live #railBrand{display:block;width:min(calc(var(--room) * .66),28dvh,138px);position:absolute;left:var(--mid);top:10%;transform:translate(-50%,-50%);filter:drop-shadow(0 3px #040e1d);pointer-events:none}
+ main.live.field-view #railBrand{left:var(--left-mid)}
  main.live.classic.reviewing{
   --bar:calc(104px + env(safe-area-inset-bottom));
   --play:min(calc((100dvh - var(--bar)) * 4 / 3),100vw);
@@ -322,6 +351,7 @@ __SHELL__
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
 <svg id="railBrand" viewBox="0 0 610 195" aria-hidden="true"><use href="#brandArt"/></svg>
+<div id="fieldInfo"></div>
 <div id="pad"><div id="cross"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">▼</button></div><div id="fire"><button data-key="KeyZ">Z</button><button data-key="KeyX">X</button></div></div>
 <section id="review" hidden aria-label="Instant replay">
 <div class="line"><strong>REPLAY</strong><span id="result"></span><output id="counter"></output></div>
