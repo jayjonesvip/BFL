@@ -101,6 +101,8 @@ On offense, the fourth-down prompt highlights **Punt** on your side of midfield,
 
 Aim the hit stick with the arrows or D-pad, or release the direction to charge toward the runner’s current position. You can knock through one blocker. A miss leaves your defender down briefly.
 
+On runs, scrambles and completed passes, the base fumble chances are **1%** for a regular tackle, **1.5%** for a dive, **5%** for a hit stick and **12%** for a monster hit. Only one rate applies per tackle. Each ball security point above or below 8 changes the base chance by 5% of that rate. For example, a hit stick against a runner rated 12 has a 4% chance. Sacks and returns remain exempt.
+
 Release the controls after the whistle so your next input counts as a fresh play call. When you defend, the CPU waits 1.5 seconds after lineup or a pre-snap switch. On tipped passes and live fumbles, players chase the ball automatically. Take over with the arrows after a recovery.
 
 ## Build and test

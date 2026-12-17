@@ -4069,6 +4069,15 @@ function contacts(off, def) {
   g.grab = { a: d, t: 0, power: 0, defTaps: 0, manual };
   tone("hit");
 }
+// Roll once per tackle. A monster hit supersedes the move that caused it.
+function fumbleChance(security, impact) {
+  const base = impact?.monster ? 0.12
+    : impact?.hitStick ? 0.05
+    : impact?.dive ? 0.015
+    : 0.01;
+  // The existing carry rating centers on 8. Each point changes the base by 5%.
+  return base * (1 + (8 - security) * 0.05);
+}
 function tackle(defender = g.grab?.a) {
   g.stopper = defender?.p;
   if (defender) credit(defender, "tackles");
@@ -4083,8 +4092,9 @@ function tackle(defender = g.grab?.a) {
       (defender?.dx || 0) - c.dx,
       (defender?.dy || 0) - c.dy,
     );
-    const hard = chargingInto(defender, c) || !!defender?.dive ||
-      (g.pass && c === g.qb) || speed >= 1.6;
+    const hitStick = chargingInto(defender, c);
+    const dive = !!defender?.dive;
+    const hard = hitStick || dive || (g.pass && c === g.qb) || speed >= 1.6;
     // Only velocity into the runner counts. Glancing contact and pileups don't qualify.
     const closing =
       defender && len
@@ -4095,6 +4105,8 @@ function tackle(defender = g.grab?.a) {
     g.impact = {
       t: ticks,
       hard,
+      hitStick,
+      dive,
       monster,
       x: len ? dx / len : -dir(g.off),
       y: len ? dy / len : 0,
@@ -4103,7 +4115,7 @@ function tackle(defender = g.grab?.a) {
   }
   tone(g.impact?.monster ? "monsterHit" : g.impact?.hard ? "bigHit" : "tackle");
   if (g.impact?.monster) tone("monsterCrowd");
-  if (!g.returning && !g.pass && pick(1000) < Math.max(2, 16 - c.p.v)) {
+  if (!g.returning && !g.pass && Math.random() < fumbleChance(c.p.v, g.impact)) {
     return startFumble(defender);
   }
   checkInjury(c);
