@@ -3,6 +3,7 @@ for (const name of [
   "site-test",
   "check",
   "shell-test",
+  "film-test",
   "history-test",
   "season-test",
   "player-stats-test",

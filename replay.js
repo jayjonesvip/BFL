@@ -11,18 +11,7 @@ function createReplay() {
     running = false,
     speed = 0.5,
     result = "";
-  function capture(first) {
-    if (first) {
-      owner = g;
-      frames = [];
-      marks = [];
-      done = false;
-    }
-    if (
-      !first &&
-      (!frames.length || done || !["live", "airKick", "dead"].includes(mode))
-    )
-      return;
+  function snapshot() {
     const actors = g.actors.map(
       ({
         i,
@@ -159,6 +148,22 @@ function createReplay() {
         toY: g.flight.toY,
       },
     };
+    return state;
+  }
+  function capture(first) {
+    if (first) {
+      owner = g;
+      frames = [];
+      marks = [];
+      done = false;
+    }
+    if (
+      !first &&
+      (!frames.length || done || !["live", "airKick", "dead"].includes(mode))
+    )
+      return;
+    const state = snapshot();
+    const { pickReturn, completed, age, returning } = state;
     const prev = frames.at(-1)?.state;
     function mark(name) {
       marks.push([name, frames.length]);
@@ -286,6 +291,7 @@ function createReplay() {
     draw,
     key,
     capture,
+    snapshot,
     tick,
     update,
     available: () => done && owner === g,

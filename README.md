@@ -14,6 +14,12 @@ Choose either team's **Players** button for passing, rushing, receiving, tackles
 
 Older saves retain whichever details were recorded at the time. Unfinished games do not count toward your record. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
 
+## Film Room
+
+Select **Film Room** next to **Trophy Case** on the main menu. Your selected team plays defense against your exhibition opponent. Pick any of the 16 defensive calls and 16 offensive plays. Colored trails follow the defenders for up to three seconds after the snap, ending early at the whistle or a change of possession.
+
+Pause, scrub the timeline, step one frame in either direction, or replay at quarter, half or full speed. The viewer works in portrait and landscape. Choose **Done** or press **Esc** to return. Practice snaps leave your record and season untouched.
+
 ## Road to Glory
 
 Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.

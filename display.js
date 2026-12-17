@@ -1,7 +1,8 @@
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
-  ctx = canvas.getContext("2d"),
+  filmRoom = $("#film"),
   main = $("main");
+let ctx = canvas.getContext("2d");
 let density = 1,
   logicalWidth = 352,
   logicalHeight = 256;
@@ -397,7 +398,7 @@ function onField() {
   drawFieldAction();
   ctx.restore();
 }
-function drawFieldAction() {
+function drawFieldAction(showControls = true) {
   field();
   let cam = fieldCam(),
     pad = fieldPad(),
@@ -526,6 +527,7 @@ function drawFieldAction() {
     if (react) ctx.restore();
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
+  if (!showControls) return;
   if (mode !== "dead") {
     if (c && !g.flight && playing(c.i))
       marker(c.x - cam, 47 + c.y - (g.highCatch ? g.highCatch.lift + 4 : 0), yellow);
@@ -791,7 +793,7 @@ function useMobileField() {
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
-  return mobile.matches && landscape.matches !== !!g;
+  return !filmRoom.open && mobile.matches && landscape.matches !== !!g;
 }
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
@@ -1347,6 +1349,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
+  if (filmRoom.open) return;
   if (needsRotation() || rotationNotice.open || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (

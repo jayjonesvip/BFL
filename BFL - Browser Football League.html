@@ -1094,6 +1094,129 @@ summary:hover .match-line {
 #roadDetails details:not(.past-game) .player-lines{margin-bottom:14px}
 #roadDetails:has(details .roadRow)::before{content:"Select a season for player stats";display:block;margin:0 0 10px;color:#c1dcef;font-size:15px}
 
+#titleActions .extras { margin-top: 0; container-type: inline-size }
+#titleActions .extras #trophyBtn {
+  padding-inline: 3px;
+  gap: 5px;
+  font-size: min(clamp(16px, 2.3dvh, 22px), 4.7cqw);
+  white-space: nowrap;
+}
+#titleActions #filmBtn {
+  min-height: clamp(40px, 5.4dvh, 52px);
+  color: var(--mint);
+}
+#film {
+  --gap: clamp(8px, 1.4dvh, 14px);
+  padding: var(--gap);
+  width: min(96vw, 1100px, max(640px, (100dvh - 224px) * 1.77));
+  max-width: 98vw;
+  max-height: 98dvh;
+  color: var(--paper);
+  background: linear-gradient(150deg, #15344c, #061426 60%);
+  border: 1px solid #446880;
+  border-radius: 10px;
+  font: 16px var(--type);
+  text-transform: uppercase;
+  overscroll-behavior: contain;
+}
+#film[open] { display: grid; gap: var(--gap) }
+#film::backdrop { background: #020b19df; backdrop-filter: blur(6px) }
+#film header, .filmControls, #filmKey, #film label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#filmTitle {
+  margin: 0 auto 0 0;
+  font: 26px var(--type);
+  color: var(--mint);
+  letter-spacing: .045em;
+}
+#film label { color: var(--mint); font-size: 14px }
+#film label + label { color: var(--amber) }
+#film select, #film button {
+  font: inherit;
+  letter-spacing: .025em;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+#film select {
+  color: var(--paper);
+  background: #0b2136;
+  border: 1px solid #52748b;
+  border-radius: 5px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#film header select { font-size: 16px }
+#film button:disabled { opacity: .5; cursor: default }
+#film #filmPlay { background: var(--amber); color: var(--ink); width: 74px }
+#filmScreen canvas { box-shadow: none; outline-color: #42657e; touch-action: auto }
+#filmSeek { flex: 1; min-width: 0; margin: 0; height: 32px; accent-color: var(--mint); cursor: pointer }
+#filmTime { font-variant-numeric: tabular-nums; color: var(--amber); min-width: 48px; text-align: center }
+#filmKey { gap: 6px 18px; flex-wrap: wrap; color: #d2e4ef; font-size: 14px }
+#filmKey span::before {
+  content: "";
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+  width: 14px;
+  height: 5px;
+  background: var(--trail);
+}
+#filmTip { margin: 0; color: #c2dceb; text-transform: none; font: 500 15px/1.4 system-ui, sans-serif }
+@media (max-width: 820px), (max-height: 650px) {
+  #film header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #filmClose { grid-column: 2; grid-row: 1; justify-self: end }
+  #film label { display: grid; gap: 3px }
+  #film .filmControls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+  #film #filmPlay, #film .filmControls button { width: 100%; font-size: 14px; padding-inline: 1px }
+  #filmSeek { grid-column: span 2; width: 100% }
+  #filmSpeed { font-size: 14px; padding-inline: 2px }
+  #filmKey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 13px }
+  #filmKey span::before { width: 10px; margin-right: 4px }
+}
+@media (max-width: 430px) {
+  #film header select { font-size: clamp(13px, 4vw, 16px); padding-inline: 3px }
+}
+@media (orientation: portrait) and (max-width: 820px) {
+  #film { width: min(96vw, max(300px, (100dvh - 346px) * 1.77)) }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  #film { width: min(96vw, max(300px, (100dvh - 346px) * 1.33)) }
+}
+@media (orientation: landscape) and (max-height: 710px) {
+  #film[open] {
+    width: min(99vw, calc((100dvh - 88px) * 1.77 + 222px));
+    max-height: 99dvh;
+    grid-template-columns: minmax(0, 1fr) 188px;
+    grid-template-rows: auto auto 1fr;
+    gap: 6px 10px;
+    padding: 7px;
+  }
+  #film header, #film .filmControls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 14px }
+  #film header { grid-column: 2; grid-row: 1 }
+  #filmTitle { font-size: 18px }
+  #filmClose { grid-column: 2; grid-row: 1; justify-self: stretch }
+  #film label { grid-column: span 2; display: grid; grid-template-columns: 44px 1fr; font-size: 12px; gap: 2px }
+  #film select, #film button, #film header select { min-height: 34px; font-size: 14px; padding: 3px 4px; width: 100% }
+  #filmScreen { grid-column: 1; grid-row: 1 / 4; align-self: center }
+  #film .filmControls { grid-column: 2; grid-row: 2 }
+  #filmSeek { grid-column: span 2; width: 100%; height: 24px }
+  #film #filmPlay { width: 100% }
+  #filmKey { display: flex; grid-column: 1; grid-row: 4; gap: 4px 9px; font-size: 12px; justify-content: center }
+  #filmKey span::before { width: 9px; margin-right: 4px }
+  #filmTip { grid-column: 2; grid-row: 3 / 5; font-size: 13px }
+}
+@media (orientation: landscape) and (min-height: 430px) and (max-height: 710px) {
+  #film[open] { grid-template-columns: minmax(0, 1fr) 230px; gap: 12px }
+  #film header, #film .filmControls { gap: 9px }
+  #film select, #film button, #film header select { min-height: 40px; font-size: 16px }
+  #film label { grid-template-columns: 56px 1fr; font-size: 14px }
+  #filmTip, #filmKey { font-size: 15px }
+}
+
 #railBrand,#fieldInfo{display:none}
 @media (orientation:landscape) and (pointer:coarse){
  #cross{
@@ -1432,12 +1555,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
     <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
-    <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
+    <div class="tools extras">
+      <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
+      <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
+    </div>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
 </section>
+<dialog id="film" aria-labelledby="filmTitle">
+  <header>
+    <h2 id="filmTitle">Film Room</h2>
+    <label>Defense<select id="filmDefense"></select></label>
+    <label>Offense<select id="filmOffense"></select></label>
+    <button id="filmClose" autofocus>Done</button>
+  </header>
+  <div id="filmScreen"></div>
+  <div class="filmControls">
+    <button id="filmPlay">Pause</button>
+    <button id="filmRestart">Replay</button>
+    <button id="filmPrev" aria-label="Previous frame">−1 frame</button>
+    <button id="filmNext" aria-label="Next frame">+1 frame</button>
+    <input type="range" id="filmSeek" aria-label="Frame after snap" min="0" value="0">
+    <span id="filmTime"></span>
+    <select id="filmSpeed" aria-label="Playback speed">
+      <option value="0.25">¼×</option>
+      <option value="0.5" selected>½×</option>
+      <option value="1">1×</option>
+    </select>
+  </div>
+  <div id="filmKey"></div>
+  <p id="filmTip"></p>
+</dialog>
 <dialog id="history" aria-labelledby="history-title">
   <header><span id="history-title">GAME HISTORY</span><span id="past-totals"></span><button id="close-history" autofocus>Done</button></header>
   <p id="history-note" hidden>Earlier games count toward your record, but their details aren’t available.</p>
@@ -1559,9 +1709,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script>"use strict";
 // All field positions are in native pixels. The goal lines are at x = 0 and 800.
 // The simulation advances in 60 Hz ticks independent of display refresh.
+// Film Room supplies its own repeatable sequence during a practice snap.
+let gameRandom = () => Math.random();
 const { teams, plays, colors, playSlots } = BFL_DATA,
   clamp = (v, min, max) => Math.max(min, Math.min(max, v)),
-  pick = (n) => Math.floor(Math.random() * n);
+  pick = (n) => Math.floor(gameRandom() * n);
 const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
   dir = (i) => 1 - 2 * i,
   yard = (x, i) => (i ? 100 - x / 8 : x / 8),
@@ -1671,7 +1823,7 @@ const rivalStyles = [
 ];
 function cpuPlay(passChance) {
   const index = pick(8);
-  return (Math.random() < passChance ? playSlots.pass : playSlots.run)[index];
+  return (gameRandom() < passChance ? playSlots.pass : playSlots.run)[index];
 }
 function rivalOffense(need) {
   const style = g.rival.style;
@@ -1818,8 +1970,8 @@ function launch() {
   const power = playing(g.kicker)
     ? g.meter
     : goalKick()
-      ? 0.36 + Math.random() * 0.28
-      : 0.72 + Math.random() * 0.28;
+      ? 0.36 + gameRandom() * 0.28
+      : 0.72 + gameRandom() * 0.28;
   launchAt(power);
 }
 function kickoffStyle(m) {
@@ -4195,7 +4347,7 @@ function tackle(defender = g.grab?.a) {
   }
   tone(g.impact?.monster ? "monsterHit" : g.impact?.hard ? "bigHit" : "tackle");
   if (g.impact?.monster) tone("monsterCrowd");
-  if (!g.returning && !g.pass && Math.random() < fumbleChance(c.p.v, g.impact)) {
+  if (!g.returning && !g.pass && gameRandom() < fumbleChance(c.p.v, g.impact)) {
     return startFumble(defender);
   }
   checkInjury(c);
@@ -6003,18 +6155,7 @@ function createReplay() {
     running = false,
     speed = 0.5,
     result = "";
-  function capture(first) {
-    if (first) {
-      owner = g;
-      frames = [];
-      marks = [];
-      done = false;
-    }
-    if (
-      !first &&
-      (!frames.length || done || !["live", "airKick", "dead"].includes(mode))
-    )
-      return;
+  function snapshot() {
     const actors = g.actors.map(
       ({
         i,
@@ -6151,6 +6292,22 @@ function createReplay() {
         toY: g.flight.toY,
       },
     };
+    return state;
+  }
+  function capture(first) {
+    if (first) {
+      owner = g;
+      frames = [];
+      marks = [];
+      done = false;
+    }
+    if (
+      !first &&
+      (!frames.length || done || !["live", "airKick", "dead"].includes(mode))
+    )
+      return;
+    const state = snapshot();
+    const { pickReturn, completed, age, returning } = state;
     const prev = frames.at(-1)?.state;
     function mark(name) {
       marks.push([name, frames.length]);
@@ -6278,6 +6435,7 @@ function createReplay() {
     draw,
     key,
     capture,
+    snapshot,
     tick,
     update,
     available: () => done && owner === g,
@@ -13150,6 +13308,203 @@ function createRoadBoard() {
   return { open, close };
 }
 
+// Capture the first three seconds once per matchup. No title, match, replay
+// or random state from the practice snap survives this synchronous call.
+function recordFilm(defense, offense) {
+  const saved = { g, mode, ticks, held, overlay, observePlay, sound, gameRandom };
+  const frames = [];
+  let seed = 228;
+  try {
+    gameRandom = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    observePlay = fieldEffects;
+    sound = false;
+    ticks = 0;
+    held = new Set();
+    newGame();
+    drive(1, 400);
+    g.calls = [defense, offense];
+    lineup();
+    while (g.age < g.snapAt - 1) step();
+    const save = () => frames.push({ state: replay.snapshot(), mode, ticks });
+    save();
+    step(); // CPU snap
+    while (frames.length <= 180 && mode === "live") {
+      step();
+      if (g.off !== 1) break;
+      save();
+    }
+    return frames;
+  } finally {
+    ({ g, mode, ticks, held, overlay, observePlay, sound, gameRandom } = saved);
+  }
+}
+
+function installFilmRoom() {
+  const defense = $("#filmDefense"), offense = $("#filmOffense"),
+    seek = $("#filmSeek"), toggle = $("#filmPlay"), speed = $("#filmSpeed");
+  const field = document.createElement("canvas");
+  const narrow = matchMedia("(max-width: 640px) and (orientation: portrait)");
+  field.setAttribute("aria-label", "Defender movement after the snap");
+  const filmContext = field.getContext("2d");
+
+  for (const page of ["run", "pass"]) {
+    for (const selector of [defense, offense]) {
+      const defending = selector === defense;
+      const group = document.createElement("optgroup");
+      group.label = page.toUpperCase() + (defending ? " DEFENSE" : " PLAYS");
+      for (const id of (defending ? defenseSlots : playSlots)[page]) {
+        const name = defending ? coverages[id].name : plays[club(1).book[id]].name;
+        group.append(new Option(name, id));
+      }
+      selector.append(group);
+    }
+  }
+  defense.value = "3";
+  offense.value = "12";
+  const colors = {
+    rush: "#ffb84e", blitz: "#ff5c70", zone: "#61ffdf", man: "#9dcfff",
+    spy: "#ffe653", fit: "#e0a7ff", edge: "#ff966e",
+  };
+  for (const [role, color] of Object.entries(colors)) {
+    const label = document.createElement("span");
+    label.style.setProperty("--trail", color);
+    label.textContent = role;
+    $("#filmKey").append(label);
+  }
+
+  let frames = [], at = 0, running = false, timer = 0, last = 0, animation;
+  // Keep a steady camera while scrubbing. On portrait phones trim empty
+  // turf from both ends, leaving room for every player across the clip.
+  function fitFilm() {
+    let left = Infinity, right = -Infinity;
+    for (const { state } of frames) {
+      for (const a of state.actors) {
+        left = Math.min(left, a.x);
+        right = Math.max(right, a.x);
+      }
+    }
+    const width = narrow.matches ? clamp(Math.ceil(right - left + 36), 298, 398) : 398;
+    for (const { state } of frames) state.cam = (left + right) / 2 - 128;
+    field.width = width * 3;
+    field.height = 672;
+    field.style.aspectRatio = width + "/224";
+    filmContext.scale(3, 3);
+    filmContext.imageSmoothingEnabled = false;
+  }
+  narrow.addEventListener("change", () => {
+    if (!filmRoom.open) return;
+    fitFilm();
+    draw();
+  });
+  function draw() {
+    const saved = { g, mode, ticks, ctx, logicalWidth };
+    const call = coverages[+defense.value], play = plays[club(1).book[+offense.value]];
+    try {
+      ({ state: g, mode, ticks } = frames[at]);
+      ctx = filmContext;
+      const w = logicalWidth = field.width / 3;
+      ctx.save();
+      ctx.translate(fieldPad(), 0);
+      drawFieldAction(false);
+      const cam = fieldCam();
+      ctx.lineCap = ctx.lineJoin = "round";
+      call.roles.forEach((r, k) => {
+        const role = r.fit && !frames[0].state.pass ? "fit"
+          : r.role === "rush" && r.depth > 8 ? "blitz" : r.role;
+        const ink = colors[role];
+        ctx.beginPath();
+        for (let n = 0; n <= at; n++) {
+          const a = frames[n].state.actors[11 + k];
+          ctx.lineTo(a.x - cam, 46 + a.y);
+        }
+        ctx.strokeStyle = "#031424cc";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        const a = g.actors[11 + k];
+        ctx.beginPath();
+        ctx.arc(a.x - cam, 46 + a.y, 2.35, 0, 2 * Math.PI);
+        ctx.fillStyle = ink;
+        ctx.fill();
+        ctx.lineWidth = 0.85;
+        ctx.strokeStyle = "#00132e";
+        ctx.stroke();
+      });
+      ctx.restore();
+      rect(0, 0, w, 28, "#10283b");
+      badge(ctx, 21, 14, 31);
+      lettering(call.name, 45, 14, 10, sky, "left", w / 2 - 56);
+      lettering("VS", w / 2, 14, 8, white, "center");
+      lettering(play.name, w - 11, 14, 10, yellow, "right", w / 2 - 30);
+      rect(0, 211, w, 13, "#10283b");
+      lettering(club(0).abbr + "    /    DEFENSE", 8, 217, 6, sky);
+      lettering(at ? "FRAME  " + at : "PRE-SNAP", w / 2, 217, 6, white, "center");
+      lettering(club(1).abbr + "    /    OFFENSE", w - 8, 217, 6, yellow, "right");
+    } finally {
+      ({ g, mode, ticks, ctx, logicalWidth } = saved);
+    }
+    seek.value = at;
+    $("#filmTime").textContent = (at / 60).toFixed(2) + " s";
+    $("#filmPrev").disabled = at === 0;
+    $("#filmNext").disabled = at === frames.length - 1;
+  }
+  function move(frame, play = false) {
+    at = clamp(frame, 0, frames.length - 1);
+    running = play;
+    toggle.textContent = play ? "Pause" : "Play";
+    last = performance.now();
+    timer = at === 0 && play ? -900 : 0;
+    draw();
+  }
+  function loadFilm() {
+    frames = recordFilm(+defense.value, +offense.value);
+    fitFilm();
+    seek.max = frames.length - 1;
+    $("#filmTip").textContent = coverages[+defense.value].tip;
+    move(0, !quietMotion.matches);
+  }
+  function update(t) {
+    if (!filmRoom.open) return;
+    if (running && !document.hidden) {
+      timer += clamp(t - last, 0, 100);
+      if (at === frames.length - 1) {
+        if (timer >= 1400) move(0, true);
+      } else {
+        const ms = 1000 / (60 * Number(speed.value));
+        if (timer >= ms) {
+          at = Math.min(at + Math.floor(timer / ms), frames.length - 1);
+          timer %= ms;
+          draw();
+        }
+      }
+    }
+    last = t;
+    animation = requestAnimationFrame(update);
+  }
+  defense.onchange = offense.onchange = loadFilm;
+  toggle.onclick = () => move(!running && at === frames.length - 1 ? 0 : at, !running);
+  $("#filmRestart").onclick = () => move(0, true);
+  $("#filmPrev").onclick = () => move(at - 1);
+  $("#filmNext").onclick = () => move(at + 1);
+  seek.oninput = () => move(+seek.value);
+  $("#filmBtn").onclick = () => {
+    held.clear();
+    $("#filmScreen").append(field);
+    filmRoom.showModal();
+    loadFilm();
+    animation = requestAnimationFrame(update);
+  };
+  $("#filmClose").onclick = () => filmRoom.close();
+  filmRoom.onclose = () => {
+    cancelAnimationFrame(animation);
+    frames = [];
+    field.remove();
+    render();
+  };
+}
+
 // Browser preferences stay independent of the per-match and rematch state.
 let atTitle = true;
 function readSetting(name, fallback = null) {
@@ -13237,6 +13592,7 @@ function showTitle() {
 function installShell() {
   restoreChoices();
   installRecord();
+  installFilmRoom();
   $("#guideBtn").prepend($("#help svg").cloneNode(true));
   for (const btn of ["#prefBtn", "#music"])
     $(btn).prepend($("#pause svg").cloneNode(true));
@@ -13265,8 +13621,9 @@ function installShell() {
 
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
-  ctx = canvas.getContext("2d"),
+  filmRoom = $("#film"),
   main = $("main");
+let ctx = canvas.getContext("2d");
 let density = 1,
   logicalWidth = 352,
   logicalHeight = 256;
@@ -13662,7 +14019,7 @@ function onField() {
   drawFieldAction();
   ctx.restore();
 }
-function drawFieldAction() {
+function drawFieldAction(showControls = true) {
   field();
   let cam = fieldCam(),
     pad = fieldPad(),
@@ -13791,6 +14148,7 @@ function drawFieldAction() {
     if (react) ctx.restore();
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
+  if (!showControls) return;
   if (mode !== "dead") {
     if (c && !g.flight && playing(c.i))
       marker(c.x - cam, 47 + c.y - (g.highCatch ? g.highCatch.lift + 4 : 0), yellow);
@@ -14056,7 +14414,7 @@ function useMobileField() {
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
-  return mobile.matches && landscape.matches !== !!g;
+  return !filmRoom.open && mobile.matches && landscape.matches !== !!g;
 }
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
@@ -14612,6 +14970,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
+  if (filmRoom.open) return;
   if (needsRotation() || rotationNotice.open || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (

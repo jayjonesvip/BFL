@@ -300,12 +300,39 @@ __SHELL__
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
     <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
-    <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
+    <div class="tools extras">
+      <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
+      <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
+    </div>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
 </section>
+<dialog id="film" aria-labelledby="filmTitle">
+  <header>
+    <h2 id="filmTitle">Film Room</h2>
+    <label>Defense<select id="filmDefense"></select></label>
+    <label>Offense<select id="filmOffense"></select></label>
+    <button id="filmClose" autofocus>Done</button>
+  </header>
+  <div id="filmScreen"></div>
+  <div class="filmControls">
+    <button id="filmPlay">Pause</button>
+    <button id="filmRestart">Replay</button>
+    <button id="filmPrev" aria-label="Previous frame">−1 frame</button>
+    <button id="filmNext" aria-label="Next frame">+1 frame</button>
+    <input type="range" id="filmSeek" aria-label="Frame after snap" min="0" value="0">
+    <span id="filmTime"></span>
+    <select id="filmSpeed" aria-label="Playback speed">
+      <option value="0.25">¼×</option>
+      <option value="0.5" selected>½×</option>
+      <option value="1">1×</option>
+    </select>
+  </div>
+  <div id="filmKey"></div>
+  <p id="filmTip"></p>
+</dialog>
 <dialog id="history" aria-labelledby="history-title">
   <header><span id="history-title">GAME HISTORY</span><span id="past-totals"></span><button id="close-history" autofocus>Done</button></header>
   <p id="history-note" hidden>Earlier games count toward your record, but their details aren’t available.</p>

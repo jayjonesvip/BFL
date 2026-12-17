@@ -1,9 +1,11 @@
 "use strict";
 // All field positions are in native pixels. The goal lines are at x = 0 and 800.
 // The simulation advances in 60 Hz ticks independent of display refresh.
+// Film Room supplies its own repeatable sequence during a practice snap.
+let gameRandom = () => Math.random();
 const { teams, plays, colors, playSlots } = BFL_DATA,
   clamp = (v, min, max) => Math.max(min, Math.min(max, v)),
-  pick = (n) => Math.floor(Math.random() * n);
+  pick = (n) => Math.floor(gameRandom() * n);
 const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
   dir = (i) => 1 - 2 * i,
   yard = (x, i) => (i ? 100 - x / 8 : x / 8),
@@ -113,7 +115,7 @@ const rivalStyles = [
 ];
 function cpuPlay(passChance) {
   const index = pick(8);
-  return (Math.random() < passChance ? playSlots.pass : playSlots.run)[index];
+  return (gameRandom() < passChance ? playSlots.pass : playSlots.run)[index];
 }
 function rivalOffense(need) {
   const style = g.rival.style;
@@ -260,8 +262,8 @@ function launch() {
   const power = playing(g.kicker)
     ? g.meter
     : goalKick()
-      ? 0.36 + Math.random() * 0.28
-      : 0.72 + Math.random() * 0.28;
+      ? 0.36 + gameRandom() * 0.28
+      : 0.72 + gameRandom() * 0.28;
   launchAt(power);
 }
 function kickoffStyle(m) {
@@ -2637,7 +2639,7 @@ function tackle(defender = g.grab?.a) {
   }
   tone(g.impact?.monster ? "monsterHit" : g.impact?.hard ? "bigHit" : "tackle");
   if (g.impact?.monster) tone("monsterCrowd");
-  if (!g.returning && !g.pass && Math.random() < fumbleChance(c.p.v, g.impact)) {
+  if (!g.returning && !g.pass && gameRandom() < fumbleChance(c.p.v, g.impact)) {
     return startFumble(defender);
   }
   checkInjury(c);
