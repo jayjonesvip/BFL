@@ -1099,18 +1099,20 @@ summary:hover .match-line {
  #cross{
    width:var(--pad-size);height:var(--pad-size);position:relative;
    grid-template:repeat(3,1fr)/repeat(3,1fr);border-radius:50%;
-   background:radial-gradient(circle,#091625 64%,#0d2031 66%,#091625 69%,#29465a 70%,transparent 71%);
+   background:radial-gradient(circle,#203d51 0%,#112b40 49%,#071627 60%,#081827 65%,#1e394e 66%,#39596c 69%,#0a1a29 70%,transparent 71%);
  }
- #cross:after{content:"";grid-area:2/2;background:radial-gradient(circle,#132638 34%,#334f63 37%,#20394d 43%);pointer-events:none}
+ #cross:after{
+   content:"";position:absolute;inset:27%;border-radius:50%;pointer-events:none;
+   transform:translate(var(--stick-x,0px),var(--stick-y,0px));
+   background:radial-gradient(circle at 50% 52%,#1d384c 0%,#28485c 48%,#3d6072 51%,#213f52 54%,#294f63 63%,#5eead8 65%,#3e9c9f 69%,#162f40 71%);
+   box-shadow:0 3px #081a29,0 5px 7px #020914ab,inset 0 2px #b3fff77d
+ }
  #pad #cross button{
-   min-width:0;min-height:0;padding:0;color:#b9e4ef;border:0;
-   border-radius:20% 20% 0 0;background:#20394d;box-shadow:inset 0 2px #43637a;
-   font: bold calc(var(--pad-size)*.11) Arial,sans-serif
+   min-width:0;min-height:0;padding:0;color:#93b5c7;border:0;
+   background:transparent;box-shadow:none;
+   font:bold calc(var(--pad-size)*.09) Arial,sans-serif
  }
- #pad #cross button:nth-child(2){border-radius:20% 0 0 20%}
- #pad #cross button:nth-child(3){border-radius:0 20% 20% 0}
- #pad #cross button:last-child{border-radius:0 0 20% 20%;box-shadow:0 3px #020b14}
- #pad #cross button.held{color:#67ffe2;background:#245865;box-shadow:inset 0 3px #0a1d2b}
+ #pad #cross button.held{color:#67ffe2;text-shadow:0 0 6px #4effda}
  #pad #fire button{
    width:var(--key-size);height:var(--key-size);position:relative;
    font-size:calc(var(--key-size)*.46);font-weight:400;
@@ -1127,6 +1129,9 @@ summary:hover .match-line {
   --play:min(calc(100dvh * 4 / 3),calc(100vw - 2 * max(var(--wing),calc(103px + var(--inset)))),1200px);
   --rail:calc((100vw - var(--play)) / 2);
   --room:calc(var(--rail) - var(--inset));
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --control-bottom:calc(var(--safe-bottom) + clamp(12px,5dvh,32px));
+  --action-label:clamp(11px,3.65dvh,16px);
   --pad-size:min(calc(var(--room) - clamp(15px,2.9vw,25px)),44dvh,212px);
   --key-size:min(calc(var(--room) - 27px),21dvh,100px);
   --mid:calc(var(--room) / 2 + var(--inset));
@@ -1154,7 +1159,8 @@ summary:hover .match-line {
  }
  main.live.classic.field-view canvas{aspect-ratio:298/191}
  main.live.classic.field-view #fieldInfo:not(:empty){
-  position:absolute;left:var(--left-mid);top:82%;transform:translate(-50%,-50%);
+  position:absolute;left:var(--left-mid);transform:translate(-50%,-50%);
+  top:min(38%,calc(100% - var(--control-bottom) - var(--pad-size) - 32px));
   display:flex;gap:6px;align-items:center;justify-content:center;
   width:max-content;min-width:min(68px,80%);max-width:calc(var(--room) - 12px);
   color:#65ffed;background:#081b2dda;border:1px solid #395970;border-radius:6px;
@@ -1175,16 +1181,17 @@ summary:hover .match-line {
  main.live.classic #cross{
   /* Inset the art inside the touch area and account for the 6px field frame. */
   padding:clamp(3px,.55vw,5px);background-origin:content-box;background-repeat:no-repeat;
-  position:absolute;left:calc(var(--left-mid,var(--mid)) - 3px);top:54%;transform:translate(-50%,-50%);
+  position:absolute;left:calc(var(--left-mid,var(--mid)) - 3px);bottom:var(--control-bottom);transform:translateX(-50%);
   touch-action:none;-webkit-touch-callout:none;filter:drop-shadow(0 4px 1px #020b18a6)
  }
  main.live.classic #pad button{touch-action:none;-webkit-tap-highlight-color:transparent}
  main.live.classic #fire{
-  position:absolute;right:var(--mid);top:54%;transform:translate(50%,-50%);
+  position:absolute;right:var(--mid);transform:translateX(50%);
+  bottom:calc(var(--control-bottom) + 11px + 1.1 * var(--action-label));
   flex-direction:column-reverse;align-items:center;gap:clamp(37px,11dvh,55px);margin:0;
  }
  main.live.classic #pad #fire button{margin:0;padding:0;min-height:0;min-width:0;border:2px solid #ffffff59;font-family:var(--type)}
- main.live.classic #fire button:after{top:calc(100% + 11px);font:400 clamp(11px,3.65dvh,16px) var(--type);line-height:1.1;white-space:nowrap;letter-spacing:.085em}
+ main.live.classic #fire button:after{top:calc(100% + 11px);font:400 var(--action-label) var(--type);line-height:1.1;white-space:nowrap;letter-spacing:.085em}
  main.live #railBrand{display:block;width:min(calc(var(--room) * .66),28dvh,138px);position:absolute;left:var(--mid);top:10%;transform:translate(-50%,-50%);filter:drop-shadow(0 3px #040e1d);pointer-events:none}
  main.live.field-view #railBrand{left:var(--left-mid)}
  main.live.classic.reviewing{
@@ -10159,7 +10166,7 @@ function modal() {
     const touch = touchLayout.matches;
     lettering(touch ? "TOUCH" : "KEYBOARD", x + 85, y - 88, 7, sky, "center");
     const rows = [
-      ["MOVE", touch ? "D-PAD" : "ARROW KEYS"],
+      ["MOVE", touch ? "THUMBSTICK" : "ARROW KEYS"],
       ["SNAP / THROW / KICK / TRUCK", "X"],
       ["CYCLE RECEIVER / RUNNER DIVE", "Z"],
       ["SWITCH BEFORE SNAP", "X OR Z"],
@@ -10178,7 +10185,7 @@ function modal() {
     });
     lettering(
       touch
-        ? "D-PAD + X   TOP ROW      D-PAD + Z   BOTTOM ROW"
+        ? "STICK + X   TOP ROW      STICK + Z   BOTTOM ROW"
         : "1–8   PLAY     4TH DOWN     P   PUNT     F   FIELD GOAL",
       x,
       y + 51,
@@ -12951,7 +12958,7 @@ function openGuide() {
   const list = $("#guideList");
   list.replaceChildren();
   for (const [label, key] of [
-    ["Move", touch ? "D-pad" : "Arrow keys"],
+    ["Move", touch ? "Thumbstick" : "Arrow keys"],
     ["Choose play", touch ? "Tap a card" : "Click or 1–8"],
     ["Fourth down", touch ? "Tap an option" : "P / F / Esc"],
     ["Snap / throw / kick", "X"],
@@ -13383,7 +13390,43 @@ function defenderClicks(cam) {
     });
   }
 }
+// Advance on simulation ticks so extra renders from touch input can't speed up the zoom.
+const runCamera = { ticks: 0, x: 128, y: 120 };
+const zoomFrames = 40;
+function updateRunCamera(first) {
+  const cam = runCamera;
+  if (first || !mobile.matches || !landscape.matches || quietMotion.matches ||
+      (mode !== "live" && mode !== "dead")) {
+    cam.ticks = 0;
+    return;
+  }
+  const c = g.carrier;
+  const running = mode === "live" && c && !g.loose && !g.pass && !g.flight &&
+    !g.transfer && (c === g.runner || g.completed || g.returning || g.recoveredAt != null);
+  if (running) {
+    // Bias the pivot downfield to preserve space ahead of the runner.
+    const rate = cam.ticks ? 0.09 : 1;
+    cam.x += (clamp(c.x - fieldCam() + dir(c.i) * 32, 26, 230) - cam.x) * rate;
+    cam.y += (clamp(47 + c.y - 5, 41, 202) - cam.y) * rate;
+  }
+  cam.ticks = clamp(cam.ticks + (running ? 1 : -1), 0, zoomFrames);
+}
+function runZoom() {
+  if (!mobileField || quietMotion.matches || (mode !== "live" && mode !== "dead")) return 1;
+  const t = runCamera.ticks / zoomFrames;
+  return 1 + 0.12 * t * t * (3 - 2 * t);
+}
 function onField() {
+  const zoom = runZoom();
+  if (zoom === 1) return drawFieldAction();
+  ctx.save();
+  ctx.translate(runCamera.x, runCamera.y);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-runCamera.x, -runCamera.y);
+  drawFieldAction();
+  ctx.restore();
+}
+function drawFieldAction() {
   field();
   let cam = fieldCam(),
     pad = fieldPad(),
@@ -14490,8 +14533,13 @@ function showActions() {
   if (fireButtons[1].dataset.action !== x) fireButtons[1].dataset.action = x;
 }
 let thumb = null;
-function clearTouchPad() {
+function centerStick() {
   thumb = null;
+  cross.style.removeProperty("--stick-x");
+  cross.style.removeProperty("--stick-y");
+}
+function clearTouchPad() {
+  centerStick();
   for (const b of document.querySelectorAll("#pad .held")) {
     held.delete(b.dataset.key);
     b.classList.remove("held");
@@ -14502,7 +14550,12 @@ function steer(e) {
   const bounds = cross.getBoundingClientRect();
   const x = e.clientX - bounds.left - bounds.width / 2,
     y = e.clientY - bounds.top - bounds.height / 2;
-  const threshold = Math.max(bounds.width * 0.105, Math.hypot(x, y) * 0.38);
+  // Follow the finger continuously inside the socket, even between the eight directions.
+  const distance = Math.hypot(x, y);
+  const travel = Math.min(1, (bounds.width * 0.235) / Math.max(1, distance));
+  cross.style.setProperty("--stick-x", x * travel + "px");
+  cross.style.setProperty("--stick-y", y * travel + "px");
+  const threshold = Math.max(bounds.width * 0.105, distance * 0.38);
   let changed = false;
   arrows.forEach((button, i) => {
     const active = [-y, -x, x, y][i] > threshold;
@@ -14536,7 +14589,7 @@ cross.onpointerup =
   cross.onlostpointercapture =
     (e) => {
       if (e.pointerId !== thumb) return;
-      thumb = null;
+      centerStick();
       for (const b of arrows) {
         held.delete(b.dataset.key);
         b.classList.remove("held");
@@ -14634,7 +14687,10 @@ window.addEventListener("blur", () => {
 const soundtrack = createMusicPlayer(),
   replay = createReplay();
 observePlay = (first) => {
-  if (BFL_DATA.modern) fieldEffects(first);
+  if (BFL_DATA.modern) {
+    updateRunCamera(first);
+    fieldEffects(first);
+  }
   replay.capture(first);
 };
 if (BFL_DATA.modern) {

@@ -362,7 +362,43 @@ function defenderClicks(cam) {
     });
   }
 }
+// Advance on simulation ticks so extra renders from touch input can't speed up the zoom.
+const runCamera = { ticks: 0, x: 128, y: 120 };
+const zoomFrames = 40;
+function updateRunCamera(first) {
+  const cam = runCamera;
+  if (first || !mobile.matches || !landscape.matches || quietMotion.matches ||
+      (mode !== "live" && mode !== "dead")) {
+    cam.ticks = 0;
+    return;
+  }
+  const c = g.carrier;
+  const running = mode === "live" && c && !g.loose && !g.pass && !g.flight &&
+    !g.transfer && (c === g.runner || g.completed || g.returning || g.recoveredAt != null);
+  if (running) {
+    // Bias the pivot downfield to preserve space ahead of the runner.
+    const rate = cam.ticks ? 0.09 : 1;
+    cam.x += (clamp(c.x - fieldCam() + dir(c.i) * 32, 26, 230) - cam.x) * rate;
+    cam.y += (clamp(47 + c.y - 5, 41, 202) - cam.y) * rate;
+  }
+  cam.ticks = clamp(cam.ticks + (running ? 1 : -1), 0, zoomFrames);
+}
+function runZoom() {
+  if (!mobileField || quietMotion.matches || (mode !== "live" && mode !== "dead")) return 1;
+  const t = runCamera.ticks / zoomFrames;
+  return 1 + 0.12 * t * t * (3 - 2 * t);
+}
 function onField() {
+  const zoom = runZoom();
+  if (zoom === 1) return drawFieldAction();
+  ctx.save();
+  ctx.translate(runCamera.x, runCamera.y);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-runCamera.x, -runCamera.y);
+  drawFieldAction();
+  ctx.restore();
+}
+function drawFieldAction() {
   field();
   let cam = fieldCam(),
     pad = fieldPad(),
@@ -1469,8 +1505,13 @@ function showActions() {
   if (fireButtons[1].dataset.action !== x) fireButtons[1].dataset.action = x;
 }
 let thumb = null;
-function clearTouchPad() {
+function centerStick() {
   thumb = null;
+  cross.style.removeProperty("--stick-x");
+  cross.style.removeProperty("--stick-y");
+}
+function clearTouchPad() {
+  centerStick();
   for (const b of document.querySelectorAll("#pad .held")) {
     held.delete(b.dataset.key);
     b.classList.remove("held");
@@ -1481,7 +1522,12 @@ function steer(e) {
   const bounds = cross.getBoundingClientRect();
   const x = e.clientX - bounds.left - bounds.width / 2,
     y = e.clientY - bounds.top - bounds.height / 2;
-  const threshold = Math.max(bounds.width * 0.105, Math.hypot(x, y) * 0.38);
+  // Follow the finger continuously inside the socket, even between the eight directions.
+  const distance = Math.hypot(x, y);
+  const travel = Math.min(1, (bounds.width * 0.235) / Math.max(1, distance));
+  cross.style.setProperty("--stick-x", x * travel + "px");
+  cross.style.setProperty("--stick-y", y * travel + "px");
+  const threshold = Math.max(bounds.width * 0.105, distance * 0.38);
   let changed = false;
   arrows.forEach((button, i) => {
     const active = [-y, -x, x, y][i] > threshold;
@@ -1515,7 +1561,7 @@ cross.onpointerup =
   cross.onlostpointercapture =
     (e) => {
       if (e.pointerId !== thumb) return;
-      thumb = null;
+      centerStick();
       for (const b of arrows) {
         held.delete(b.dataset.key);
         b.classList.remove("held");
@@ -1613,7 +1659,10 @@ window.addEventListener("blur", () => {
 const soundtrack = createMusicPlayer(),
   replay = createReplay();
 observePlay = (first) => {
-  if (BFL_DATA.modern) fieldEffects(first);
+  if (BFL_DATA.modern) {
+    updateRunCamera(first);
+    fieldEffects(first);
+  }
   replay.capture(first);
 };
 if (BFL_DATA.modern) {

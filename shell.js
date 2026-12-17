@@ -41,7 +41,7 @@ function openGuide() {
   const list = $("#guideList");
   list.replaceChildren();
   for (const [label, key] of [
-    ["Move", touch ? "D-pad" : "Arrow keys"],
+    ["Move", touch ? "Thumbstick" : "Arrow keys"],
     ["Choose play", touch ? "Tap a card" : "Click or 1–8"],
     ["Fourth down", touch ? "Tap an option" : "P / F / Esc"],
     ["Snap / throw / kick", "X"],

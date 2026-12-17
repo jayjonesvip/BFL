@@ -76,7 +76,11 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 ## Controls
 
-On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** and turn sideways to play in fullscreen. If the browser bar stays visible, tap the expand icon beside the gear. Some in-app browsers restrict fullscreen. Opening BFL directly in your browser can help. The landscape field shows both sidelines between the D-pad and the stacked **X** and **Z** buttons. Look below the D-pad for the player or target number and below the buttons for their current actions. Turning upright during play pauses the game. Turn back and tap **Resume**. Desktop keeps its field options and live stats panel.
+On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** and turn sideways to play in fullscreen. If the browser bar stays visible, tap the expand icon beside the gear. Some in-app browsers restrict fullscreen. Opening BFL directly in your browser can help. Turning upright during play pauses the game. Turn back and tap **Resume**. Desktop keeps its field options and live stats panel.
+
+Steer in eight directions with the **thumbstick** at the bottom left. Lift your thumb to center it. Your player or target number appears above it. The bottom right has **X** above **Z**, with the current action under each button.
+
+The mobile camera stays wide before the snap and while the ball is in flight. It eases in by up to 12% as you run or pursue the ball carrier, then pulls back after the whistle. Your device’s reduced motion setting disables the zoom.
 
 On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 
@@ -99,7 +103,7 @@ On offense, the fourth-down prompt highlights **Punt** on your side of midfield,
 
 **Last-second kicks.** With under 10 seconds left and the ball in your kicker’s range, you can kick on any down. **Before the Half** appears in the second quarter at any score. **For the Win** appears in the fourth quarter when you trail by 1–3 points. Down three, a field goal ties it and a touchdown puts you ahead. Field Goal is highlighted. Choose **Go for It** or press Esc to call a play, then use **Kick Options** to bring the prompt back.
 
-Aim the hit stick with the arrows or D-pad, or release the direction to charge toward the runner’s current position. You can knock through one blocker. A miss leaves your defender down briefly.
+Aim the hit stick with the arrows or thumbstick, or release the direction to charge toward the runner’s current position. You can knock through one blocker. A miss leaves your defender down briefly.
 
 On runs, scrambles and completed passes, the base fumble chances are **1%** for a regular tackle, **1.5%** for a dive, **5%** for a hit stick and **12%** for a monster hit. Only one rate applies per tackle. Each ball security point above or below 8 changes the base chance by 5% of that rate. For example, a hit stick against a runner rated 12 has a 4% chance. Sacks and returns remain exempt.
 

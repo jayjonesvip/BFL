@@ -118,6 +118,14 @@ const { chromium } = require("playwright-core"),
     const dir = await center('[data-key="ArrowRight"]', 1),
       up = await center('[data-key="ArrowUp"]', 1);
     const x = await center('[data-key="KeyX"]', 2);
+    const stick = () => ev(`(() => {
+      const m = new DOMMatrix(getComputedStyle(cross, "::after").transform);
+      return [m.m41, m.m42];
+    })()`);
+    const neutral = await center("#cross", 1);
+    await touch("touchStart", neutral);
+    assert.deepEqual(await ev("vector(0)"), [0, 0]);
+    await touch("touchEnd");
     await touch("touchStart", dir);
     await touch("touchMove", { ...dir, y: up.y });
     await page.waitForFunction("vector(0)[1]===-1", null, {
@@ -125,6 +133,8 @@ const { chromium } = require("playwright-core"),
       timeout: 1200,
     });
     assert.deepEqual(await ev("vector(0)"), [1, -1]);
+    const [dx, dy] = await stick();
+    assert(dx > 0 && dy < 0 && Math.hypot(dx, dy) < dir.x - neutral.x);
     await touch("touchStart", { ...dir, y: up.y }, x);
     assert.deepEqual(await ev("[mode,vector(0),held.has('KeyX')]"), [
       "live",
@@ -145,6 +155,7 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(await ev("[vector(0),held.has('KeyZ')]"), [[0, -1], true]);
     await touch("touchCancel");
     assert.equal(await ev("held.size"), 0);
+    assert.deepEqual(await stick(), [0, 0]);
     await ev(
       "for(let i=0;i<20;i++)step();endOfPlay(340,'');for(let i=0;i<134&&mode==='dead';i++)step();render()",
     );
@@ -185,6 +196,7 @@ const { chromium } = require("playwright-core"),
       assert(Math.abs(field.x * 2 + field.width - width) < 1);
       assert(Math.abs(field.y * 2 + field.height - height) < 1);
       assert(pad.x >= 0 && pad.x + pad.width < field.x);
+      assert(pad.y + pad.height / 2 > height * 0.7 && pad.y + pad.height <= height - 12);
       const left = await bounds('#cross [data-key="ArrowLeft"]');
       const right = await bounds('#cross [data-key="ArrowRight"]');
       const gap = field.x - 6 - (right.x + right.width);
@@ -192,7 +204,7 @@ const { chromium } = require("playwright-core"),
       assert(right.x + right.width <= pad.x + pad.width - 3);
       assert(top.x > field.x + field.width && top.x === bottom.x);
       assert(gear.y + gear.height < top.y && top.y + top.height < bottom.y);
-      assert(bottom.y + bottom.height + 24 < height);
+      assert(bottom.y + bottom.height + 24 < height && bottom.y + bottom.height > height * 0.83);
       assert.equal(await ev("viewWidth()"), 298);
       assert(await ev("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight"));
       // Calls use the classic canvas. The shorter field keeps both sidelines
@@ -207,7 +219,8 @@ const { chromium } = require("playwright-core"),
       assert(live.width >= field.width && live.y >= -1);
       assert(live.y + live.height <= height + 1);
       assert(cross.x >= 0 && cross.x + cross.width < live.x);
-      assert(info.y >= cross.y + cross.height && info.y + info.height <= height);
+      assert(info.y + info.height < cross.y && cross.y + cross.height <= height - 12);
+      assert(cross.y + cross.height / 2 > height * 0.7);
       assert(info.x + info.width < live.x && fire.x > live.x + live.width);
       assert.equal(await page.locator("#fieldInfo").textContent(), await ev("last(defenders()[g.chosen].p)"));
       await ev("drive(0,320);render()");
@@ -225,10 +238,26 @@ const { chromium } = require("playwright-core"),
     await ev("render()");
     assert.notEqual(await page.locator("#fieldInfo").textContent(), target);
     assert.equal(await page.locator("#fieldInfo").textContent(), await ev("'TO '+last(g.targets[g.target].p)"));
-    const inset = await page.addStyleTag({content:"main.live.classic.field-view{--safe-left:42px}"});
+    const inset = await page.addStyleTag({content:"main.live.classic.field-view{--safe-left:42px;--safe-bottom:21px}"});
     const safePad = await page.locator("#cross").boundingBox();
+    const safeZ = await page.locator('#fire [data-key="KeyZ"]').boundingBox();
     assert(safePad.x >= 42 && safePad.x + safePad.width < (await page.locator("canvas").boundingBox()).x);
+    assert(safePad.y + safePad.height <= 396 - 21 - 12);
+    assert(safeZ.y + safeZ.height + 28 <= 396 - 21);
     await inset.evaluate(el => el.remove());
+    // Hold the football state fixed and advance just the presentation clock.
+    assert.equal(await ev("snap();render();runZoom()"), 1);
+    await ev("for(let n=0;n<40;n++)updateRunCamera(false)");
+    assert.equal(await ev("runZoom()"), 1);
+    await ev("completePass(g.targets[0]);for(let n=0;n<20;n++)updateRunCamera(false)");
+    assert.equal(await ev("render();render();runZoom()"), 1.06);
+    await ev("for(let n=0;n<40;n++)updateRunCamera(false)");
+    assert.equal(await ev("runZoom()"), 1.12);
+    await page.emulateMedia({reducedMotion:"reduce"});
+    assert.equal(await ev("runZoom()"), 1);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    assert.equal(await ev("endOfPlay(320,'');updateRunCamera(false);runZoom() < 1.12 && runZoom() > 1"), true);
+    assert.equal(await ev("for(let n=0;n<40;n++)updateRunCamera(false);runZoom()"), 1);
     await ev("drive(0,320);render()");
     await ev('g.calls=[1,1];lineup();snap();step();render();held.add("KeyX")');
     const at = await ev("g.frame");

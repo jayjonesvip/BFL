@@ -468,7 +468,7 @@ function modal() {
     const touch = touchLayout.matches;
     lettering(touch ? "TOUCH" : "KEYBOARD", x + 85, y - 88, 7, sky, "center");
     const rows = [
-      ["MOVE", touch ? "D-PAD" : "ARROW KEYS"],
+      ["MOVE", touch ? "THUMBSTICK" : "ARROW KEYS"],
       ["SNAP / THROW / KICK / TRUCK", "X"],
       ["CYCLE RECEIVER / RUNNER DIVE", "Z"],
       ["SWITCH BEFORE SNAP", "X OR Z"],
@@ -487,7 +487,7 @@ function modal() {
     });
     lettering(
       touch
-        ? "D-PAD + X   TOP ROW      D-PAD + Z   BOTTOM ROW"
+        ? "STICK + X   TOP ROW      STICK + Z   BOTTOM ROW"
         : "1–8   PLAY     4TH DOWN     P   PUNT     F   FIELD GOAL",
       x,
       y + 51,
