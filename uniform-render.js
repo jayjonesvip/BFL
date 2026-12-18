@@ -335,11 +335,39 @@ function poseIndex(a, stance, moving, frame) {
   return frame + (a === g.carrier && !g.flight && !g.transfer ? 6 : 0);
 }
 const quietMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+// Visual offsets only. Keep the tackle spot, collision state and replay actors intact.
+function celebrateStop(a, hit, age) {
+  const sack = hit.celebration === "sack", monster = hit.celebration === "monster";
+  const n = age - 20, reduced = quietMotion.matches;
+  const rise = clamp(n / 12, 0, 1);
+  const side = Math.abs(hit.x) > 0.2 ? -Math.sign(hit.x) : -a.f;
+  const hop = (start, duration) => {
+    const t = clamp((n-start)/duration, 0, 1);
+    return 4*t*(1-t);
+  };
+  const up = reduced ? 0 : hop(16, 20) + (sack ? hop(43, 17) : 0);
+  let pose = 48;
+  if (reduced) pose = 69;
+  else if (n < 6) pose = 43;
+  else if (n < 13) pose = 65;
+  else if (n < 18) pose = 66;
+  else if (sack) pose = n < 34 ? 67 : n < 45 ? 65 : n < 59 ? 67 : n < 65 ? 70 : n < 76 ? 69 : 48;
+  else if (monster) pose = n < 35 ? 52 : n < 41 ? 70 : n < 74 ? 69 : 48;
+  else pose = n < 34 ? 67 : n < 40 ? 70 : n < 46 || (n >= 52 && n < 59) ? 68 : n < 52 ? 66 : n < 74 ? 69 : 48;
+  return {
+    x: side * (reduced ? 5 : 10) * rise,
+    y: clamp(a.y - hit.y * rise * 6, 1, 159) - a.y,
+    z: up * (monster ? 9 : sack ? 7 : 4),
+    tilt: up * side * 0.12,
+    pose,
+  };
+}
 function tacklePose(a) {
   const hit = g.impact;
   if (!hit || mode !== "dead" || !a) return null;
   const carrier = a === g.carrier;
   if (!carrier && a !== g.actors[hit.defender]) return null;
+  if (!carrier && hit.celebration && g.age >= 20) return celebrateStop(a, hit, g.age);
   const n = clamp(ticks - hit.t, 0, 19),
     u = Math.min(1, n / 10);
   const lift = 4 * u * (1 - u),

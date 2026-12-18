@@ -120,7 +120,8 @@ function draw(pose, i, card) {
     diagonal = pose === 2 || pose === 3;
   const action = pose === 7 ? i : -1,
     warm = pose === 8,
-    leap = pose === 9;
+    leap = pose === 9,
+    flex = pose === 10;
   const set = action === 1,
     throwing = action === 2,
     catching = action === 3;
@@ -133,7 +134,7 @@ function draw(pose, i, card) {
       : 0;
   const hip = block ? 46 + [-2, 0, 2, 2, 2, 0][i] : 46;
   // Plant, drive, reach, secure, tuck and absorb the landing.
-  const base = leap
+  const base = flex ? [54, 48, 47, 48, 48, 50][i] : leap
     ? [53, 46, 47, 47, 47, 53][i]
     : (block ? 51 : set ? 55 : catching ? 41 : warm || action === 0 ? 48 : 46) + bob;
   const x =
@@ -207,6 +208,12 @@ function draw(pose, i, card) {
       V = Y + 8;
       A = hip + offset;
       B = catching ? (far ? 52 : 58) : 68;
+      if (flex) {
+        const side = far ? 1 : -1;
+        U = hip + side * 14; V = i === 0 ? 61 : 58;
+        A = hip + side * 13; B = 68;
+        if (i === 2 && far) [U,V,A,B] = [63,48,59,59];
+      }
       if (warm && i === 5)
         [U, V, A, B] = far ? [60, 48, 78, 38] : [44, 58, 40, 68];
       if (far && card === "goal") [U, V, A, B] = [60, 52, 74, 60];
@@ -344,6 +351,16 @@ function draw(pose, i, card) {
       [X, Y, U, V, A, B] = far
         ? [52, floor - 6, 64, floor - 4, 76, floor - (down ? 0 : 10)]
         : [50, floor, 62, floor + 4, 74, floor + (down ? 4 : 0)];
+    } else if (flex) {
+      // Rise, cock the fist, punch upward, beat the chest, flex, stomp.
+      [U,V,A,B] = [
+        [[67,51,72,61],[29,52,36,63]],
+        [[69,42,73,32],[25,39,27,29]],
+        [[68,41,73,48],[28,23,25,9]],
+        [[68,43,73,35],[33,48,48,38]],
+        [[72,32,73,19],[23,32,22,19]],
+        [[68,42,76,51],[26,44,20,53]],
+      ][i][far ? 0 : 1];
     } else if (warm) {
       const gestures = [
         [
@@ -733,10 +750,12 @@ const crests = {},
   recipes = [null],
   keys = new Map(),
   cardFrames = [[1, 0, "run"], [7, 2, "pass"], [8, 5, "punt"], [8, 5, "goal"], [9, 3, "pick"]],
-  frameCount = 60 + cardFrames.length,
+  frameCount = 60 + cardFrames.length + 6,
   tiles = Buffer.alloc(frameCount * 48 * 40 * 2);
 for (let frame = 0; frame < frameCount; frame++) {
-  const { buf, label, crest } = frame >= 60
+  const { buf, label, crest } = frame >= 60 + cardFrames.length
+    ? draw(10, frame - 60 - cardFrames.length)
+    : frame >= 60
     ? draw(...cardFrames[frame - 60])
     : draw(Math.floor(frame / 6), frame % 6);
   if (crest) crests[frame] = crest;

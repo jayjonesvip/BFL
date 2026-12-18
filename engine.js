@@ -207,6 +207,7 @@ function newGame(series = [0, 0], rival = null, road = null) {
 const goalKick = () => g.kind === "fg" || g.kind === "pat";
 // Each broadcast shot gets another half second at 60 Hz, independent of the game clock.
 const extraFrames = 30,
+  celebrationFrames = 90,
   resultFrames = 104 + extraFrames,
   injuryFrames = 254 + extraFrames,
   halfShots = [120, 108, 120, 252],
@@ -3333,6 +3334,13 @@ function endOfPlay(x, label) {
   dead(label || (gain > 0 ? "+" : "") + gain + " YARDS", call);
 }
 function dead(msg, next, firstDown = null) {
+  // Only celebrate a completed stop, never a first down, injury or loose ball.
+  const hit = g.impact;
+  if (hit && hit.defender >= 0 && hit.t === ticks && !firstDown &&
+      !g.injury?.pending && !g.loose && msg !== "TOUCHDOWN!" && msg !== "TOUCHBACK" &&
+      (hit.hard || hit.monster || msg === "SACK!")) {
+    hit.celebration = msg === "SACK!" ? "sack" : hit.monster ? "monster" : "hit";
+  }
   g.firstDown = firstDown;
   if (g.rival) g.reaction = rivalReaction(msg, firstDown);
   g.msg = msg;
@@ -3509,7 +3517,7 @@ function step() {
     case "dead":
       if (g.passBounce?.[g.age]?.touch === 1) tone("ground");
       if (g.passBounce?.[g.age]?.touch === 2) tone("bounce");
-      if (g.age >= resultFrames) proceed();
+      if (g.age >= resultFrames + (g.impact?.celebration ? celebrationFrames : 0)) proceed();
       break;
     case "injury":
       if (g.age >= injuryFrames) proceed();

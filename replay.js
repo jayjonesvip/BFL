@@ -196,7 +196,7 @@ function createReplay() {
       mode === "dead" &&
       (g.hitAt === ticks || g.passBounce)
     ) {
-      const tail = g.passBounce ? g.passBounce.length - 1 : 23;
+      const tail = g.passBounce ? g.passBounce.length - 1 : g.impact?.celebration ? 23 + celebrationFrames : 23;
       for (let n = 1; n <= tail; n++)
         frames.push({
           state: { ...state, age: state.age + n },

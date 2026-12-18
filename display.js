@@ -272,7 +272,9 @@ function kickPose(direction = 1) {
 function drawPlayers(cam, stance) {
   const pad = fieldPad();
   if (BFL_DATA.modern && !stance) turf(cam);
-  for (let a of [...g.actors].sort((a, b) => a.y - b.y))
+  const focus = mode === "dead" && g.impact?.celebration && g.age >= 20
+    ? g.actors[g.impact.defender] : null;
+  for (let a of [...g.actors].sort((a, b) => a === focus ? 1 : b === focus ? -1 : a.y - b.y))
     if (a.x - cam > -12 - pad && a.x - cam < 268 + pad)
       sprite(a, a.x - cam, 47 + a.y, stance);
   if (BFL_DATA.modern && !stance) turf(cam, true);
@@ -980,7 +982,7 @@ function playCutaway(reviewing) {
   if (!g.carrier && goalKick()) return "kick";
   if (reviewing) return "";
   if (g.msg === "TOUCHDOWN!" && g.carrier) return "touchdown";
-  if (defenseResult() && g.age >= stopDelay()) return "stop";
+  if (defenseResult() && g.age >= stopDelay() + (g.impact?.celebration ? celebrationFrames : 0)) return "stop";
   return g.firstDown && g.age >= 9 ? "first" : "";
 }
 function drawPlay(reviewing) {
@@ -994,7 +996,7 @@ function drawPlay(reviewing) {
     ctx.scale(w / 398, 1);
     // Stretch just the cutaway, preserving the on-field lead-in.
     const shotTime = (start) =>
-      ((g.age - start) * (104 - start)) / (resultFrames - start);
+      ((g.age - start - (g.impact?.celebration ? celebrationFrames : 0)) * (104 - start)) / (resultFrames - start);
     if (cut === "kick") scoringBanner(shotTime(0) * 0.55, "kick");
     else if (cut === "stop") scoringBanner(shotTime(stopDelay()) * 0.63, "stop");
     else if (cut === "touchdown") scoringBanner(shotTime(0) * 0.6);
@@ -1042,7 +1044,7 @@ function drawPlay(reviewing) {
       ctx.restore();
     }
     if (mode === "dead" && !reviewing) {
-      if (g.firstDown || defenseResult()) {
+      if (g.firstDown || defenseResult() || (impact?.celebration && g.age < celebrationFrames)) {
         return scoreboard();
       }
       {

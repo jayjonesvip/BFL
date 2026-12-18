@@ -96,7 +96,7 @@ const { chromium } = require("playwright-core"),
           reverseKits = swap;
           const kit = club(0).uniforms[uniformSide(0)];
           const ink = playerPalette(kit).ink;
-          for (let pose = 0; pose < 65; pose++) {
+          for (let pose = 0; pose < 71; pose++) {
             const sprite = uniformSprite(pose, 0, 27, swap);
             const image = sprite.getContext("2d").getImageData(0, 0, 48, 40);
             const pixels = new Uint32Array(image.data.buffer);
@@ -145,7 +145,7 @@ const { chromium } = require("playwright-core"),
         }
       }
     });
-    console.log("All 65 poses across 64 uniforms passed");
+    console.log("All 71 poses across 64 uniforms passed");
     assert.deepEqual(errors, []);
   } finally {
     await b.close();
