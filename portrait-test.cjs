@@ -48,7 +48,7 @@ const { chromium } = require("playwright-core"),
       for (const y of [100, 162, 183]) {
         await tapMenu(x, y);
         assert.deepEqual(await ev("[mode,side]"), ["list", i]);
-        await tapMenu(315, 241);
+        await tapMenu(315, 517);
         assert.equal(await ev("mode"), "menu");
       }
       const team = await ev("selected[" + i + "]");
@@ -60,8 +60,8 @@ const { chromium } = require("playwright-core"),
       assert.equal(await ev("selected[" + i + "]"), team);
     }
     await tapMenu(87, 183);
-    await tapMenu(28, 46);
-    assert.deepEqual(await ev("[mode,selected[0]]"), ["menu", 0]);
+    await tapMenu(28, 60);
+    assert.deepEqual(await ev("[mode,selected[0]]"), ["menu", 4]);
     const beforeSwap = await imageKey();
     await tapMenu(165, 240);
     assert.notEqual(await imageKey(), beforeSwap);
@@ -94,7 +94,7 @@ const { chromium } = require("playwright-core"),
     const totals = () => ev(
       "Array.from(document.querySelectorAll('#game-stats tbody tr'), row => Array.from(row.cells, c => c.textContent))",
     );
-    assert.deepEqual(await totals(), [["LV", "0", "0", "0"], ["SF", "0", "0", "0"]]);
+    assert.deepEqual(await totals(), [["RNO", "0", "0", "0"], ["ABQ", "0", "0", "0"]]);
     const frame = await ev("g.frame");
     await page.tap("#pause");
     assert.deepEqual(await ev("step();[overlay,g.frame]"), ["pause", frame]);
@@ -185,9 +185,9 @@ const { chromium } = require("playwright-core"),
       drive(0,320);g.calls=[5,1];lineup();snap();interception(defenders()[0]);
       endOfPlay(200,"");render();
     `);
-    assert.deepEqual(await totals(), [["LV", "5", "0", "1"], ["SF", "0", "11", "0"]]);
+    assert.deepEqual(await totals(), [["RNO", "5", "0", "1"], ["ABQ", "0", "11", "0"]]);
     await ev("newGame();drive(0,320);render()");
-    assert.deepEqual(await totals(), [["LV", "0", "0", "0"], ["SF", "0", "0", "0"]]);
+    assert.deepEqual(await totals(), [["RNO", "0", "0", "0"], ["ABQ", "0", "0", "0"]]);
     for (const [width, height] of [
       [568,320], [600,360], [667,375], [714,392], [844,390], [1024,768],
     ]) {

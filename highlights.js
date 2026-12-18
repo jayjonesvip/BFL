@@ -82,6 +82,7 @@ function installHighlights(play) {
   function item(clip) {
     const row = document.createElement("div"), watch = document.createElement("button"),
       remove = document.createElement("button"), detail = document.createElement("small");
+    clip = { ...clip, teams: clip.teams.map(cityCode) };
     const matchup = clip.teams.join(" vs ");
     detail.textContent = [matchup, clip.quarter === 5 ? "OT" : "Q" + clip.quarter,
       clip.seconds.toFixed(1) + " s", new Date(clip.at).toLocaleString([], {

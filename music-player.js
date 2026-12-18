@@ -45,13 +45,78 @@ function createMusicPlayer() {
     if (!item) return;
     channels.delete(channel);
     const now = ac.currentTime;
+    item.gain.gain.cancelScheduledValues(now);
     item.gain.gain.setTargetAtTime(0, now, 0.003);
     item.src.stop(now + 0.016);
+  }
+  function prepareEffect(name) {
+    if (!buffers.has(name)) {
+      const pcm = renderEffect(score, name);
+      const buffer = ac.createBuffer(1, pcm.length, musicRate);
+      buffer.copyToChannel(pcm, 0);
+      buffers.set(name, buffer);
+    }
+  }
+  function warmEffects() {
+    // Keep synthesis off the critical path of a snap, throw or collision.
+    const queue = ["snap", "kick", "catch", "hit", "tackle", "bigHit", "monsterHit",
+      "tip", "ground", "bounce", "dive", "throw", "whistle", "interception"];
+    function warm() {
+      if (!queue.length) return;
+      prepareEffect(queue.shift());
+      setTimeout(warm, 16);
+    }
+    setTimeout(warm, 0);
+    setTimeout(prepareAir, 0);
+  }
+  // A narrow sweep through rushing air gives a spiral its passing whistle.
+  function prepareAir() {
+    if (!buffers.has("spiral")) {
+      const air = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const samples = air.getChannelData(0);
+      let seed = 74;
+      for (let i = 0; i < samples.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        samples[i] = seed / 2147483648 - 1;
+      }
+      buffers.set("spiral", air);
+    }
+  }
+  function passWhizz(flight) {
+    stopEffect("spiral");
+    prepareAir();
+    const src = ac.createBufferSource(), band = ac.createBiquadFilter();
+    const gain = ac.createGain(), time = ac.currentTime;
+    const duration = Math.max(0.08, (flight.t + flight.setup) / 60);
+    const peak = time + Math.min(0.045, duration * 0.38);
+    const end = time + duration;
+    src.buffer = buffers.get("spiral");
+    src.loop = true;
+    band.type = "bandpass";
+    band.Q.value = 5;
+    band.frequency.setValueAtTime(1250, time);
+    band.frequency.exponentialRampToValueAtTime(2850, peak);
+    band.frequency.exponentialRampToValueAtTime(760, end);
+    const volume = 0.82 * Number(fxLevel.value) / 100;
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(volume * 0.8, time + 0.008);
+    gain.gain.linearRampToValueAtTime(volume, peak);
+    gain.gain.linearRampToValueAtTime(volume * 0.38, time + duration * 0.84);
+    gain.gain.linearRampToValueAtTime(0, end);
+    src.connect(band).connect(gain).connect(ac.destination);
+    const item = { src, gain, time, flight };
+    channels.set("spiral", item);
+    src.onended = () => {
+      if (channels.get("spiral") === item) channels.delete("spiral");
+    };
+    src.start(time);
+    src.stop(end);
   }
   function effect(name) {
     if (name.endsWith("Crowd")) return crowd.react(name);
     const fx = score.effects[name];
     if (!fx || !Number(fxLevel.value) || panel.open) return;
+    if (name === "throw" && g?.flight && !g.flight.tip) return passWhizz(g.flight);
     const voice = !!fx.bits;
     const channel = voice ? "voice" : name;
     if (
@@ -61,12 +126,7 @@ function createMusicPlayer() {
     )
       return;
     stopEffect(channel);
-    if (!buffers.has(name)) {
-      const pcm = renderEffect(score, name);
-      const buffer = ac.createBuffer(1, pcm.length, musicRate);
-      buffer.copyToChannel(pcm, 0);
-      buffers.set(name, buffer);
-    }
+    prepareEffect(name);
     const src = ac.createBufferSource(),
       gain = ac.createGain();
     src.buffer = buffers.get(name);
@@ -223,6 +283,9 @@ function createMusicPlayer() {
     previousPeriod = g?.q;
   }
   function sync() {
+    const spiral = channels.get("spiral");
+    if (spiral && (spiral.flight !== g?.flight || spiral.flight.tip || mode !== "live" ||
+        overlay || !Number(fxLevel.value))) stopEffect("spiral");
     crowd.sync(needsRotation() || atTitle || panel.open);
     if (needsRotation() || (atTitle && !panel.open)) {
       for (const key of channels.keys()) stopEffect(key);
@@ -338,5 +401,5 @@ function createMusicPlayer() {
     closePanel();
   };
   document.addEventListener("visibilitychange", sync);
-  return { sync, effect, open: () => panel.open };
+  return { sync, effect, warmEffects, open: () => panel.open };
 }

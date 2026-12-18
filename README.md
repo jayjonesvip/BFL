@@ -4,7 +4,16 @@ Single-player 8-on-8 arcade football with 32 city teams, 8-bit graphics and a sy
 
 **[Play BFL in your browser](https://bfl.rocks/)**
 
-New players can step through five quick tips on the home screen or skip straight to a game. Open Controls → First game tutorial to review them anytime from the menus. This browser remembers when you finish or skip the tutorial.
+Open Controls → First game tutorial for five quick tips on movement, passing, defense and replays.
+
+## Cities
+
+Exhibition and Road to Glory share the same four regional groups. Your saved teams, season progress and highlights follow their helmets to the new cities.
+
+- **Northeast** — Hartford, Albany, Rochester, Syracuse, Providence, Portland (ME), Scranton, Allentown
+- **Midwest** — Akron, Dayton, Toledo, Grand Rapids, Fort Wayne, Madison, Des Moines, Branson
+- **South** — Austin, Birmingham, Memphis, Louisville, Knoxville, Charleston, Savannah, Little Rock
+- **West** — Boise, Reno, Spokane, Fresno, Tucson, Albuquerque, Colorado Springs, Salt Lake City
 
 ## Getting started
 
@@ -168,7 +177,7 @@ A change of domain starts a separate set of browser saves. Records and season pr
 
 ### Source files
 
-- `engine.js` runs the simulation at 60 ticks per second. `offense.cjs` defines the 16 offensive formations and routes. `league.json` holds the teams and simulation tables. `roster.cjs` generates 60 fictional players per city at build time, including the 30 depth chart slots. Each team has a stable seed for position-based ratings and unique jersey numbers. Season stats from before the roster change are labeled “Prior roster” when continuing an existing season.
+- `engine.js` runs the simulation at 60 ticks per second. `offense.cjs` defines the 16 offensive formations and routes. `league.json` holds city, uniform and position data. Movement, pursuit, ball flight and catch outcomes use equations in `engine.js`. `roster.cjs` generates 60 fictional players per city at build time, including the 30 depth chart slots. Each team has a stable seed for position-based ratings and unique jersey numbers. Season stats from before the roster change are labeled “Prior roster” when continuing an existing season.
 - `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record. `season.js` manages season progress and checkpoints. `season-board.js` draws the season board, matchup reveal and championship.
 - `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.

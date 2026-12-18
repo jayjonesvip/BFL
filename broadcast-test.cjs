@@ -114,7 +114,7 @@ const { chromium } = require("playwright-core"),
           // Check the pitch path as well as the inside handoff.
           drive(0, 400);
           const saved = club(0).book[0];
-          club(0).book[0] = 21;
+          club(0).book[0] = 6;
           g.calls = [0, 0];
           lineup();
           club(0).book[0] = saved;

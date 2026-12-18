@@ -48,11 +48,10 @@ const { chromium } = require("playwright-core"),
       };
       const totals = { pitch: 0, pass: 0, carry: 0, frames: 0 };
 
-      for (const id of [21, 28, 54]) {
+      for (const id of [6, 0, 10]) {
         newGame();
         drive(0, 280);
-        club(0).book[id >> 3] = id;
-        g.calls = [id >> 3, 6];
+        g.calls = [club(0).book.indexOf(id), 6];
         lineup();
         render();
         for (const d of defenders()) d.fall = 500;
@@ -151,7 +150,7 @@ const { chromium } = require("playwright-core"),
         ball = drawBall;
         return { poses: [...poses], early, gap, completed: g.completed };
       }
-      return [play(27, 51, 1, 1, 87, 4), play(170, 33, 4, 0, 92, 14), play(26, 33, 0, 0, 74, 3)];
+      return [play(27, 13, 1, 1, 87, 4), play(170, 11, 4, 0, 92, 14), play(26, 11, 0, 0, 74, 3)];
     });
     assert(catches.every((c) => c.completed), JSON.stringify(catches));
     assert.deepEqual(catches[0].poses, [54, 55, 56, 57, 58, 59]);

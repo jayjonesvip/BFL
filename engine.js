@@ -3,9 +3,13 @@
 // The simulation advances in 60 Hz ticks independent of display refresh.
 // Film Room supplies its own repeatable sequence during a practice snap.
 let gameRandom = () => Math.random();
-const { teams, plays, colors, playSlots } = BFL_DATA,
+const { teams, plays, playSlots } = BFL_DATA,
   clamp = (v, min, max) => Math.max(min, Math.min(max, v)),
   pick = (n) => Math.floor(gameRandom() * n);
+// The team index keeps helmets, uniforms, replay actors and roster seeds stable.
+const cityOrder = teams.map((_, i) => i).sort((a,b) => teams[a].order - teams[b].order);
+const divisions = ["NORTHEAST", "MIDWEST", "SOUTH", "WEST"];
+const cityCode = code => teams.find(t => t.legacy === code)?.abbr ?? code;
 const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
   dir = (i) => 1 - 2 * i,
   yard = (x, i) => (i ? 100 - x / 8 : x / 8),
@@ -716,41 +720,32 @@ function choose(i, n) {
 }
 // The first five offensive slots are the QB and four eligible receivers.
 // Linemen are ordered left to right on both sides of the ball.
-const ft = BFL_DATA.football,
-  positions = [0,2,10,6,7,15,12,16],
+const positions = [0,2,10,6,7,15,12,16],
   defensiveSlots = [17,18,19,21,22,24,25,26],
   lineStart = 5, centerSlot = 6;
 // Old saved highlights retain their original 22-player frame snapshots.
 const splitAt = () => g.actors.length === 22 ? 11 : unitSize;
 const offPlayers = () => g.actors.slice(0, splitAt()),
   defenders = () => g.actors.slice(splitAt());
-// Positive X is direction zero here. game direction zero faces left.
+// One turn is 256 headings. Keep fixed-point units for movement and replay.
+const radiansPerStep = Math.PI / 128;
 function heading(x, y) {
-  let dx = Math.abs(x),
-    dy = Math.abs(y),
-    span = Math.max(dx, dy);
-  if (!span) return 0;
-  let a = (ft.arcTan[Math.floor((256 * Math.min(dx, dy)) / span)] + 2) >> 2;
-  if (dy > dx) a = 64 - a;
-  if (x < 0) a = 128 - a;
-  return (y < 0 ? -a : a) & 255;
+  return Math.round(Math.atan2(y, x) / radiansPerStep) & 255;
+}
+function radial(angle, radius) {
+  const r = angle * radiansPerStep;
+  return [Math.round(Math.cos(r) * radius), Math.round(Math.sin(r) * radius)];
 }
 function unit(angle) {
-  let [x, y] = ft.vectors[angle & 63];
-  switch ((angle & 255) >> 6) {
-    case 1:
-      return [-y, x];
-    case 2:
-      return [-x, -y];
-    case 3:
-      return [y, -x];
-    default:
-      return [x, y];
-  }
+  return radial(angle, 2048);
 }
+const launchPace = rating => 14 + rating;
+const contactPower = rating => rating * 4;
+const throwSpeed = arm => 2 * (34 + arm);
+const catchSkill = rating => 61 + rating * 2;
 // Sprint caps include a small spread around the middle rating.
 function sprintCap(p, def) {
-  const base = (def ? ft.defMax : ft.offMax)[p.ms];
+  const base = (def ? 37 : 21) + p.ms;
   const spread =
     Math.sign(p.ms - 5) * Math.min(3, Math.floor(Math.abs(p.ms - 5) / 2));
   return base + spread - (p.group === "OL" ? 1 : 0);
@@ -772,10 +767,10 @@ function add(i, r, x, y, offenseSide = g.off) {
     f: dir(i),
     dx: 0,
     dy: 0,
-    v: ft.initial[p.rs],
+    v: launchPace(p.rs),
     start: p.rs,
     max,
-    // Normalize the different offense/defense speed tables for scripted runs.
+    // Normalize the different offense/defense speed ranges for scripted runs.
     stride: clamp(
       1 +
         0.021 * (max - (def ? 44 : 27)) +
@@ -784,7 +779,7 @@ function add(i, r, x, y, offenseSide = g.off) {
       0.8,
       1.2,
     ),
-    hp: ft.hit[p.hp],
+    hp: contactPower(p.hp),
     rp: p.rp,
     fall: 0,
     dive: 0,
@@ -808,10 +803,11 @@ function moveAngle(a, angle, speed) {
   angle &= 255;
   const delta = Math.abs(((angle - a.angle + 128) & 255) - 128);
   let manual = a.def && playing(a.i) && a.k === g.chosen;
-  let accel = ft.accel[manual && g.live < 30 ? Math.max(4, a.rp - 3) : a.rp];
+  const burst = manual && g.live < 30 ? Math.max(4, a.rp - 3) : a.rp;
+  const accel = Math.max(1, Math.round(Math.max(13 - burst, 8 - burst / 2)));
   const movementTick = mode === "ready" ? g.age : g.live;
   if (a.moved !== movementTick - 1 || delta > 32) {
-    a.v = ft.initial[a.start];
+    a.v = launchPace(a.start);
     a.clock = accel;
   } else if (--a.clock <= 0) {
     a.clock = accel;
@@ -1085,7 +1081,7 @@ function lineup() {
     runPlan: null,
     coverage: d,
     blitz: !!coverages[d].blitz,
-    pass: id >= 32,
+    pass: id >= 8,
     snapX: g.spot,
     live: 0,
     grab: null,
@@ -1381,7 +1377,7 @@ function progress(a) {
         a.max = clamp(a.max + u, 12, 100);
         break;
       case "power":
-        a.hp = ft.hit[clamp(u, 0, 15)];
+        a.hp = contactPower(clamp(u, 0, 15));
         break;
       case "powerPlus":
         a.hp = clamp(a.hp + u, 0, 128);
@@ -2053,7 +2049,7 @@ function chase(a, contain) {
     a.decision = g.live + 6 + stagger(a);
     let angle = heading(c.x - a.x, c.y - a.y);
     if (contain && c.moved >= g.live - 1)
-      angle += ft.pursuit[((c.angle - angle + 8) & 255) >> 4];
+      angle += Math.round(26 * Math.sin((c.angle - angle) * radiansPerStep));
     a.choice = angle & 255;
   }
   moveAngle(a, a.choice);
@@ -2068,7 +2064,7 @@ function cover(a, loose) {
     const axis = moving
       ? r.angle + 128
       : heading(g.carrier.x - a.x, g.carrier.y - a.y) + 128;
-    let [x, y] = ft.coverage[(((axis + 8) & 255) >> 4) + (loose ? 16 : 0)];
+    let [x, y] = radial(axis, loose ? -12 : -6);
     if (moving) {
       x += Math.round(r.dx * 10);
       y += Math.round(r.dy * 10);
@@ -2091,7 +2087,7 @@ function cover(a, loose) {
     return;
   }
   // Man coverage uses the same speed scale as the receiver. The faster
-  // pursuit table is reserved for tackling after the catch.
+  // pursuit boost is reserved for tackling after the catch.
   const pace = Math.min(a.v, sprintCap(a.p, false));
   const cushion = (a.x - r.x) * dir(g.off);
   const throttle = a.ease && cushion > 0 ? Math.min(pace, r.max) - 1 : pace;
@@ -2118,10 +2114,10 @@ function defense(a, k) {
     return;
   }
   if (a.dive) {
-    let speed = ft.dive[a.dive - 1];
-    if (speed !== 128) a.diveSpeed = speed;
+    // Carry momentum through the lunge, then slide to a stop.
+    a.diveSpeed = Math.round(67 * (1 - ((a.dive - 1) / 39) ** 1.5) ** 1.4);
     moveAngle(a, a.leap, a.diveSpeed);
-    if (++a.dive > ft.dive.length) {
+    if (++a.dive > 40) {
       a.dive = 0;
       a.fall = 60;
     }
@@ -2670,26 +2666,17 @@ function throwBall() {
   g.pending = true;
   if (g.open && g.carrier === g.qb) startThrow();
 }
-// Ball movement uses a 1:256 slope lookup and fixed-point pixels.
+// Normalize the throw direction and convert to 1/256 pixel steps.
 // The first solve estimates lead, the second supplies the released ball.
 function ballVector(dx, dy, speed) {
-  let x = Math.abs(dx),
-    y = Math.abs(dy),
-    span = Math.max(x, y);
-  let i = ft.arcTan[span ? Math.floor((256 * Math.min(x, y)) / span) : 0];
-  let [major, minor] = ft.passVectors[i].map((v) =>
-    Math.floor((v * speed) / 256),
-  );
-  const vx = (x >= y ? major : minor) * Math.sign(dx),
-    vy = (x >= y ? minor : major) * Math.sign(dy);
-  let angle = x >= y ? i >> 2 : 64 - (i >> 2);
-  if (dx < 0) angle = 128 - angle;
-  if (dy < 0) angle = 256 - angle;
+  const distance = Math.hypot(dx, dy);
+  const pace = speed * 8;
+  const scale = pace / (distance || 1);
   return {
-    vx,
-    vy,
-    angle: angle & 255,
-    t: Math.max(1, Math.floor((span * 256) / major)),
+    vx: Math.trunc(dx * scale),
+    vy: Math.trunc(dy * scale),
+    angle: heading(dx, dy),
+    t: Math.max(1, Math.floor(distance * 256 / pace)),
   };
 }
 function startThrow() {
@@ -2700,7 +2687,7 @@ function startThrow() {
   const first = ballVector(
     Math.floor(a.x) - Math.floor(q.x),
     Math.floor(a.y) - Math.floor(q.y),
-    ft.passing[q.p.v],
+    throwSpeed(q.p.v),
   );
   // Moving passes first calculate time to the receiver's current location.
   g.aim = {
@@ -2716,19 +2703,23 @@ function aimPass() {
   const a = g.send,
     p = g.qb.p,
     aim = g.aim;
-  const [miss, wild, over, under] = ft.control[BFL_DATA.modern ? p.ap : p.w];
+  const accuracy = p.ap / 15;
+  const miss = 246 - 135 * accuracy, wild = 52 - 30 * accuracy;
+  const over = Math.round(128 - 24 * accuracy);
+  const under = Math.round(130 - 58 * accuracy);
   let off = g.random[0] < miss,
     wrong = off && g.random[1] < wild;
   if (!aim.moving && !wrong) return;
   let h = wrong ? g.random[2] : a.angle;
   let v = wrong ? 8 : Math.min(a.v, a.max);
-  let relative = (h - aim.first.angle + 8) & 255;
-  if (relative >= 128) relative ^= 255;
-  const row = off ? (wrong ? g.random[1] % under : g.random[2] % over) >> 3 : 0;
-  const adj =
-    ft.passAdjustment[clamp(16 + ((v * 2 + 22 - ft.passing[p.v]) >> 1), 0, 31)];
-  const lead =
-    ((aim.first.t + 8) * (ft.overthrow[row][relative >> 4] + adj)) >> 6;
+  // Lead vertical routes more than crossers. Poor reads add a long tail
+  // to the lead distance, particularly for inaccurate quarterbacks.
+  const alignment = Math.cos((h - aim.first.angle) * radiansPerStep);
+  const error = off ? (wrong ? g.random[1] % under : g.random[2] % over) / 128 : 0;
+  const bias = 103 + 44 * error + 86 * error ** 8;
+  const paceGap = clamp(v + 11 - throwSpeed(p.v) / 2, -16, 15);
+  const lead = Math.floor((aim.first.t + 8) *
+    (bias * (0.71 + 0.34 * alignment) + paceGap * (paceGap < 0 ? 2 : 1.15)) / 64);
   const [ux, uy] = unit(h);
   const vx = wrong ? Math.trunc((ux * v) / 256) : Math.round(a.dx * 256);
   const vy = wrong ? Math.trunc((uy * v) / 256) : Math.round(a.dy * 256);
@@ -2757,8 +2748,8 @@ function releasePass() {
   let x = Math.floor(q.x),
     y = Math.floor(q.y),
     { x: toX, y: toY } = g.aim;
-  const vector = ballVector(toX - x, toY - y, ft.passing[p.v]);
-  const zSpeed = ft.arcSpeed[ft.loft[p.v] & 15] * 256;
+  const vector = ballVector(toX - x, toY - y, throwSpeed(p.v));
+  const zSpeed = Math.round(390 - 14 * p.v) * 256;
   const f = (g.flight = {
     x,
     y,
@@ -2774,12 +2765,12 @@ function releasePass() {
     span: Math.max(Math.abs(toX - x), Math.abs(toY - y)),
     readAt: Math.max(1, vector.t >> 2),
   });
-  const [bx, by] = ft.blockCenter[((g.aim.first.angle + 128 + 16) & 255) >> 5];
+  const [bx, by] = radial(g.aim.first.angle, 25);
   for (const d of defenders()) {
     if (d.fall || d.lock || d.dive || d.wind) continue;
     if (overlap({ x: x + bx, y: y + by }, d, 24, 24) && q.near?.includes(d)) {
       d.blockJump = true;
-      d.canTip = g.random[2] < ft.avoidBlock[p.avoid];
+      d.canTip = g.random[2] < 80 - 4 * p.avoid;
     }
   }
   q.arm = 20;
@@ -2810,9 +2801,12 @@ function assignPass(f) {
     .slice(0, 3);
   group.push(f.a);
   group.sort((a, b) => distance(a) - distance(b));
-  const sector = f.angle >> 5;
+  const approach = f.angle * radiansPerStep;
   group.forEach((a, i) => {
-    const [dx, dy] = ft.arrival[sector * 4 + i];
+    const back = i === 0 ? 0 : i === 3 ? 7 : 4;
+    const side = i === 1 ? -2 : i === 2 ? 2 : 0;
+    const dx = Math.round(-back * Math.cos(approach) - side * Math.sin(approach));
+    const dy = Math.round(-back * Math.sin(approach) + side * Math.cos(approach));
     a.airRead = { priority: i, x: f.toX + dx, y: f.toY + dy };
   });
   f.group = group;
@@ -2841,8 +2835,8 @@ function trackPass(a) {
     a.leap = heading(read.x - a.x, read.y - a.y);
   }
   if (a.reach) {
-    const s = ft.catchDive[a.reach++ - 1];
-    if (s < 128) a.diveSpeed = s;
+    const progress = Math.min(1, (a.reach++ - 1) / 35);
+    a.diveSpeed = Math.round(58 * (1 - progress ** 1.15));
     moveAngle(a, a.leap, a.diveSpeed);
   } else {
     // Reading the throw must not give a beaten corner a pursuit speed boost.
@@ -3099,9 +3093,9 @@ function startTurnoverReturn(d, chosen, fumble) {
 }
 function catchRoll(a, d, inReach = true) {
   const value =
-    ft.qbControl[g.qb.p.w] +
-    (inReach ? ft.hands[a.p.w] : 0) -
-    (d ? ft.intercept[d.p.v] : 0);
+    catchSkill(g.qb.p.w) +
+    (inReach ? catchSkill(a.p.w) : 0) -
+    (d ? catchSkill(d.p.v) - 10 : 0);
   return (((d ? randomRoll() : g.random[2]) | 128) * Math.max(0, value)) >> 8;
 }
 function receive(jumping = false) {

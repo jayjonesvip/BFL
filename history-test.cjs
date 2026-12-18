@@ -122,8 +122,8 @@ const url =
     assert.equal(await p.locator(".past-game").count(), 10);
     const latest = p.locator(".past-game").first();
     assert.deepEqual(await latest.locator(".club span").allTextContents(), [
-      "LAS VEGAS",
-      "SAN FRANCISCO",
+      "RENO",
+      "ALBUQUERQUE",
     ]);
     assert.deepEqual(await latest.locator(".club b").allTextContents(), [
       "23",
@@ -153,8 +153,8 @@ const url =
     const views = latest.locator(".stat-views button");
     assert.deepEqual(await views.allTextContents(), [
       "Team stats",
-      "LV players",
-      "SF players",
+      "RNO players",
+      "ABQ players",
     ]);
     await views.nth(1).click();
     assert(!(await latest.locator(".team-totals").isVisible()));

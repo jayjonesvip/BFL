@@ -59,7 +59,7 @@ const { chromium } = require("playwright-core"),
       render();
       hits[8].act();
       if (g.bookPage !== "special") throw Error("Special teams tab");
-      const books = { run: [28,8,9,18,1,0,21,30], pass: [38,44,54,33,50,51,62,56] };
+      const books = { run: [0,1,2,3,4,5,6,7], pass: [8,9,10,11,12,13,14,15] };
       for (const [page, ids] of Object.entries(books)) {
         for (const team of teams) {
           const actual = playSlots[page].map(k => team.book[k]);
@@ -94,7 +94,7 @@ const { chromium } = require("playwright-core"),
       hits.at(-1).act();
       press("ArrowRight");
       press("KeyZ");
-      if (mode !== "ready" || g.playID !== 62) throw Error("Switch to pass, bottom row");
+      if (mode !== "ready" || g.playID !== 14) throw Error("Switch to pass, bottom row");
       for (const [chance, page] of [[0, "run"], [1, "pass"]]) {
         const seen = new Set();
         for (let i = 0; i < 500; i++) seen.add(cpuPlay(chance));

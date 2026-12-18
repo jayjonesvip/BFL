@@ -46,7 +46,7 @@ function crest(r, i, trim, shell) {
       : light
         ? "#0c213a"
         : "#fff6d5";
-  if (teams[i].abbr === "KC") color = "#ffcd39";
+  if (teams[i].legacy === "KC") color = "#ffcd39";
   for (let pass = 0; pass < 2; pass++)
     insignia[i].forEach((row, y) => {
       for (let x = 0; x < 11; x++)

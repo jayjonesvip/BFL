@@ -47,7 +47,8 @@ function loadRecord() {
         losses: saved.losses,
         road: readRoad(saved.road),
         games: Array.isArray(saved.games)
-          ? saved.games.filter(validResult)
+          ? saved.games.map(game => Array.isArray(game?.teams) ?
+              { ...game, teams: game.teams.map(cityCode) } : game).filter(validResult)
           : [],
       };
     }

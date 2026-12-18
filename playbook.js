@@ -178,7 +178,7 @@ function schemeFor(p, pass) {
   }
   return { players, primary, routes };
 }
-const diagrams = plays.map((p, id) => p && schemeFor(p, id >= 32));
+const diagrams = plays.map((p, id) => p && schemeFor(p, id >= 8));
 // The prompt is part of play selection, so pause and replay can sit above it.
 function hasKickOptions() {
   return (

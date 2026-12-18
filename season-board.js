@@ -323,6 +323,12 @@ function createRoadBoard() {
         rect(x, py + 38, step - 3, 3, j < beaten.length ? sun : "#06101e");
       }
     }
+    divisions.forEach((name, i) => {
+      const y = mobile ? 175 + i * 136 : 178 + i * 92;
+      rect(pad, y - 6, 4, 12, gold);
+      txt(name, pad + 10, y, 14, mint, "left");
+      rect(pad + 96, y, w - 96, 1, "#517584");
+    });
     for (let i = 0; i < teams.length; i++) tile(i, 0);
     const ky = mobile ? 730 : 566;
     if (picking) {
@@ -340,85 +346,26 @@ function createRoadBoard() {
     for (const [j, title] of ["YOUR TEAM", label, "NEXT UP"].entries()) {
       const x = groups[j] - (j === 1 && beaten.length ? 64 : 49);
       if (j === 0) star(x, ky, 2.6, gold);
-      else if (j === 1) cross(x + 1, ky, 7);
+      else if (j === 1) txt("WIN", x, ky, 14, mint);
       else box(x - 9, ky - 9, 18, 18, "#114454", mint, 2, 2);
       txt(
         title,
         x + 19,
         ky,
         mobile ? 15 : 16,
-        j === 0 ? gold : j === 1 ? "#ff8a7b" : mint,
+        j === 0 ? gold : mint,
         "left",
       );
     }
   }
-  function cross(x, y, r) {
-    for (let k = -r; k <= r; k += 2)
-      for (const d of [-1, 1]) rect(x + k - 3, y + k * d - 3, 7, 7, "#350f20");
-    for (let k = -r; k <= r; k += 2)
-      for (const d of [-1, 1]) rect(x + k - 2, y + k * d - 2, 5, 5, red);
-  }
   const pos = (i) => {
-    const cols = mobile ? 4 : 8;
+    const k = teams[i].order, group = k >> 3;
     return mobile
-      ? [12 + (i % cols) * 115, 174 + Math.floor(i / cols) * 68, 111, 63]
-      : [32 + (i % cols) * 113, 182 + Math.floor(i / cols) * 92, 105, 85];
+      ? [12 + k % 4 * 115, 187 + group * 136 + (k % 8 >= 4 ? 60 : 0), 109, 55]
+      : [32 + k % 8 * 113, 191 + group * 92, 105, 70];
   };
   function tile(i, power) {
-    const [x, y, w, h] = pos(i),
-      cx = x + w / 2,
-      cy = y + h / 2,
-      me = i === YOU,
-      out = beaten.includes(i),
-      color = me ? gold : mint;
-    const a = teams[i].uniforms[0],
-      b = power ? "#1b8a87" : me ? "#614324" : out ? "#102338" : "#21445d",
-      d = power ? "#094455" : me ? "#30281f" : out ? "#081729" : "#0a2237";
-    ctx.save();
-    if (power) {
-      ctx.shadowColor = mint;
-      ctx.shadowBlur = power * 19;
-    }
-    box(x, y + 3, w, h, "#020b1d");
-    box(
-      x,
-      y,
-      w,
-      h,
-      grad(y, h, b, d),
-      me || power ? color : out ? "#253a4d" : "#3a6380",
-      me || power ? 3 : 1,
-      5,
-    );
-    ctx.shadowBlur = 0;
-    if (!out) {
-      rect(x + 5, y + 2, w - 10, 2, me || power ? color : "#a7e4ff33");
-      if (!me && !power) rect(x + 10, y + h - 3, w - 20, 2, shade(a[2], 0.24));
-    }
-    const hx = mobile ? x + 31 : cx,
-      hy = mobile ? y + 8 : y + 5,
-      dim = mobile ? 52 : 58;
-    if (out) ctx.globalAlpha = 0.37;
-    helmet(i, hx, hy, dim);
-    ctx.globalAlpha = 1;
-    txt(
-      teams[i].abbr,
-      mobile ? x + 83 : cx,
-      mobile ? cy : y + 70,
-      mobile ? 20 : 18,
-      me ? gold : power ? mint : out ? "#7990a3" : white,
-      "center",
-      mobile ? 43 : 74,
-    );
-    if (out) cross(hx - 2, hy + dim * 0.42, mobile ? 12 : 16);
-    if (me) star(x + w - 14, y + 12, mobile ? 1.8 : 2.2, gold);
-    if (power) {
-      for (const side of [-1, 1]) {
-        let q = cx + side * (w / 2 - 6);
-        poly(mint, q, cy - 7, q, cy + 7, q - side * 7, cy);
-      }
-    }
-    ctx.restore();
+    cityCard(ctx, i, ...pos(i), i === YOU, !!power, beaten.includes(i));
   }
   function action(x, y, w, h, label, selected = true, move = 0) {
     const color = selected ? gold : "#193950";
@@ -520,7 +467,7 @@ function createRoadBoard() {
         align,
       );
       txt(
-        id < 0 ? "UNKNOWN" : teams[id].name,
+        id < 0 ? "UNKNOWN" : teams[id].name + (picking ? ", " + teams[id].state : ""),
         ax,
         y + h * 0.68,
         mobile ? 21 : 27,
@@ -1135,10 +1082,10 @@ function createRoadBoard() {
       e.preventDefault();
       const n = mobile ? 4 : 8;
       select(
-        (YOU +
+        cityOrder[(teams[YOU].order +
           teams.length +
           { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.code]) %
-          teams.length,
+          teams.length],
       );
     }
   });

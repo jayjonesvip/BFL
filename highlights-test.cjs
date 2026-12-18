@@ -40,7 +40,7 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
     await p.waitForSelector("#film[open]");
     await ev("$('#filmSeek').value=20;$('#filmSeek').oninput()");
     await pic("play");
-    assert(await ev("atTitle && !g && !reverseKits && selected[0] === 11 && $('#filmTip').textContent.includes('BUF')"));
+    assert(await ev("atTitle && !g && !reverseKits && selected[0] === 11 && $('#filmTip').textContent.includes('ROC')"));
     await click("#filmClose");
     await click("#reelList button:last-child");
     await p.keyboard.press("Escape");
@@ -50,7 +50,7 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
     await p.waitForFunction("$('#reelStatus').textContent.startsWith('No highlights')");
     assert(await ev("!$('#reelEmpty').hidden"));
     await click("#reelDone");
-    await ev(`startSeason(0); season().wins.push("SF"); season().opponent="LV";
+    await ev(`startSeason(0); season().wins.push("ABQ"); season().opponent="RNO";
       storeRecord(roadRecord());localStorage.setItem("bfl.roadCheckpoint","{}")`);
     await click("#roadBtn");
     await p.waitForFunction("$('#roadAction').getAttribute('aria-label')==='KICK OFF'");
@@ -62,13 +62,13 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
     await click("#roadAction");
     await pic("confirm");
     await p.keyboard.press("Escape");
-    assert(await ev("season().team==='BUF' && !!readSetting('roadCheckpoint')"));
+    assert(await ev("season().team==='ROC' && !!readSetting('roadCheckpoint')"));
     await p.keyboard.press("ArrowRight");
     await click("#roadAction");
     await click("#confirmYes");
     await p.waitForFunction("season().number===2");
     await p.reload();
-    assert(await ev("season().team!=='BUF' && !season().opponent && !season().wins.length && !readSetting('roadCheckpoint')"));
+    assert(await ev("season().team!=='ROC' && !season().opponent && !season().wins.length && !readSetting('roadCheckpoint')"));
     assert.deepEqual(errors, []);
     console.log("Highlight save, playback after reload, deletion, restart, cancellation and team change passed");
   } finally { await browser.close(); }

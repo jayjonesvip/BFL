@@ -16,8 +16,8 @@ function saveSetting(name, value) {
   }
 }
 function restoreChoices() {
-  const home = readSetting("homeTeam"),
-    opponent = readSetting("opponent");
+  const home = cityCode(readSetting("homeTeam")),
+    opponent = cityCode(readSetting("opponent"));
   const i = teams.findIndex((t) => t.abbr === home);
   const j = teams.findIndex((t) => t.abbr === opponent);
   // The home choice wins if both slots resolve to the same team.
@@ -118,7 +118,7 @@ function installTutorial() {
   }
   function finish() {
     card.hidden = true;
-    saveSetting("tutorial", "done");
+
     (guide.open ? $("#learn") : $("#startBtn")).focus({preventScroll:true});
   }
   $("#skipLesson").onclick = finish;
@@ -134,7 +134,7 @@ function installTutorial() {
     card.hidden = true;
     $("#titleActions").prepend(card);
   });
-  if (!readSetting("tutorial") && !readSetting("homeTeam")) draw();
+
 }
 function installShell() {
   restoreChoices();

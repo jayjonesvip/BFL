@@ -72,7 +72,10 @@ function tone(kind) {
 }
 function unlock() {
   if (sound && window.AudioContext) {
-    ac = ac || new AudioContext();
+    if (!ac) {
+      ac = new AudioContext({ latencyHint: "interactive" });
+      soundtrack.warmEffects();
+    }
     if (ac.state === "suspended") ac.resume();
   }
 }
@@ -205,46 +208,6 @@ function menu() {
   rect(14, 196, 324, 1, "#34509e");
   arcadeMenu();
   updateMatchupArt();
-}
-function list() {
-  exhibitionBackdrop(true);
-  center(side ? "SELECT OPPONENT" : "SELECT YOUR TEAM", 176, 10, white);
-  const cols = teams.length / 4,
-    w = cols === 8 ? 42 : 48;
-  teams.forEach((t, i) => {
-    let x = 8 + (i % cols) * w,
-      y = 27 + Math.floor(i / cols) * 47,
-      blocked = i === selected[1 - side],
-      over = hit(x, y, w - 1, 46, () => selectTeam(i));
-    box(
-      x,
-      y,
-      w - 1,
-      46,
-      i === menuCursor ? blue : "#12283f",
-      i === menuCursor ? yellow : over ? white : "#28495e",
-    );
-    ribbon(x + 1, y + 1, w - 3, 31, shade(t.uniforms[0][2], -0.54));
-    rect(x + 1, y + 31, w - 3, 1, shade(t.uniforms[0][2], 0.36));
-    helmet(i, x + w / 2, y + 2, 32, false);
-    center(t.abbr, x + w / 2, y + 35, blocked ? red : white);
-    if (blocked) {
-      rect(x + 1, y + 1, w - 3, 44, "#040819bb");
-      center(side ? "YOU" : "CPU", x + w / 2, y + 20, yellow);
-    }
-  });
-  let t = teams[menuCursor];
-  center(t.name, 176, 222, yellow);
-  center(
-    "QB " +
-      last(t.players[0]).slice(0, 12) +
-      "  RB " +
-      last(t.players[2]).slice(0, 12),
-    146,
-    239,
-    white,
-  );
-  button("BACK", 290, 233, 54, () => (mode = "menu"));
 }
 // Extra pixels reveal field on both sides without changing the simulation,
 // the original camera track or the size of any sprite.
@@ -493,7 +456,7 @@ function drawFieldAction(showControls = true) {
   } else if (c && g.highCatch?.a === c && !g.impact) {
     const { pose, lift, side, catchX, catchY, age } = g.highCatch;
     const [dx, height] = [[5, 14], [5, 12], [5, 8], [4, 5]][pose - 56];
-    const blend = catchY == null ? 0 : clamp((2 - age) / 3, 0, 1);
+    const blend = catchY == null ? 0 : clamp((5 - age) / 5, 0, 1);
     const x = c.x + side * dx, y = c.y - lift - height;
     ball(x - cam + ((catchX ?? x) - x) * blend, 47 + c.y,
       lift + height + (y - (catchY ?? y)) * blend, true);
@@ -858,7 +821,9 @@ function render() {
   main.classList.toggle("options", overlay === "pause" && !touchLayout.matches);
   main.classList.toggle("wide", wideField);
   main.classList.toggle("classic", !wideField);
-  fitDisplay(w, mobileField ? 191 : game ? 224 : 256);
+  const tallList = mode === "list" && cityPortrait.matches;
+  main.classList.toggle("city-list", tallList);
+  fitDisplay(w, mobileField ? 191 : game ? 224 : tallList ? 540 : 256);
   $("#pause").hidden = !game || mode === "final";
   const expanded = String(!!overlay && overlay !== "replay");
   if ($("#pause").getAttribute("aria-expanded") !== expanded)
@@ -1227,7 +1192,8 @@ function press(code) {
     else if (b || esc) mode = "menu";
     else if (dirkey >= 0 && dirkey < 4) {
       const n = teams.length;
-      menuCursor = (menuCursor + n + [-n / 4, -1, 1, n / 4][dirkey]) % n;
+      const cols = cityPortrait.matches ? 4 : 8;
+      menuCursor = cityOrder[(teams[menuCursor].order + n + [-cols, -1, 1, cols][dirkey]) % n];
       tone("tap");
     }
     return;

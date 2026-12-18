@@ -5,7 +5,7 @@ function swapKits() {
   tone("tap");
 }
 function uniformSide(i) {
-  const whiteFirst = club(0).abbr === "DAL";
+  const whiteFirst = club(0).legacy === "DAL";
   return i ^ Number(whiteFirst) ^ Number(reverseKits);
 }
 const suitCache = new Map();
@@ -122,7 +122,7 @@ const runningCrests = {
 function uniformSprite(pose, i, num = 7, left = false, outline = false) {
   const team = club(i),
     side = uniformSide(i),
-    key = [team.abbr, side, pose, num, left, outline].join("/");
+    key = [team.legacy, side, pose, num, left, outline].join("/");
   if (suitCache.has(key)) return suitCache.get(key);
   const kit = team.uniforms[side],
     number = String(num);
@@ -162,8 +162,8 @@ function uniformSprite(pose, i, num = 7, left = false, outline = false) {
   const crest = art.crests[pose];
   if (crest) {
     const [x, y] = crest;
-    c.fillStyle = team.abbr === "KC" ? "#ffcd39" : kit[1];
-    runningCrests[team.abbr].forEach((row, v) => {
+    c.fillStyle = team.legacy === "KC" ? "#ffcd39" : kit[1];
+    runningCrests[team.legacy].forEach((row, v) => {
       for (let u = 0; u < 7; u++)
         if (row & (64 >> u)) c.fillRect(x + u, y + v, 1, 1);
     });
@@ -279,7 +279,7 @@ function nextHighCatch() {
   const lift = peak * Math.max(0, 1 - (age / 12) ** 2);
   const turn = clamp((age - 6) / 6, 0, 1);
   const side = face + (a.f - face) * turn;
-  // Ease the last airborne position into the gloves over three frames.
+  // Ease the last airborne position into the gloves over five frames.
   const catchX = prev.catchX ?? prev.ballX;
   const catchY = prev.catchY ?? prev.ballY;
   return { a, face, side, age, peak, lift, catchX, catchY,

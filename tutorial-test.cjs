@@ -13,6 +13,9 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
       await p.goto(url);
       await p.evaluate(() => document.fonts.ready);
       const card = p.locator("#rookie");
+      assert(await card.isHidden());
+      await p.click("#guideBtn");
+      await p.click("#learn");
       assert(await card.isVisible());
       assert.match(await card.innerText(), mobile ? /thumbstick/i : /arrow keys/i);
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

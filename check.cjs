@@ -105,8 +105,8 @@ const { chromium } = require("playwright-core"),
             const diagonal = pose >= 12 && pose < 24;
             if (diagonal) {
               const [x, y] = art.crests[pose];
-              const mark = runningCrests[club(0).abbr];
-              const accent = club(0).abbr === "KC" ? 0xffcd39 : parseInt(kit[1].slice(1), 16);
+              const mark = runningCrests[club(0).legacy];
+              const accent = club(0).legacy === "KC" ? 0xffcd39 : parseInt(kit[1].slice(1), 16);
               for (let v = 0; v < 4; v++)
                 for (let u = 0; u < 7; u++) {
                   if (!(mark[v] & (64 >> u))) continue;

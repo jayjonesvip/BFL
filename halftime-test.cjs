@@ -32,7 +32,7 @@ const { chromium } = require("playwright-core"),
       await ev(
         "wideField=" + wide + ";" + begin + "g.halfShow.confetti=" + !wide,
       );
-      assert.match(await ev("g.halfShow.line.join(' ')"), /BUF HAS 142/);
+      assert.match(await ev("g.halfShow.line.join(' ')"), /ROC HAS 142/);
       for (let i of [60, 180, 318, 455, 590, 719]) {
         await ev("while(g.age<" + i + " && mode==='break')step();render()");
         assert.equal(await ev("mode"), "break");
@@ -67,13 +67,13 @@ const { chromium } = require("playwright-core"),
     );
     assert.match(
       await ev("g.score=[0,7];g.stats[1].turnovers=3;halftimeLine().join(' ')"),
-      /SF HAS GIVEN IT AWAY 3/,
+      /ABQ HAS GIVEN IT AWAY 3/,
     );
     assert.match(
       await ev(
         "g.stats[1].turnovers=0;g.stats[1].passes=5;g.stats[1].completions=4;halftimeLine().join(' ')",
       ),
-      /SF HAS COMPLETED 4 OF 5/,
+      /ABQ HAS COMPLETED 4 OF 5/,
     );
     assert.deepEqual(errors, []);
     console.log(

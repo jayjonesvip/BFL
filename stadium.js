@@ -100,7 +100,7 @@ function helmetArt(i) {
               : shell,
       );
       if (j < 32) {
-        const team = teams[i].abbr;
+        const team = teams[i].legacy;
         if (team === "PHI" || team === "CIN") {
           r(end - 8, j, 2, 1, trim);
           r(end - 4, j, 2, 1, trim);

@@ -156,7 +156,7 @@ const { chromium } = require("playwright-core"),
               "roles",
             );
             check(
-              diagrams[id].primary === (id < 32 ? g.runner : g.targets[0]).k,
+              diagrams[id].primary === (id < 8 ? g.runner : g.targets[0]).k,
               "primary " + id,
             );
             check(

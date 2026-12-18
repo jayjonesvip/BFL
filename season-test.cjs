@@ -50,14 +50,14 @@ const url =
     const b = await p.locator("#roadStage canvas").boundingBox();
     await p.touchscreen.tap(b.x + b.width * 0.13, b.y + b.height * 0.23);
     await click("roadAction");
-    assert.equal(await ev("season().team"), "BUF");
+    assert.equal(await ev("season().team"), "HFD");
     await action("DRAW OPPONENT");
     const opponent = await ev("season().opponent");
-    assert(opponent && opponent !== "BUF");
+    assert(opponent && opponent !== "HFD");
     await action("KICK OFF");
     await p.waitForFunction("!!document.fullscreenElement");
     assert.deepEqual(await ev("[g.road.team,club(1).abbr,g.period]"), [
-      "BUF",
+      "HFD",
       opponent,
       7200,
     ]);

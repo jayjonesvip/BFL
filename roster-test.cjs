@@ -15,7 +15,7 @@ const numbers = {
 };
 const groups = {FB:"RB",WR:"RB",TE:"RB",LG:"C",RG:"C",LT:"C",RT:"C",DT:"DE",FS:"CB",SS:"CB",P:"K"};
 for (const team of teams) {
-  assert.deepEqual(team.pool, roster(team.abbr));
+  assert.deepEqual(team.pool, roster(team.legacy));
   assert.equal(team.pool.length,60);
   assert.equal(new Set(team.pool.map(p => p.num)).size,60);
   assert.equal(team.players.length,30);
@@ -37,7 +37,7 @@ assert(teams.some(t=>t.players.some(p=>p.num==="0")));
     await p.goto(require("url").pathToFileURL(require("path").resolve("index.html")).href);
     await p.evaluate(() => {
       startSeason(0);
-      season().opponent = "SF";
+      season().opponent = "ABQ";
       const num = teams[0].players[0].num;
       season().players[num] = {pos:"WR", receptions:3};
       delete season().rosterEdition;

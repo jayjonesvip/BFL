@@ -233,7 +233,7 @@ const url =
       })()`),
       );
       await ev(
-        "goMenu();showTitle();startSeason(11);season().opponent='SF';storeRecord(roadRecord());playRoad()",
+        "goMenu();showTitle();startSeason(11);season().opponent='ABQ';storeRecord(roadRecord());playRoad()",
       );
       await setup(67);
       await ev("leaveRoad(true)");

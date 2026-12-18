@@ -11,7 +11,7 @@ function test() {
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     newGame();
     drive(side, coord(20, side));
-    club(side).book[7] = 56;
+    club(side).book[7] = 15;
     g.calls = side ? [coverage, 7] : [7, coverage];
     lineup();
     snap();

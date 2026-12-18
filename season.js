@@ -16,6 +16,13 @@ function previousPlayers(lines) {
 function readRoad(value) {
   if (!value || !Array.isArray(value.trophies)) return;
   const s = value.current;
+  if (s && typeof s === "object") {
+    s.team = cityCode(s.team);
+    s.opponent = cityCode(s.opponent);
+    if (Array.isArray(s.wins)) s.wins = s.wins.map(cityCode);
+  }
+  for (const trophy of value.trophies)
+    if (trophy?.team) trophy.team = cityCode(trophy.team);
   const valid =
     s &&
     roadTeams.includes(s.team) &&
@@ -140,6 +147,10 @@ function roadCheckpoint(s) {
   try {
     const raw = readSetting("roadCheckpoint");
     if (raw) roadSave = JSON.parse(raw);
+    if (roadSave?.game) {
+      roadSave.game.team = cityCode(roadSave.game.team);
+      roadSave.game.opponent = cityCode(roadSave.game.opponent);
+    }
   } catch {}
   return roadSave?.game &&
     sameRound(s, roadSave.game) &&

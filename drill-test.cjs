@@ -9,12 +9,12 @@ function test() {
   let seed = 37;
   Math.random = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  function setup(side, id = 54) {
+  function setup(side, id = 10) {
     selected = [11, 24];
     newGame();
     drive(side, 400);
-    const slot = id >> 3;
-    club(side).book[slot] = id;
+    const slot = club(side).book.indexOf(id);
+
     g.calls[side] = slot;
     g.calls[1 - side] = 1;
     lineup();
@@ -69,7 +69,7 @@ function test() {
       stepMany(76);
       assert(Math.abs(a.y - y - sign * 34) < 2);
       // A fly keeps going while shading toward a rollout.
-      setup(side, 56);
+      setup(side, 15);
       const fly = g.actors[sign === 1 ? 3 : 4];
       const start = fly.y;
       g.qb.y = g.hash + sign * 42;
@@ -89,7 +89,7 @@ function test() {
       yard(a.drill.goal.x, side) >= 100 && yard(a.drill.goal.x, side) < 110,
     );
     // Screens and delayed patterns must finish before any improvisation.
-    setup(side, 38);
+    setup(side, 8);
     const screen = g.actors[1];
     stepMany(36);
     assert.equal(screen.task, "wait");

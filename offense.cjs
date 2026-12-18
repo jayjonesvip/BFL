@@ -29,14 +29,14 @@ function run(id, name, lane, { pitch, gun, counter, delay } = {}) {
   plays[id] = {name, formation:formation(side,gun), runner:2,
     routes:[qb,back,block,[move(24,-62),...block],[move(24,62),...block]]};
 }
-run(28,"INSIDE LEFT",-8);
-run(8,"POWER RIGHT",10);
-run(9,"OFF TACKLE L",-25);
-run(18,"COUNTER L",-18,{counter:true});
-run(1,"SWEEP RIGHT",47,{pitch:true});
-run(0,"COUNTER R",20,{counter:true});
-run(21,"PITCH LEFT",-48,{pitch:true});
-run(30,"SHOTGUN DRAW",8,{gun:true,delay:10});
+run(0,"INSIDE LEFT",-8);
+run(1,"POWER RIGHT",10);
+run(2,"OFF TACKLE L",-25);
+run(3,"COUNTER L",-18,{counter:true});
+run(4,"SWEEP RIGHT",47,{pitch:true});
+run(5,"COUNTER R",20,{counter:true});
+run(6,"PITCH LEFT",-48,{pitch:true});
+run(7,"SHOTGUN DRAW",8,{gun:true,delay:10});
 
 function pass(id,name,side,gun,readOrder,patterns,wait=46,fake=false) {
   const qb = [["snap",gun ? 1 : 0]];
@@ -51,25 +51,25 @@ function pass(id,name,side,gun,readOrder,patterns,wait=46,fake=false) {
   });
   plays[id]={name,formation:formation(side,gun),runner:0,routes:[qb,...routes]};
 }
-pass(38,"SCREEN LEFT",-1,false,[1,3,4],[
+pass(8,"SCREEN LEFT",-1,false,[1,3,4],[
   [["wait",38],move(-18,-48)],null,fly,[move(72,65),move(115,14)]],24);
-pass(44,"QUICK SLANTS",1,false,[3,4,2,1],[
+pass(9,"QUICK SLANTS",1,false,[3,4,2,1],[
   [move(-24,-42),move(10,-61)],[move(43,32),move(43,64)],
   [move(18,-65),move(100,-6)],[move(18,65),move(86,13)]],26);
-pass(54,"TE SEAM",1,false,[2,4,3,1],[
+pass(10,"TE SEAM",1,false,[2,4,3,1],[
   [move(-12,-38),move(30,-58)],[move(36,26),move(116,14)],
   [move(65,-65),move(46,-54)],fly]);
-pass(33,"PLAY ACTION",-1,false,[4,2,3,1],[
+pass(11,"PLAY ACTION",-1,false,[4,2,3,1],[
   [move(-32,0),move(-16,49)],[move(30,-28),move(86,27)],
   fly,[move(84,65),move(152,6)]],56,true);
-pass(50,"SHOTGUN DRIVE",-1,true,[3,2,4,1],[
+pass(12,"SHOTGUN DRIVE",-1,true,[3,2,4,1],[
   [move(-10,41),move(23,62)],[move(63,-29),move(63,36)],
   [move(25,-65),move(25,48)],fly],32);
-pass(51,"CURL FLAT",1,false,[4,1,3],[
+pass(13,"CURL FLAT",1,false,[4,1,3],[
   [move(-15,40),move(12,65)],null,[move(83,-65),move(58,-47)],
   [move(88,65),move(60,43)]]);
-pass(62,"DEEP CROSS",1,true,[4,3,2],[
+pass(14,"DEEP CROSS",1,true,[4,3,2],[
   null,[move(38,35),move(38,66)],fly,[move(75,65),move(115,-40)]],58);
-pass(56,"SHOTGUN BOMB",-1,true,[4,3,2,1],[
+pass(15,"SHOTGUN BOMB",-1,true,[4,3,2,1],[
   [move(-20,44),move(26,56)],[move(42,-34),move(83,18)],fly,fly],66);
 module.exports=plays;
