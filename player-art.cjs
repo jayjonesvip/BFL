@@ -121,7 +121,8 @@ function draw(pose, i, card) {
   const action = pose === 7 ? i : -1,
     warm = pose === 8,
     leap = pose === 9,
-    flex = pose === 10;
+    flex = pose === 10,
+    victory = pose === 11;
   const set = action === 1,
     throwing = action === 2,
     catching = action === 3;
@@ -134,12 +135,12 @@ function draw(pose, i, card) {
       : 0;
   const hip = block ? 46 + [-2, 0, 2, 2, 2, 0][i] : 46;
   // Plant, drive, reach, secure, tuck and absorb the landing.
-  const base = flex ? [54, 48, 47, 48, 48, 50][i] : leap
+  const base = victory ? [51,48,47,47,48,48,47,47,49,54,52][i] : flex ? [54, 48, 47, 48, 48, 50][i] : leap
     ? [53, 46, 47, 47, 47, 53][i]
     : (block ? 51 : set ? 55 : catching ? 41 : warm || action === 0 ? 48 : 46) + bob;
   const x =
       hip +
-      (block
+      (victory ? [6,2,2,3,2,-1,-2,1,6,12,7][i] : block
         ? 10
         : set
           ? 12
@@ -208,6 +209,7 @@ function draw(pose, i, card) {
       V = Y + 8;
       A = hip + offset;
       B = catching ? (far ? 52 : 58) : 68;
+      if (victory) { const side=far?1:-1;U=hip+side*12+4;V=base+9;A=hip+side*13;B=68;if(i===6&&far)[U,V,A,B]=[62,48,60,58]; }
       if (flex) {
         const side = far ? 1 : -1;
         U = hip + side * 14; V = i === 0 ? 61 : 58;
@@ -351,6 +353,21 @@ function draw(pose, i, card) {
       [X, Y, U, V, A, B] = far
         ? [52, floor - 6, 64, floor - 4, 76, floor - (down ? 0 : 10)]
         : [50, floor, 62, floor + 4, 74, floor + (down ? 4 : 0)];
+    } else if(victory) {
+      [U,V,A,B]=[
+        [[68,49,66,44],[30,49,46,44]],
+        [[67,38,75,32],[26,44,34,49]],
+        [[71,32,80,29],[24,41,30,47]],
+        [[73,31,86,30],[24,41,30,47]],
+        [[66,41,72,37],[34,46,50,40]],
+        [[66,40,72,49],[25,36,26,24]],
+        [[66,42,72,50],[29,24,32,11]],
+        [[68,42,70,49],[37,23,47,10]],
+        [[67,45,74,51],[53,32,68,26]],
+        [[68,49,74,55],[56,50,70,59]],
+        [[71,49,74,56],[37,51,45,62]]
+      ][i][far?0:1];
+      if(far && i===3){path(k,6,84,29,92,28);path(W,3,84,29,92,28)}
     } else if (flex) {
       // Rise, cock the fist, punch upward, beat the chest, flex, stomp.
       [U,V,A,B] = [
@@ -739,7 +756,7 @@ function draw(pose, i, card) {
     else if (straight) straightHelmet(x, y - 19);
     else if (set) head(x + 12, y - 9);
     else if (block) head(x + 8, 2 * Math.round((y - 16) / 2));
-    else head(x + 4, y - (catching ? 17 : warm && i === 2 ? 17 : 21));
+    else if(victory) head(x+4, y-(i===9?16:19));else head(x + 4, y - (catching ? 17 : warm && i === 2 ? 17 : 21));
     if (front) glove(...front, false, catching);
   }
   return { buf, label, crest };
@@ -750,10 +767,10 @@ const crests = {},
   recipes = [null],
   keys = new Map(),
   cardFrames = [[1, 0, "run"], [7, 2, "pass"], [8, 5, "punt"], [8, 5, "goal"], [9, 3, "pick"]],
-  frameCount = 60 + cardFrames.length + 6,
+  frameCount = 60 + cardFrames.length + 17,
   tiles = Buffer.alloc(frameCount * 48 * 40 * 2);
 for (let frame = 0; frame < frameCount; frame++) {
-  const { buf, label, crest } = frame >= 60 + cardFrames.length
+  const { buf, label, crest } = frame >= 71 ? draw(11, frame-71) : frame >= 60 + cardFrames.length
     ? draw(10, frame - 60 - cardFrames.length)
     : frame >= 60
     ? draw(...cardFrames[frame - 60])

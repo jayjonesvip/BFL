@@ -269,13 +269,13 @@ function kickPose(direction = 1) {
     g.age - (goalKick() ? goalContact : g.kind === "punt" ? puntContact : 0);
   return (direction * (elapsed >> 2)) & 3;
 }
-function drawPlayers(cam, stance) {
+function drawPlayers(cam, stance, celebrating = false) {
   const pad = fieldPad();
   if (BFL_DATA.modern && !stance) turf(cam);
   const focus = mode === "dead" && g.impact?.celebration && g.age >= 20
     ? g.actors[g.impact.defender] : null;
   for (let a of [...g.actors].sort((a, b) => a === focus ? 1 : b === focus ? -1 : a.y - b.y))
-    if (a.x - cam > -12 - pad && a.x - cam < 268 + pad)
+    if ((!celebrating || a !== g.carrier) && a.x - cam > -12 - pad && a.x - cam < 268 + pad)
       sprite(a, a.x - cam, 47 + a.y, stance);
   if (BFL_DATA.modern && !stance) turf(cam, true);
 }
@@ -384,7 +384,13 @@ function drawFieldAction(showControls = true) {
     }
   }
   if (stance && playing(g.off)) drawPlayRoutes(cam);
-  drawPlayers(cam, stance);
+  const celebrating = mode === "dead" && g.offenseCelebration &&
+    (!g.impact || g.age >= 19);
+  drawPlayers(cam, stance, celebrating);
+  if (celebrating) {
+    drawOffenseCelebration(c, cam);
+    return;
+  }
   if (f) {
     if (BFL_DATA.modern) passTrail(cam);
     const [x, height] = visiblePass(f);
@@ -981,9 +987,9 @@ function playCutaway(reviewing) {
   if (mode !== "dead") return "";
   if (!g.carrier && goalKick()) return "kick";
   if (reviewing) return "";
-  if (g.msg === "TOUCHDOWN!" && g.carrier) return "touchdown";
-  if (defenseResult() && g.age >= stopDelay() + (g.impact?.celebration ? celebrationFrames : 0)) return "stop";
-  return g.firstDown && g.age >= 9 ? "first" : "";
+  if (g.msg === "TOUCHDOWN!" && g.carrier && g.age >= celebrationHold()) return "touchdown";
+  if (defenseResult() && g.age >= stopDelay() + celebrationHold()) return "stop";
+  return g.firstDown && g.age >= 9 + celebrationHold() ? "first" : "";
 }
 function drawPlay(reviewing) {
   if (g.intro && mode === "kick" && !reviewing) return stadiumIntro();
@@ -996,7 +1002,7 @@ function drawPlay(reviewing) {
     ctx.scale(w / 398, 1);
     // Stretch just the cutaway, preserving the on-field lead-in.
     const shotTime = (start) =>
-      ((g.age - start - (g.impact?.celebration ? celebrationFrames : 0)) * (104 - start)) / (resultFrames - start);
+      ((g.age - start - celebrationHold()) * (104 - start)) / (resultFrames - start);
     if (cut === "kick") scoringBanner(shotTime(0) * 0.55, "kick");
     else if (cut === "stop") scoringBanner(shotTime(stopDelay()) * 0.63, "stop");
     else if (cut === "touchdown") scoringBanner(shotTime(0) * 0.6);
@@ -1044,7 +1050,7 @@ function drawPlay(reviewing) {
       ctx.restore();
     }
     if (mode === "dead" && !reviewing) {
-      if (g.firstDown || defenseResult() || (impact?.celebration && g.age < celebrationFrames)) {
+      if (g.offenseCelebration || g.firstDown || defenseResult() || (impact?.celebration && g.age < celebrationFrames)) {
         return scoreboard();
       }
       {

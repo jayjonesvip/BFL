@@ -60,7 +60,10 @@ function phase(next) {
     g.fumbleReturn = false;
   }
   if (g && next !== "dead") g.passBounce = null;
-  if (g && next !== "dead") g.impact = null;
+  if (g && next !== "dead") {
+    g.impact = null;
+    g.offenseCelebration = null;
+  }
   if (BFL_DATA.modern && mode === "call" && next !== mode) held.clear();
   mode = next;
   if (g) g.age = 0;
@@ -3341,6 +3344,9 @@ function dead(msg, next, firstDown = null) {
       (hit.hard || hit.monster || msg === "SACK!")) {
     hit.celebration = msg === "SACK!" ? "sack" : hit.monster ? "monster" : "hit";
   }
+  g.offenseCelebration = g.carrier && !g.injury?.pending
+    ? msg === "TOUCHDOWN!" ? "spike" : firstDown ? "point" : null
+    : null;
   g.firstDown = firstDown;
   if (g.rival) g.reaction = rivalReaction(msg, firstDown);
   g.msg = msg;
@@ -3429,6 +3435,9 @@ function halftimeLine() {
       : ["TIME TO DUST OFF", "THE TRICK PLAYS."]),
   ];
 }
+function celebrationHold() {
+  return g.offenseCelebration || g.impact?.celebration ? celebrationFrames : 0;
+}
 function proceed() {
   if (g.injury?.pending) {
     g.injury.pending = false;
@@ -3515,9 +3524,13 @@ function step() {
       live();
       break;
     case "dead":
+      if (g.offenseCelebration === "spike") {
+        if (g.age === 45) tone("ground");
+        if (g.age === 66) tone("bounce");
+      }
       if (g.passBounce?.[g.age]?.touch === 1) tone("ground");
       if (g.passBounce?.[g.age]?.touch === 2) tone("bounce");
-      if (g.age >= resultFrames + (g.impact?.celebration ? celebrationFrames : 0)) proceed();
+      if (g.age >= resultFrames + celebrationHold()) proceed();
       break;
     case "injury":
       if (g.age >= injuryFrames) proceed();

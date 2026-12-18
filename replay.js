@@ -93,6 +93,8 @@ function createReplay() {
       recoveredAt: g.recoveredAt,
       fumbleReturn: g.fumbleReturn,
       impact: g.impact,
+      offenseCelebration: g.offenseCelebration,
+      firstDown: g.firstDown,
       passBounce: g.passBounce,
       msg: g.msg,
       debris: g.debris,
@@ -194,9 +196,11 @@ function createReplay() {
     if (
       BFL_DATA.modern &&
       mode === "dead" &&
-      (g.hitAt === ticks || g.passBounce)
+      (g.hitAt === ticks || g.passBounce || g.offenseCelebration)
     ) {
-      const tail = g.passBounce ? g.passBounce.length - 1 : g.impact?.celebration ? 23 + celebrationFrames : 23;
+      const tail = g.passBounce ? g.passBounce.length - 1 :
+        g.offenseCelebration ? celebrationFrames + (g.firstDown ? 8 : -1) :
+        23 + celebrationHold();
       for (let n = 1; n <= tail; n++)
         frames.push({
           state: { ...state, age: state.age + n },

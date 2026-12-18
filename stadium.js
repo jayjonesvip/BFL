@@ -253,7 +253,7 @@ function crowdPhase(game, state, frame, home) {
   const score = state === "dead" && ["TOUCHDOWN!", "FIELD GOAL GOOD", "EXTRA POINT GOOD"].includes(game.msg);
   const bigReturn = state === "dead" && game.msg?.startsWith("RETURN") &&
     game.carrier && (game.carrier.x - game.snapX) * dir(game.off) >= 200;
-  const surge = score && game.age < 108 ? 1 : bigReturn && game.age < 63 ? 0.68 : 0;
+  const surge = score && game.age < 108 + (game.offenseCelebration === 'spike' ? celebrationFrames : 0) ? 1 : bigReturn && game.age < 63 ? 0.68 : 0;
   const energy = homeCheer(game, state, home, surge);
   if (energy < 0.46 || (state === "dead" && !score && game.age >= 90)) return idle;
   return 4 + (Math.floor(frame / (energy >= 0.8 ? 4 : 6)) & 7);

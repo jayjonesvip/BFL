@@ -54,7 +54,7 @@ function createStadiumCrowd() {
     const score = g.msg === "TOUCHDOWN!" || g.msg === "FIELD GOAL GOOD" ||
       g.msg === "EXTRA POINT GOOD";
     surge = score ? 1 : 0.68;
-    until = ac.currentTime + (score ? 1.8 : 1.05);
+    until = ac.currentTime + (g.offenseCelebration === 'spike' ? 3.3 : score ? 1.8 : 1.05);
   }
   function sync(blocked) {
     const level = slider.value / 100;

@@ -46,7 +46,7 @@ const { chromium } = require("playwright-core"),
             const field = canvas.toDataURL();
             endOfPlay(x, "");
             render();
-            for (let k = 0; k < 50; k++) step();
+            for (let k = 0; k < 50 + celebrationFrames; k++) step();
             render();
             return [
               field,

@@ -646,3 +646,68 @@ function passTrail(cam) {
   }
   ctx.restore();
 }
+
+// Local coordinates face downfield. Keep the spot and all replay actors fixed.
+function drawOffenseCelebration(c, cam) {
+  const spike = g.offenseCelebration === "spike";
+  const n = Math.max(0, g.age - (spike ? 0 : 9));
+  const reduced = quietMotion.matches;
+  const pose = (id, lift = 0, tilt = 0) => {
+    ctx.save();
+    ctx.translate(0, -lift);
+    ctx.rotate(tilt);
+    const frame = uniformSprite(id, c.i, c.p.num, dir(g.off) < 0, mobileField);
+    ctx.drawImage(frame, -13.8, -17.25, 27.6, 23);
+    ctx.restore();
+  };
+  ctx.save();
+  ctx.translate(Math.round(c.x - cam), 47 + Math.round(c.y));
+  ctx.scale(dir(g.off), 1);
+  // Ease into the end zone without moving the recorded scoring position.
+  if (spike && !reduced) ctx.translate(Math.min(12, n) * 0.66, 0);
+  rect(-7, 1, 15, 2, "#022d3b77");
+  rect(-5, 0, 10, 4, "#04162466");
+  let bx = 4, by = -5, angle = 0;
+  if (!spike) {
+    if (n < 18 && !reduced) {
+      pose(n < 12 ? 43 : 71);
+      bx -= Math.max(0, n - 12) * 1.5;
+    } else {
+      bx = -5;
+      by = -4;
+      pose(reduced ? 74 : n < 24 ? 72 : n < 30 ? 73 : n < 75 ? 74 : n < 81 ? 73 : 72);
+    }
+  } else if (n < 12) {
+    pose(reduced ? 75 : 6 + Math.floor(n / 3));
+  } else {
+    const lift = !reduced && n >= 21 && n < 39 ? 3 * Math.sin((n - 21) * Math.PI / 18) : 0;
+    const frame = n < 21 ? 4 : n < 27 ? 5 : n < 36 ? 6 : n < 39 ? 7 :
+      n < 42 ? 8 : n < 51 ? 9 : n < 57 ? 10 : n < 63 ? 0 : 1;
+    pose(71 + frame, lift, !reduced && frame === 9 ? 0.17 : 0);
+    if (n < 42) {
+      const grip = [[2,-6],[-7,-11],[-5,-16.5],[0,-16.5],[7,-10]][frame-4];
+      bx = grip[0];
+      by = grip[1] - lift;
+      if (frame === 8) angle = 1.25;
+    } else {
+      const t = n - 42;
+      const arc = (start, duration) => {
+        const u = clamp((t - start) / duration, 0, 1);
+        return 4 * u * (1 - u);
+      };
+      bx = 8 + Math.min(t, 35) * 0.47;
+      by = t < 3 ? t - 4 : -1 - 10 * arc(3, 21) - 4 * arc(24, 12);
+      angle = 1.55 + Math.min(t, 37) * 0.21;
+      rect(bx - 2, 1, 5, 1, "#19081777");
+      if (!reduced && t >= 3 && t < 15) {
+        for (let j = 0; j < 9; j++)
+          rect(9 + (j - 4) * (t - 3) / 12 * 2.3, 1 - arc(3, 12) * (j % 3 + 2),
+            0.65, 0.75, j % 2 ? "#ffbb66" : "#fff4c5");
+      }
+    }
+  }
+  ctx.translate(bx, by);
+  ctx.rotate(angle);
+  ctx.drawImage(leather(2), -3.3, -3.3, 6.6, 6.6);
+  ctx.restore();
+}

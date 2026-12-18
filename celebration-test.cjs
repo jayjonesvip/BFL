@@ -22,7 +22,7 @@ await p.evaluate(async ()=>{
   const celebrating=!["normal","first"].includes(kind);
   if((g.impact?.celebration||null)!==(celebrating?kind:null))throw Error(kind+" "+g.msg);
   const clock=g.time,spot=g.spot;
-  const length=resultFrames+(celebrating?90:0);
+  const length=resultFrames+(celebrating||kind==="first"?90:0);
   for(let i=0;i<length;i++){
    if(mode!=="dead"||g.time!==clock||g.spot!==spot)throw Error("timing "+kind);
    if(kind==="sack"&&(playCutaway(false)==="stop")!==(i>=100))throw Error("cutaway");
@@ -30,6 +30,27 @@ await p.evaluate(async ()=>{
    step();
   }
   if(mode==="dead")throw Error("stuck "+kind);
+ }
+ for(const off of [0,1])for(const spike of [false,true]){
+  newGame();drive(off,coord(spike?85:40,off));g.calls=[1,1];lineup();snap();
+  g.injuryAt=0;g.carrier.x=coord(spike?100:52,off);g.cam=g.carrier.x-128;
+  endOfPlay(g.carrier.x,"");observePlay(false);
+  const clock=g.time,delay=spike?90:99;
+  if(g.offenseCelebration!==(spike?"spike":"point"))throw Error("result "+g.msg);
+  const original=drawOffenseCelebration;
+  let last;
+  drawOffenseCelebration=(...args)=>{last=[g.offenseCelebration,g.age];original(...args)};
+  replay.open();replay.key("End");replay.draw();
+  drawOffenseCelebration=original;
+  if(last?.[0]!==g.offenseCelebration||last[1]!==delay-1)throw Error("missing replay celebration");
+  if(+$("#timeline").max<delay-1)throw Error("short replay");
+  replay.key("Escape");
+  for(let i=0;i<resultFrames+90;i++){
+   if(mode!=="dead"||g.time!==clock||playCutaway(false)!==(i<delay?"":spike?"touchdown":"first"))throw Error("timing "+i);
+   if(i%5===0)render();
+   step();
+  }
+  if(mode==="dead")throw Error("stuck");
  }
 });
 console.log("Hard hits, monster hits, ordinary tackles, first downs, sacks, cutaway timing and clock passed");

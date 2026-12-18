@@ -23,7 +23,7 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
     await ev(`selected=[0,24];reverseKits=true;newGame();drive(0,400);
       g.calls=[0,3];lineup();snap();
       for(let i=0;i<45;i++)step();
-      endOfPlay(440,"");step();render();replay.open();render()`);
+      g.carrier.x=800;g.cam=672;endOfPlay(800,"");observePlay(false);step();render();replay.open();render()`);
     await pic("save");
     await click("#saveHighlight");
     await p.waitForFunction("$('#saveHighlight').textContent==='Saved'");
@@ -40,6 +40,16 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
     await p.waitForSelector("#film[open]");
     await ev("$('#filmSeek').value=20;$('#filmSeek').oninput()");
     await pic("play");
+    await p.evaluate(()=>{
+      const draw=drawOffenseCelebration, seen=[];
+      drawOffenseCelebration=(...args)=>{seen.push([g.offenseCelebration,g.age]);draw(...args)};
+      const seek=$("#filmSeek");
+      for(const age of [12,45,89]){
+        seek.value=Number(seek.max)-89+age;seek.oninput();
+        if(seen.at(-1)?.[0]!=="spike"||seen.at(-1)[1]!==age)throw Error("Missing spike "+age);
+      }
+      drawOffenseCelebration=draw;
+    });
     assert(await ev("atTitle && !g && !reverseKits && selected[0] === 11 && $('#filmTip').textContent.includes('ROC')"));
     await click("#filmClose");
     await click("#reelList button:last-child");
