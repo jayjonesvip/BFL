@@ -39,6 +39,8 @@ Pause, scrub the timeline, step one frame in either direction, or replay at quar
 
 ## Road to Glory
 
+Exhibition always puts you at home. Each city has its own stadium, skyline and landmarks. Tap or click to skip the introduction. Road to Glory divides its 31 opponents into 15 home games and 16 away games or the reverse, chosen randomly each season. Retries and resumed games keep their original venue.
+
 Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
 
 - **Save & Exit** in the pause menu returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
@@ -153,6 +155,65 @@ On runs, scrambles and completed passes, the base fumble chances are **1%** for 
 
 Release the controls after the whistle so your next input counts as a fresh play call. When you defend, the CPU waits 1.5 seconds after lineup or a pre-snap switch. On tipped passes and live fumbles, players chase the ball automatically. Take over with the arrows after a recovery.
 
+## Future ideas
+
+Keep every addition playable with two buttons. Keep Exhibition quick to start without roster management. Reward skill with trophies and cosmetics while keeping matchups fair.
+
+### Next priorities
+
+1. Pick a Play of the Game and replay it automatically after the final whistle.
+2. Add a Two-Minute Drill. Start down six with two minutes left to win.
+3. Track records and achievements across games. Include longest runs and field goals, most sacks and biggest comebacks.
+4. Introduce rain, snow, wind and muddy uniforms with subtle effects on play.
+
+### Gameplay
+
+- Build crowd excitement and short momentum boosts from consecutive big plays.
+- Double-tap a direction to juke. Use defender ratings to determine the reaction.
+- Turn a side-on truck into a stiff arm and a dive near the goal line into a leap over the pile.
+- Add high-risk fake punts and fake field goals using the existing controls.
+- Improve the CPU’s choice of individual offensive plays based on down, distance, time and defensive tendencies.
+
+### Arcade modes
+
+- **Friday Night Lights** runs a single-elimination tournament for eight teams.
+- **Daily Challenge** gives everyone the same matchup and game situation each day.
+- **Red Zone Challenge** counts touchdowns in ten possessions starting at the 20.
+- **Rivalry Games** give regional matchups like Akron versus Dayton special presentation and pixel-art trophies.
+- **BFL Blitz** uses one-minute quarters, faster action and more big plays.
+- **Comeback Kings** generates fourth-quarter comeback scenarios.
+
+### Presentation and collectibles
+
+- Have fans wave towels, get louder on third down and leave during blowouts.
+- Add sideline mascots, star player introductions and varied sack celebrations.
+- Show a retro sports newspaper after each game with the score, headline and standout player.
+- Unlock alternate uniforms, pixel-art badges and collectible cards for fictional stars with ratings and career achievements.
+- Preserve championship teams in a Hall of Fame. Award Road to Glory MVP, Offensive Player, Defensive Player and Rookie of the Season.
+
+### Achievement ideas
+
+| Badge | Challenge |
+| --- | --- |
+| House Call | Return a kickoff for a touchdown |
+| Pancake Breakfast | Truck three defenders on one play |
+| Air Mail | Complete a 75-yard touchdown pass |
+| Pick Six | Return an interception for a touchdown |
+| No Fly Zone | Allow zero passing yards |
+| Cardiac Kids | Win on the final play |
+| The Long Way Home | Score a 99-yard touchdown |
+| Unfinished Business | Win in overtime |
+| Perfect Storm | Complete Road to Glory undefeated |
+| Desert Heat | Win a championship with Tucson |
+
+### Film Room
+
+- Match the animated play cards used in the game’s playbook.
+- Show offensive routes and blocking assignments.
+- Toggle between offensive overlays, defensive overlays, and both together.
+- Choose both teams directly in Film Room.
+- Highlight an individual player and follow their assignment through the play.
+
 ## Build and test
 
 Use Node.js 20 or newer and npm. The browser checks also require Google Chrome.
@@ -179,7 +240,7 @@ A change of domain starts a separate set of browser saves. Records and season pr
 
 - `engine.js` runs the simulation at 60 ticks per second. `offense.cjs` defines the 16 offensive formations and routes. `league.json` holds city, uniform and position data. Movement, pursuit, ball flight and catch outcomes use equations in `engine.js`. `roster.cjs` generates 60 fictional players per city at build time, including the 30 depth chart slots. Each team has a stable seed for position-based ratings and unique jersey numbers. Season stats from before the roster change are labeled “Prior roster” when continuing an existing season.
 - `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record. `season.js` manages season progress and checkpoints. `season-board.js` draws the season board, matchup reveal and championship.
-- `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
+- `display.js`, `broadcast.js`, `stadium.js`, `venues.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.
 
 The game uses city names, numbered players and shared helmet art. The menus use Anton and the field and halftime art use Jersey 10. Both fonts are embedded with their license notices in `fonts.json` and the standalone game.

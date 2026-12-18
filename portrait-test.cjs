@@ -223,8 +223,8 @@ const { chromium } = require("playwright-core"),
       const cross = await bounds("#cross");
       const info = await bounds("#fieldInfo");
       const fire = await bounds('#fire [data-key="KeyX"]');
-      assert.equal(await ev("viewHeight()"), 191);
-      assert(Math.abs(live.width / live.height - 298 / 191) < 0.002);
+      assert.equal(await ev("viewHeight()"), 215);
+      assert(Math.abs(live.width / live.height - 298 / 215) < 0.002);
       assert.equal(live.width, field.width);
       assert(live.y >= -1);
       assert(live.y + live.height <= height + 1);
@@ -245,7 +245,7 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(await ev("vector(0)"), [0,-1]);
     await touch("touchEnd");
     const defender = await ev("defenders()[5].k");
-    const coords = await ev("[defenders()[5].x-fieldCam()+fieldPad(),47+defenders()[5].y-7-20]");
+    const coords = await ev("[defenders()[5].x-fieldCam()+fieldPad(),47+defenders()[5].y-7-fieldCrop]");
     await tapMenu(...coords);
     assert.equal(await ev("g.chosen"), defender);
     await ev("drive(0,320);g.calls=[7,1];lineup();render()");

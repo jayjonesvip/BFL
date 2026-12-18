@@ -167,6 +167,7 @@ function newGame(series = [0, 0], rival = null, road = null) {
   g = {
     period,
     series,
+    host: road?.host ?? 0,
     rival,
     road,
     random: [pick(256), pick(256), pick(256)],
@@ -216,6 +217,7 @@ const goalContact = 50,
   postStart = 68,
   postFrames = 90 + extraFrames;
 function kick(kicker, kind) {
+  g.intro = 0;
   g.stopper = null;
   g.runPlan = null;
   g.kickBall = null;
@@ -642,6 +644,7 @@ function drive(i, x, hash = 80) {
 }
 const releaseTicks = 12;
 function call() {
+  g.intro = 0;
   g.stopper = null;
   g.switchTarget = null;
   g.calls = [-1, -1];
@@ -3448,6 +3451,7 @@ function step() {
   ticks++;
   if (mode === "matching" && !overlay) return advanceSearch();
   if (overlay || !g || mode === "menu" || mode === "list") return;
+  if (g.intro && mode === "kick") { g.intro--; return; }
   g.frame++;
   advanceRandom();
   g.age++;

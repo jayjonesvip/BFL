@@ -5,8 +5,8 @@ function swapKits() {
   tone("tap");
 }
 function uniformSide(i) {
-  const whiteFirst = club(0).legacy === "DAL";
-  return i ^ Number(whiteFirst) ^ Number(reverseKits);
+  const whiteFirst = hostClub().legacy === "DAL";
+  return i ^ homeSide() ^ Number(whiteFirst) ^ Number(reverseKits);
 }
 const suitCache = new Map();
 // Decode the little-endian indices once. The live renderer only sees 48 x 40 frames.

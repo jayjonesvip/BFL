@@ -7,7 +7,7 @@ function drawHalftime(game) {
     N = "#09152d",
     W = "#fff6dd",
     Y = "#ffcf45",
-    B = home.uniforms[0][2],
+    B = hostClub().uniforms[0][2],
     R = "#ec403e",
     T = "#59e3d0",
     L = "#9adfff",
@@ -53,35 +53,7 @@ function drawHalftime(game) {
     g.restore();
   }
   function sky(t) {
-    for (let i = 0; i < 36; i++)
-      r(
-        0,
-        i * 6,
-        480,
-        6,
-        "hsl(" + (222 + i * 5) + " 71% " + (31 + i * 1.24) + "%)",
-      );
-    e(320, 127, 45, 45, "#ffe899");
-    for (let j = 0; j < 7; j++) r(275, 122 + j * 6, 90, j * 0.65, "#ff9c6b");
-    for (let i = 0; i < 17; i++) {
-      let x = ((i * 171 + 600 - t * 6) % 610) - 88,
-        y = 18 + ((i * 41) % 113);
-      for (let k = 0; k < 4; k++)
-        r(
-          x + 10 * k,
-          y + k * 3,
-          18 + (((i + k) * 19) % 62),
-          3,
-          k == 3 ? "#ffcca666" : "#ffd0da35",
-        );
-    }
-    for (let i = 0; i < 44; i++) {
-      let x = i * 12 - 15,
-        y = 143 + F(20 * S(7 * i) + 7 * S(i));
-      r(x, y, 14, 60, "#513661");
-      r(x, y, 3, 60, "#844978");
-      for (let j = 0; j < 5; j++) r(x + 6, y + 4 + j * 6, 3, 2, "#ffad7a");
-    }
+    panorama(0, 0, 480, 195, t * 18);
   }
   function stands(t) {
     for (let i = 0; i < 4; i++) {
@@ -258,7 +230,7 @@ function drawHalftime(game) {
       r(-5, -44, 9, 5, R);
       r(-32, -25, 63, 4, W);
       r(-18, -21, 56, 5, R);
-      txt(home.abbr, 0, -30, 16, W);
+      txt(hostClub().abbr, 0, -30, 16, W);
     } else {
       for (let i = 0; i < 5; i++)
         r(-24 + i * 9, -34 - ((i * 3) % 5), 13, 13, hair);
@@ -331,7 +303,7 @@ function drawHalftime(game) {
     frame(-55, 28, 110, 78, B);
     r(-49, 36, 97, 4, R);
     r(-49, 40, 97, 3, W);
-    txt(home.players[0].num, 0, 68, 55, W);
+    txt(hostClub().players[0].num, 0, 68, 55, W);
     for (let d of [-1, 1]) {
       let h = 30 + (d === 1 ? a * 45 : 24 + 10 * S(t * 10));
       frame(d * 56 - 11, 39 - h, 23, h + 13, "#ffb378");

@@ -54,7 +54,12 @@ const url =
     await action("DRAW OPPONENT");
     const opponent = await ev("season().opponent");
     assert(opponent && opponent !== "HFD");
+    const schedule = await ev("season().venues");
+    assert.equal(schedule.length, 31);
+    assert([15,16].includes(schedule.filter(n=>n===0).length));
+    assert.equal(await ev("new Set(teams.map(parkName)).size"),32);
     await action("KICK OFF");
+    assert.equal(await ev("hostClub().abbr"), schedule[0] ? opponent : "HFD");
     await p.waitForFunction("!!document.fullscreenElement");
     assert.deepEqual(await ev("[g.road.team,club(1).abbr,g.period]"), [
       "HFD",
@@ -74,6 +79,7 @@ const url =
     assert.deepEqual(await ev("selected"), [11, 24]);
     await ev("setQuarterLength(1);newGame();render()");
     await landscape();
+    assert.equal(await ev("homeSide()"), 0);
     await finish(true, 999);
     assert.equal(await ev("JSON.stringify(season())"), snap);
     await portrait();

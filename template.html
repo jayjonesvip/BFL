@@ -17,6 +17,10 @@ main.classic{--ratio:1.333333;--cap:1192px}
 main.live{width:min(96vw,calc((100dvh - 94px)*var(--ratio)),var(--cap))}
 main.live.wide canvas{aspect-ratio:16/9}
 main.live.classic canvas{aspect-ratio:4/3}
+main.live.wide.wide-stands{--ratio:1.65833}
+main.live.classic.wide-stands{--ratio:1.24166}
+main.live.wide.wide-stands canvas{aspect-ratio:398/240}
+main.live.classic.wide-stands canvas{aspect-ratio:298/240}
 nav{display:flex;align-items:center;gap:9px;margin-top:16px;font-size:13px}
 button{cursor:pointer;background:#112638;color:#d5e0ff;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #315265;border-radius:5px;min-height:34px;padding:7px 11px;touch-action:manipulation}
 button:hover,button:focus-visible{background:#205461;color:white}button:active,.held{background:#266774;transform:translateY(1px)}
@@ -204,7 +208,7 @@ __SHELL__
  }
  main.live.classic #console{width:var(--play);margin:0;z-index:2;grid-area:1/1}
  main.live.classic canvas{aspect-ratio:4/3;width:100%;height:auto;outline:1px solid #436078;box-shadow:0 0 0 5px #030c17,0 0 0 6px #335069,0 0 30px #010817a6}
- main.live.classic.field-view canvas{aspect-ratio:298/191}
+ main.live.classic.field-view canvas{aspect-ratio:298/215}
  main.live.classic.field-view #fieldInfo:not(:empty){
   position:absolute;left:var(--left-mid);transform:translate(-50%,-50%);
   top:min(38%,calc(100% - var(--control-bottom) - var(--pad-size) - 32px));

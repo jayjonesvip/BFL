@@ -161,7 +161,7 @@ function helmet(i, x, y, w, flip = false) {
 }
 let arenaKey = "";
 function arena() {
-  const key = selected.join("/");
+  const key = selected.join("/") + "/" + homeSide();
   if (key !== arenaKey) {
     for (const k of artCache.keys())
       if (!k.startsWith("lid")) artCache.delete(k);
@@ -187,8 +187,8 @@ function arena() {
 function crowdFrame(phase) {
   return surface("fans" + phase, 640, 104, (c, r) => {
     const rand = seedStream(4832),
-      home = club(0).uniforms[0],
-      away = club(1).uniforms[0];
+      home = hostClub().uniforms[0],
+      away = club(1-homeSide()).uniforms[0];
     r(0, 0, 640, 104, "#061425");
     for (let j = 0; j < 8; j++) {
       for (let i = 0; i < 64; i++) {
@@ -248,62 +248,6 @@ function stands(x, y, w, h, offset = 0, scale = 1) {
   for (let u = x - (((offset % tw) + tw) % tw); u < x + w; u += tw)
     ctx.drawImage(img, Math.floor(u), y + h - 52 * scale, tw, 52 * scale);
   ctx.restore();
-}
-function skyline() {
-  return surface("dusk", 816, 300, (c, r) => {
-    const rand = seedStream(482);
-    for (let j = 0; j < 25; j++)
-      r(
-        0,
-        j * 12,
-        816,
-        12,
-        [
-          "#091528",
-          "#0a1a31",
-          "#102343",
-          "#142d52",
-          "#1d3b67",
-          "#274d79",
-          "#375b86",
-          "#546692",
-          "#826b96",
-          "#af7190",
-          "#d98081",
-          "#e89173",
-          "#ffa968",
-          "#ffc875",
-        ][Math.min(13, j)],
-      );
-    for (let n = 0; n < 90; n++)
-      r(rand() * 815, rand() * 93, 2, 2, "#dae6f17f");
-    for (let z = 0; z < 2; z++)
-      for (let i = 0; i < 816;) {
-        const w = 10 + Math.floor(rand() * 38),
-          y = 80 + Math.floor(rand() * 70) + z * 34;
-        r(i, y, w, 200, z ? "#0c1c31" : "#29304e");
-        r(i + w / 3, y - 6, w / 2, 7, "#232f49");
-        if (w > 32) {
-          r(i + w / 2, y - 22, 2, 20, "#14273d");
-          r(i + w / 2, y - 23, 2, 2, "#f7625a");
-        }
-        for (let a = 3; a < w - 3; a += 6)
-          for (let b = y + 6; b < 200; b += 8)
-            if (rand() < 0.37)
-              r(i + a, b, 3, 4, rand() < 0.5 ? "#ffbd6da1" : "#8ad0fa73");
-        i += w + 2;
-      }
-    for (let x of [58, 684]) {
-      r(x + 31, 58, 7, 180, "#091424");
-      r(x - 4, 38, 80, 34, "#192b42");
-      for (let a = 0; a < 9; a++)
-        for (let b = 0; b < 3; b++) r(x + a * 8, 42 + b * 9, 6, 6, "#fffdc7");
-      const glow = c.createRadialGradient(x + 36, 53, 5, x + 36, 53, 74);
-      glow.addColorStop(0, "#ffe2a777");
-      glow.addColorStop(1, "#a2d7ff00");
-      r(x - 43, -21, 155, 155, glow);
-    }
-  });
 }
 // Keep the sunset independent of uniform and crowd cache changes.
 let exhibitionStadium;
@@ -446,8 +390,7 @@ function paintField(cam) {
   const pad = fieldPad(),
     w = viewWidth();
   rect(-pad, 0, w, 224, navy);
-  if (mobileField) stands(-pad, 32, w, 10, cam - pad);
-  else stands(-pad, 17, w, 25, cam - pad);
+  stands(-pad, 17, w, 25, cam - pad);
   ctx.drawImage(pitch(), -cam - 160, 44, 1120, 170);
   rect(-pad, 41, w, 3, "#081a2b");
   rect(-pad, 43, w, 1, sky);
@@ -465,6 +408,18 @@ function paintField(cam) {
   });
   for (let x = -pad - (((cam % 200) + 200) % 200); x < 256 + pad; x += 200)
     ctx.drawImage(wall, Math.round(x), mobileField ? 41 : 38, 200, mobileField ? 3 : 6);
+  // Undo the carrier zoom for the skyline only. Players and the ball are
+  // drawn afterwards, so even high passes stay in front of the mountains.
+  ctx.save();
+  const zoom = runZoom();
+  if (zoom !== 1) {
+    ctx.translate(runCamera.x, runCamera.y);
+    ctx.scale(1/zoom, 1/zoom);
+    ctx.translate(-runCamera.x, -runCamera.y);
+  }
+  const y = (mobileField ? 15 : 20) - fieldInset();
+  panorama(-pad, y, w, 34-y, cam, true);
+  ctx.restore();
   for (const x of [g.snapX, g.line]) {
     if (g.returning || mode === "airKick" || mode === "kick") break;
     const target = x === g.line;
@@ -479,7 +434,7 @@ function bowl() {
   const w = viewWidth(),
     x = -fieldPad();
   rect(x, 0, w, 224, navy);
-  ctx.drawImage(skyline(), x, 0, w, 145);
+  panorama(x, 0, w, 103);
   stands(x, 101, w, 45);
   rect(x, 144, w, 14, black);
   rect(x, 144, w, 1, sky);
@@ -494,7 +449,7 @@ function bowl() {
         i ? white : sky,
       );
   stands(x, 158, w, 43, 32, 1.6);
-  rect(x, 198, w, 4, shade(club(0).uniforms[0][2], 0.1));
+  rect(x, 198, w, 4, shade(hostClub().uniforms[0][2], 0.1));
   rect(x, 202, w, 22, "#158256");
   rect(x, 205, w, 2, white);
 }
@@ -531,7 +486,7 @@ function throughPosts() {
     rect(120, 171, 17, 33, navy);
     rect(135, 172, 2, 30, "#34526c");
     for (let j = 0; j < 3; j++)
-      rect(125, 192 + j * 3, 10, 1, shade(club(0).uniforms[0][2], 0.28));
+      rect(125, 192 + j * 3, 10, 1, shade(hostClub().uniforms[0][2], 0.28));
     rect(121, 172, 3, 31, sky);
     badge(ctx, 129, 183, 14);
   }
@@ -610,7 +565,7 @@ function firstDownScreen(i, t) {
     team = club(i),
     base = team.uniforms[0][2],
     nav = "#061528";
-  ctx.drawImage(skyline(), 0, -27, 398, 147);
+  panorama(0, 0, 398, 84);
   stands(0, 81, 398, 68, 0, 1.45);
   stadiumLights(t);
   rect(0, 145, 398, 79, "#12815a");

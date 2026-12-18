@@ -93,7 +93,7 @@ function inside(x, y, w, h) {
 function hit(x, y, w, h, act) {
   // The field uses the original 256-pixel center as its coordinate space.
   if (BFL_DATA.modern && g) x += ctx.getTransform().e / density;
-  if (mobileField) y -= fieldCrop;
+  y += fieldInset();
   hits.push({ x, y, w, h, act });
   return inside(x, y, w, h);
 }
@@ -218,12 +218,14 @@ function fieldCam() {
   const pad = fieldPad();
   return clamp(Math.round(g.cam), -160 + pad, 704 - pad);
 }
+function fieldInset() {
+  return ctx.canvas !== canvas ? 0 : mobileField ? -fieldCrop : viewHeight() === 240 ? 16 : 0;
+}
 function scoreboard() {
   if (mode === "call" || mode === "break" || mode === "final") return;
-  if (!mobileField) return gameBar();
   ctx.save();
-  ctx.translate(0, fieldCrop);
-  ctx.scale(1, scoreScale);
+  ctx.translate(0, -fieldInset());
+  if (mobileField) ctx.scale(1, scoreScale);
   gameBar();
   ctx.restore();
 }
@@ -738,12 +740,12 @@ function kickScreen() {
 const mobile = matchMedia("(pointer: coarse)");
 const compactField = matchMedia("(pointer: coarse), (orientation: portrait) and (max-width: 720px)");
 const landscape = matchMedia("(orientation: landscape)");
-// Keep simulation coordinates intact. The phone view omits 20 units of
-// grandstand and 13 units of footer, leaving both sidelines in frame.
-const fieldCrop = 20, scoreScale = 0.745;
+// Keep field coordinates stable. Reserve extra space above the action for scenery.
+const fieldCrop = -4, scoreScale = 0.745;
 let mobileField = false;
-function useMobileField() {
-  if (!mobile.matches || !landscape.matches || !g || overlay) return false;
+function fieldScreen() {
+  if (!g || overlay) return false;
+  if (g.intro && mode === "kick") return false;
   if (mode === "airKick") return !goalKick() || g.age < postStart;
   if (mode === "dead") return !playCutaway(false);
   return mode === "ready" || mode === "live" || mode === "kick";
@@ -807,9 +809,12 @@ function render() {
   if (syncRotation() || atTitle) return;
   gameOnScreen = g;
   soundtrack.sync();
-  mobileField = useMobileField();
+  const onField = fieldScreen();
+  mobileField = onField && mobile.matches && landscape.matches;
+  const wideStands = onField && !mobile.matches;
+  main.classList.toggle("wide-stands", wideStands);
   main.classList.toggle("field-view", mobileField);
-  const calling = !!g && mode === "call";
+  const calling = !!g && (mode === "call" || (mode === "kick" && !!g.intro));
   if (calling && !main.classList.contains("calling")) clearTouchPad();
   main.classList.toggle("calling", calling);
   if (mobileField) showFieldInfo();
@@ -823,7 +828,7 @@ function render() {
   main.classList.toggle("classic", !wideField);
   const tallList = mode === "list" && cityPortrait.matches;
   main.classList.toggle("city-list", tallList);
-  fitDisplay(w, mobileField ? 191 : game ? 224 : tallList ? 540 : 256);
+  fitDisplay(w, mobileField ? 215 : wideStands ? 240 : game ? 224 : tallList ? 540 : 256);
   $("#pause").hidden = !game || mode === "final";
   const expanded = String(!!overlay && overlay !== "replay");
   if ($("#pause").getAttribute("aria-expanded") !== expanded)
@@ -922,7 +927,7 @@ function drawGame(reviewing) {
   else {
     const pad = fieldPad();
     ctx.save();
-    ctx.translate(pad, mobileField ? -fieldCrop : 0);
+    ctx.translate(pad, fieldInset());
     rect(-pad, 0, viewWidth(), 224, navy);
     if (BFL_DATA.modern && mode === "final") matchReport(true);
     else drawPlay(reviewing);
@@ -1052,6 +1057,7 @@ function playCutaway(reviewing) {
   return g.firstDown && g.age >= 9 ? "first" : "";
 }
 function drawPlay(reviewing) {
+  if (g.intro && mode === "kick" && !reviewing) return stadiumIntro();
   const cut = playCutaway(reviewing);
   if (cut) {
     const pad = fieldPad(),
@@ -1169,6 +1175,10 @@ function press(code) {
     a = code === "KeyX",
     b = code === "KeyZ",
     dirkey = keys[0].indexOf(code);
+  if (g?.intro && mode === "kick" && (start || a || b || code === "Space")) {
+    g.intro = 0;
+    return;
+  }
   if (mode === "matching") {
     if (esc || b) cancelSearch();
     return;

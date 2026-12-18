@@ -245,7 +245,8 @@ const file = require("url").pathToFileURL(
         shown = [
           (pose * Math.sign(m.a)) & 3,
           (m.a * x + m.e) / density,
-          (m.d * y + m.f) / density,
+          // Compare field coordinates across the live and replay canvas heights.
+          (m.d * y + m.f) / density - fieldInset(),
         ];
         spin(x, y, pose, palette);
       };
@@ -286,7 +287,7 @@ const file = require("url").pathToFileURL(
                   view.drawImage(
                     canvas,
                     (shown[1] - 16) * density,
-                    (shown[2] - 16) * density,
+                    (shown[2] + fieldInset() - 16) * density,
                     32 * density,
                     32 * density,
                     col * 32,
@@ -305,7 +306,7 @@ const file = require("url").pathToFileURL(
                 view.drawImage(
                   canvas,
                   (shown[1] - 16) * density,
-                  (shown[2] - 16) * density,
+                  (shown[2] + fieldInset() - 16) * density,
                   32 * density,
                   32 * density,
                   8 * (age - 110),
@@ -327,8 +328,10 @@ const file = require("url").pathToFileURL(
             shown = null;
             replay.draw();
             check(
-              JSON.stringify(frame) === JSON.stringify(shown),
-              "goal replay mismatch",
+              // Raster alignment can differ by a fraction of a pixel after resizing.
+              frame === shown || (frame && shown && frame[0] === shown[0] &&
+                Math.abs(frame[1] - shown[1]) < 0.5 && Math.abs(frame[2] - shown[2]) < 0.5),
+              "goal replay mismatch "+JSON.stringify([frame,shown,fieldInset()]),
             );
             replay.key("ArrowRight");
           }

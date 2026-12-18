@@ -70,7 +70,7 @@ const { chromium } = require("playwright-core"),
     await ev(setup);
     await ev("for(let j=0;j<88;j++)step();render()");
     const pos = await ev(
-      "(()=>{let a=defenders()[7];return [(a.x-fieldCam()+fieldPad())/viewWidth(),(a.y+39)/224]})()",
+      "(()=>{let a=defenders()[7];return [(a.x-fieldCam()+fieldPad())/viewWidth(),(a.y+39+fieldInset())/viewHeight()]})()",
     );
     let box = await p.locator("canvas").boundingBox();
     await p.mouse.click(

@@ -6,15 +6,18 @@ function shuffleTeams() {
 }
 function rematch() {
   newGame(g.series.slice(), g.rival);
+  g.intro = 180;
 }
 function nextOpponent() {
   if (g.rival) return findRival();
   const pool = teams.map((_, i) => i).filter((i) => !selected.includes(i));
   selected[1] = pool[pick(pool.length)];
   newGame();
+  g.intro = 180;
 }
 function startExhibition() {
   newGame();
+  g.intro = 180;
   expandGame();
 }
 function arcadeMenu() {
@@ -121,7 +124,7 @@ function scoringBanner(t, event = "td") {
     fn();
     ctx.restore();
   };
-  ctx.drawImage(skyline(), 0, -27, 398, 147);
+  panorama(0, 0, 398, 84);
   stands(0, 81, 398, 68, 0, 1.45);
   stadiumLights(t);
   r(0, 145, 398, 10, "#12815a");

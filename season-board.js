@@ -459,7 +459,7 @@ function createRoadBoard() {
         txt("?", hx + 6, y + h / 2 - 2, 40, white);
       }
       txt(
-        you ? "YOUR TEAM" : lock ? "NEXT OPPONENT" : "OPPONENT",
+        you ? (picking || champ ? "YOUR TEAM" : roadHost(s) ? "YOU • AWAY" : "YOU • HOME") : lock ? "NEXT OPPONENT" : "OPPONENT",
         ax,
         y + h * 0.31,
         mobile ? 13 : 15,
@@ -686,7 +686,7 @@ function createRoadBoard() {
       const cap = W * 0.45;
       box(x - cap / 2, y - 35, cap, 81, "#031325f5", "#305777", 2);
       txt(
-        side < 0 ? "YOUR TEAM" : "OPPONENT",
+        side < 0 ? (roadHost(s) ? "YOU • AWAY" : "YOU • HOME") : (roadHost(s) ? "HOME" : "AWAY"),
         x,
         y - 14,
         mobile ? 16 : 18,

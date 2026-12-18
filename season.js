@@ -13,6 +13,19 @@ function previousPlayers(lines) {
   return Object.fromEntries(Object.entries(lines).map(([num, line]) =>
     [/^\d{1,2}$/.test(num) ? "old-" + num : num, line]));
 }
+// One fixed venue per opponent draw. Retries don't consume another slot.
+function venueSchedule(random = Math.random) {
+  const homeCount = 15 + Number(random() < 0.5);
+  const plan = Array.from({length: roadLimit}, (_, n) => Number(n >= homeCount));
+  for (let i = plan.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [plan[i], plan[j]] = [plan[j], plan[i]];
+  }
+  return plan;
+}
+function roadHost(s) {
+  return s?.venues?.[s.wins.length] ?? 0;
+}
 function readRoad(value) {
   if (!value || !Array.isArray(value.trophies)) return;
   const s = value.current;
@@ -38,6 +51,16 @@ function readRoad(value) {
     s.losses >= 0 &&
     Number.isInteger(s.number) &&
     s.players;
+  if (valid && (!Array.isArray(s.venues) || s.venues.length !== roadLimit ||
+      !s.venues.every(n => n === 0 || n === 1))) {
+    s.venues = venueSchedule(seedStream(871 + s.number + roadIndex(s.team)));
+    // Keep the current game of a pre-venue season on the original home field.
+    if (s.opponent && roadHost(s)) {
+      const swap = s.venues.indexOf(0);
+      s.venues[swap] = 1;
+      s.venues[s.wins.length] = 0;
+    }
+  }
   if (valid && !s.rosterEdition) {
     s.players = previousPlayers(s.players);
     s.rosterEdition = rosterEdition;
@@ -78,6 +101,7 @@ function startSeason(index, replacing = null) {
   record.road ??= { trophies: [] };
   record.road.current = {
     number: nextSeasonNumber(),
+    venues: venueSchedule(),
     team: roadTeams[index],
     minutes: quarters,
     wins: [],
@@ -201,6 +225,7 @@ function playRoad() {
   const game = {
     number: s.number,
     team: s.team,
+    host: roadHost(s),
     opponent: s.opponent,
     wins: s.wins.length,
     round: s.wins.length + s.losses + 1,
@@ -208,6 +233,8 @@ function playRoad() {
   };
   roadBoard.close();
   newGame([0, 0], null, saved ? null : game);
+  g.host = game.host;
+  if (!saved) g.intro = 180;
   if (saved) {
     const d = saved.data;
     Object.assign(g, structuredClone(d));

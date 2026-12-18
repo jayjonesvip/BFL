@@ -24,6 +24,10 @@ main.classic{--ratio:1.333333;--cap:1192px}
 main.live{width:min(96vw,calc((100dvh - 94px)*var(--ratio)),var(--cap))}
 main.live.wide canvas{aspect-ratio:16/9}
 main.live.classic canvas{aspect-ratio:4/3}
+main.live.wide.wide-stands{--ratio:1.65833}
+main.live.classic.wide-stands{--ratio:1.24166}
+main.live.wide.wide-stands canvas{aspect-ratio:398/240}
+main.live.classic.wide-stands canvas{aspect-ratio:298/240}
 nav{display:flex;align-items:center;gap:9px;margin-top:16px;font-size:13px}
 button{cursor:pointer;background:#112638;color:#d5e0ff;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #315265;border-radius:5px;min-height:34px;padding:7px 11px;touch-action:manipulation}
 button:hover,button:focus-visible{background:#205461;color:white}button:active,.held{background:#266774;transform:translateY(1px)}
@@ -1354,7 +1358,7 @@ summary:hover .match-line {
  }
  main.live.classic #console{width:var(--play);margin:0;z-index:2;grid-area:1/1}
  main.live.classic canvas{aspect-ratio:4/3;width:100%;height:auto;outline:1px solid #436078;box-shadow:0 0 0 5px #030c17,0 0 0 6px #335069,0 0 30px #010817a6}
- main.live.classic.field-view canvas{aspect-ratio:298/191}
+ main.live.classic.field-view canvas{aspect-ratio:298/215}
  main.live.classic.field-view #fieldInfo:not(:empty){
   position:absolute;left:var(--left-mid);transform:translate(-50%,-50%);
   top:min(38%,calc(100% - var(--control-bottom) - var(--pad-size) - 32px));
@@ -1791,7 +1795,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.3+6fdb44f216</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.4+1f8cbc5054</span><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -1992,6 +1996,7 @@ function newGame(series = [0, 0], rival = null, road = null) {
   g = {
     period,
     series,
+    host: road?.host ?? 0,
     rival,
     road,
     random: [pick(256), pick(256), pick(256)],
@@ -2041,6 +2046,7 @@ const goalContact = 50,
   postStart = 68,
   postFrames = 90 + extraFrames;
 function kick(kicker, kind) {
+  g.intro = 0;
   g.stopper = null;
   g.runPlan = null;
   g.kickBall = null;
@@ -2467,6 +2473,7 @@ function drive(i, x, hash = 80) {
 }
 const releaseTicks = 12;
 function call() {
+  g.intro = 0;
   g.stopper = null;
   g.switchTarget = null;
   g.calls = [-1, -1];
@@ -5273,6 +5280,7 @@ function step() {
   ticks++;
   if (mode === "matching" && !overlay) return advanceSearch();
   if (overlay || !g || mode === "menu" || mode === "list") return;
+  if (g.intro && mode === "kick") { g.intro--; return; }
   g.frame++;
   advanceRandom();
   g.age++;
@@ -6282,6 +6290,7 @@ function createReplay() {
       completed,
     } = g;
     const state = {
+      host: g.host,
       rival: g.rival,
       carryMove: g.carryMove && { ...g.carryMove },
       truckReady: g.truckReady,
@@ -6550,8 +6559,8 @@ function swapKits() {
   tone("tap");
 }
 function uniformSide(i) {
-  const whiteFirst = club(0).legacy === "DAL";
-  return i ^ Number(whiteFirst) ^ Number(reverseKits);
+  const whiteFirst = hostClub().legacy === "DAL";
+  return i ^ homeSide() ^ Number(whiteFirst) ^ Number(reverseKits);
 }
 const suitCache = new Map();
 // Decode the little-endian indices once. The live renderer only sees 48 x 40 frames.
@@ -7455,7 +7464,7 @@ function helmet(i, x, y, w, flip = false) {
 }
 let arenaKey = "";
 function arena() {
-  const key = selected.join("/");
+  const key = selected.join("/") + "/" + homeSide();
   if (key !== arenaKey) {
     for (const k of artCache.keys())
       if (!k.startsWith("lid")) artCache.delete(k);
@@ -7481,8 +7490,8 @@ function arena() {
 function crowdFrame(phase) {
   return surface("fans" + phase, 640, 104, (c, r) => {
     const rand = seedStream(4832),
-      home = club(0).uniforms[0],
-      away = club(1).uniforms[0];
+      home = hostClub().uniforms[0],
+      away = club(1-homeSide()).uniforms[0];
     r(0, 0, 640, 104, "#061425");
     for (let j = 0; j < 8; j++) {
       for (let i = 0; i < 64; i++) {
@@ -7542,62 +7551,6 @@ function stands(x, y, w, h, offset = 0, scale = 1) {
   for (let u = x - (((offset % tw) + tw) % tw); u < x + w; u += tw)
     ctx.drawImage(img, Math.floor(u), y + h - 52 * scale, tw, 52 * scale);
   ctx.restore();
-}
-function skyline() {
-  return surface("dusk", 816, 300, (c, r) => {
-    const rand = seedStream(482);
-    for (let j = 0; j < 25; j++)
-      r(
-        0,
-        j * 12,
-        816,
-        12,
-        [
-          "#091528",
-          "#0a1a31",
-          "#102343",
-          "#142d52",
-          "#1d3b67",
-          "#274d79",
-          "#375b86",
-          "#546692",
-          "#826b96",
-          "#af7190",
-          "#d98081",
-          "#e89173",
-          "#ffa968",
-          "#ffc875",
-        ][Math.min(13, j)],
-      );
-    for (let n = 0; n < 90; n++)
-      r(rand() * 815, rand() * 93, 2, 2, "#dae6f17f");
-    for (let z = 0; z < 2; z++)
-      for (let i = 0; i < 816;) {
-        const w = 10 + Math.floor(rand() * 38),
-          y = 80 + Math.floor(rand() * 70) + z * 34;
-        r(i, y, w, 200, z ? "#0c1c31" : "#29304e");
-        r(i + w / 3, y - 6, w / 2, 7, "#232f49");
-        if (w > 32) {
-          r(i + w / 2, y - 22, 2, 20, "#14273d");
-          r(i + w / 2, y - 23, 2, 2, "#f7625a");
-        }
-        for (let a = 3; a < w - 3; a += 6)
-          for (let b = y + 6; b < 200; b += 8)
-            if (rand() < 0.37)
-              r(i + a, b, 3, 4, rand() < 0.5 ? "#ffbd6da1" : "#8ad0fa73");
-        i += w + 2;
-      }
-    for (let x of [58, 684]) {
-      r(x + 31, 58, 7, 180, "#091424");
-      r(x - 4, 38, 80, 34, "#192b42");
-      for (let a = 0; a < 9; a++)
-        for (let b = 0; b < 3; b++) r(x + a * 8, 42 + b * 9, 6, 6, "#fffdc7");
-      const glow = c.createRadialGradient(x + 36, 53, 5, x + 36, 53, 74);
-      glow.addColorStop(0, "#ffe2a777");
-      glow.addColorStop(1, "#a2d7ff00");
-      r(x - 43, -21, 155, 155, glow);
-    }
-  });
 }
 // Keep the sunset independent of uniform and crowd cache changes.
 let exhibitionStadium;
@@ -7740,8 +7693,7 @@ function paintField(cam) {
   const pad = fieldPad(),
     w = viewWidth();
   rect(-pad, 0, w, 224, navy);
-  if (mobileField) stands(-pad, 32, w, 10, cam - pad);
-  else stands(-pad, 17, w, 25, cam - pad);
+  stands(-pad, 17, w, 25, cam - pad);
   ctx.drawImage(pitch(), -cam - 160, 44, 1120, 170);
   rect(-pad, 41, w, 3, "#081a2b");
   rect(-pad, 43, w, 1, sky);
@@ -7759,6 +7711,18 @@ function paintField(cam) {
   });
   for (let x = -pad - (((cam % 200) + 200) % 200); x < 256 + pad; x += 200)
     ctx.drawImage(wall, Math.round(x), mobileField ? 41 : 38, 200, mobileField ? 3 : 6);
+  // Undo the carrier zoom for the skyline only. Players and the ball are
+  // drawn afterwards, so even high passes stay in front of the mountains.
+  ctx.save();
+  const zoom = runZoom();
+  if (zoom !== 1) {
+    ctx.translate(runCamera.x, runCamera.y);
+    ctx.scale(1/zoom, 1/zoom);
+    ctx.translate(-runCamera.x, -runCamera.y);
+  }
+  const y = (mobileField ? 15 : 20) - fieldInset();
+  panorama(-pad, y, w, 34-y, cam, true);
+  ctx.restore();
   for (const x of [g.snapX, g.line]) {
     if (g.returning || mode === "airKick" || mode === "kick") break;
     const target = x === g.line;
@@ -7773,7 +7737,7 @@ function bowl() {
   const w = viewWidth(),
     x = -fieldPad();
   rect(x, 0, w, 224, navy);
-  ctx.drawImage(skyline(), x, 0, w, 145);
+  panorama(x, 0, w, 103);
   stands(x, 101, w, 45);
   rect(x, 144, w, 14, black);
   rect(x, 144, w, 1, sky);
@@ -7788,7 +7752,7 @@ function bowl() {
         i ? white : sky,
       );
   stands(x, 158, w, 43, 32, 1.6);
-  rect(x, 198, w, 4, shade(club(0).uniforms[0][2], 0.1));
+  rect(x, 198, w, 4, shade(hostClub().uniforms[0][2], 0.1));
   rect(x, 202, w, 22, "#158256");
   rect(x, 205, w, 2, white);
 }
@@ -7825,7 +7789,7 @@ function throughPosts() {
     rect(120, 171, 17, 33, navy);
     rect(135, 172, 2, 30, "#34526c");
     for (let j = 0; j < 3; j++)
-      rect(125, 192 + j * 3, 10, 1, shade(club(0).uniforms[0][2], 0.28));
+      rect(125, 192 + j * 3, 10, 1, shade(hostClub().uniforms[0][2], 0.28));
     rect(121, 172, 3, 31, sky);
     badge(ctx, 129, 183, 14);
   }
@@ -7904,7 +7868,7 @@ function firstDownScreen(i, t) {
     team = club(i),
     base = team.uniforms[0][2],
     nav = "#061528";
-  ctx.drawImage(skyline(), 0, -27, 398, 147);
+  panorama(0, 0, 398, 84);
   stands(0, 81, 398, 68, 0, 1.45);
   stadiumLights(t);
   rect(0, 145, 398, 79, "#12815a");
@@ -7961,6 +7925,572 @@ function firstDownScreen(i, t) {
   );
   if (g.firstDown.gain >= 25) burstLabel(199, 18);
   else badge(ctx, 199, 17, 46);
+}
+
+// City, park, sky palette, terrain, landmark, foreground.
+const parks = {
+  HFD: ["Charter Oak Field", 0, "river", "dome", "oak"],
+  ALB: ["Empire Plaza", 2, "river", "plaza", "town"],
+  ROC: ["High Falls Park", 4, "falls", "mill", "bridge"],
+  SYR: ["Orange Hill Bowl", 1, "hills", "tower", "maple"],
+  PVD: ["College Hill Field", 3, "river", "spire", "bridge"],
+  PWM: ["Harbor Park", 3, "sea", "beacon", "sail"],
+  SCR: ["Electric City Bowl", 4, "hills", "furnace", "rail"],
+  ALL: ["Valley Forge Field", 1, "river", "stacks", "bridge"],
+  AKR: ["Airship Field", 2, "hills", "blimp", "mill"],
+  DAY: ["Flight Park", 0, "river", "biplane", "town"],
+  TOL: ["Glass City Field", 3, "lake", "cable", "sail"],
+  GRR: ["Grand River Park", 5, "river", "mill", "truss"],
+  FWA: ["Three Rivers Field", 1, "river", "fort", "oak"],
+  MAD: ["Isthmus Field", 5, "lake", "dome", "sail"],
+  DSM: ["Golden Dome Park", 0, "plains", "dome", "farm"],
+  BRN: ["Ozark Lights", 4, "lake", "wheel", "pine"],
+  AUS: ["Violet Crown Field", 4, "river", "spire", "arch"],
+  BHM: ["Ironworks Bowl", 1, "hills", "stacks", "rail"],
+  MEM: ["Bluff City Park", 0, "river", "pyramid", "truss"],
+  LOU: ["Derby Grounds", 2, "hills", "twin", "oak"],
+  KNX: ["Sun Tower Field", 5, "hills", "sphere", "bridge"],
+  CHS: ["Palmetto Park", 2, "sea", "cable", "palm"],
+  SAV: ["River Street Field", 0, "river", "steamer", "oak"],
+  LIT: ["Rock Bluff Bowl", 5, "river", "bluff", "arch"],
+  BOI: ["Foothills Field", 2, "peaks", "dome", "pine"],
+  RNO: ["Silver Strip Stadium", 4, "peaks", "casino", "town"],
+  SPO: ["Cascade Field", 5, "falls", "tower", "pine"],
+  FRE: ["Orchard Park", 0, "peaks", "barn", "orchard"],
+  TUC: ["Saguaro Field", 1, "desert", "mesa", "cactus"],
+  ABQ: ["Balloon Fiesta Bowl", 0, "desert", "balloons", "adobe"],
+  COS: ["Summit Stadium", 2, "snow", "summit", "pine"],
+  SLC: ["Great Salt Bowl", 3, "snow", "spire", "lake"],
+};
+const homeSide = () => (g?.host === 1 ? 1 : 0);
+const hostClub = () => club(homeSide());
+const parkName = (team) => parks[team.abbr][0].toUpperCase();
+const parkSkies = [
+  ["#3b316e", "#f87362", "#ffe19c"],
+  ["#33225a", "#e05a63", "#ffba60"],
+  ["#214395", "#719edd", "#ffc48d"],
+  ["#061332", "#294a82", "#f39790"],
+  ["#140f39", "#512b80", "#ff6692"],
+  ["#123968", "#4a9aa6", "#ffc697"],
+];
+
+// Paint once per venue. Three seamless planes scroll at independent speeds.
+function parkLayer(team, layer, compact) {
+  const [, palette, terrain, landmark, front] = parks[team.abbr];
+  const [top, mid, base] = parkSkies[palette];
+  const dark = "#101832",
+    light = "#ffedb2",
+    glow = "#ffba69",
+    night = palette === 3 || palette === 4;
+  const rand = seedStream(team.order * 541 + 991 + layer);
+  return surface(
+    "park-" + team.abbr + "-" + layer + "-" + compact,
+    400,
+    104,
+    (c) => {
+      const r = (x, y, w, h, color) => {
+        c.fillStyle = color;
+        c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      };
+      function disc(x, y, a, col) {
+        for (let b = -a; b <= a; b++) {
+          const u = Math.round(Math.sqrt(a * a - b * b));
+          r(x - u, y + b, u * 2 + 1, 1, col);
+        }
+      }
+      function line(x, y, X, Y, col, size = 1) {
+        const d = Math.max(1, Math.abs(x - X), Math.abs(y - Y));
+        for (let k = 0; k <= d; k++)
+          r(x + ((X - x) * k) / d, y + ((Y - y) * k) / d, size, size, col);
+      }
+      function block(x, y, w, h, col = dark) {
+        r(x, y, w, h, col);
+        r(x, y, 2, h, shade(col, 0.17));
+        for (let a = x + 3; a < x + w - 2; a += 4)
+          for (let b = y + 3; b < y + h - 2; b += 5)
+            if (rand() < 0.53) r(a, b, 2, 2, rand() < 0.3 ? glow : "#779cc0");
+      }
+      function ridge(points, col, ice = false) {
+        for (let x = 0; x < 400; x++) {
+          const k = points.findIndex(([a]) => a > x),
+            [u, y] = points[k - 1],
+            [v, z] = points[k];
+          const h = Math.round(
+            y +
+              ((z - y) * (x - u)) / (v - u) +
+              rand() * 1.7 +
+              Math.sin(x * 0.62),
+          );
+          r(x, h, 1, 104 - h, col);
+          if (ice && h < 61)
+            r(
+              x,
+              h,
+              1,
+              1 + (61 - h) * (0.36 + 0.19 * Math.sin(x * 0.29) + rand() * 0.22),
+              y < z ? "#a8c9ec" : "#fff5ed",
+            );
+        }
+      }
+      if (layer === 0) {
+        const fade = c.createLinearGradient(0, 0, 0, 104);
+        fade.addColorStop(0, top);
+        fade.addColorStop(0.65, mid);
+        fade.addColorStop(1, base);
+        r(0, 0, 400, 104, fade);
+        for (let i = 0; i < 110; i++)
+          r(rand() * 400, rand() * 56, 1, 1, "#ffffee88");
+        const x =
+            landmark === "beacon"
+              ? 77
+              : terrain === "desert"
+                ? 291
+                : 75 + Math.round(rand() * 52),
+          y = night ? 31 : 56;
+        if (!compact)
+          disc(x, y, night ? 12 : 22, night ? "#fffae4" : "#fff3b4");
+        if (!compact && !night)
+          for (let n = 0; n < 5; n++)
+            r(x - 23, y + n * 5, 46, 1 + Math.floor(n / 2), shade(mid, 0.28));
+        for (let n = 0; n < 54; n++) {
+          let a = rand() * 400,
+            b = rand() * 61 + 15;
+          r(a, b, rand() * 51, 1, "#ffecc13e");
+          r(a + 5, b - 2, rand() * 24, 1, "#ffbb9224");
+        }
+        return;
+      }
+      if (layer === 1) {
+        const snow = terrain === "snow",
+          high = snow || terrain === "peaks",
+          sand = terrain === "desert";
+        for (let i = 0; i < 2; i++) {
+          const points = [[0, 72 + i * 10]];
+          for (let a = 1; a < 16; a++)
+            points.push([
+              a * 25,
+              (high ? 28 : sand ? 40 : terrain === "hills" ? 54 : 68) +
+                rand() * 24 +
+                i * 12,
+            ]);
+          points.push([400, 72 + i * 10]);
+          ridge(points, shade(mid, i ? -0.54 : -0.29), snow);
+        }
+        if (landmark === "summit")
+          ridge(
+            [
+              [0, 95],
+              [126, 79],
+              [196, 22],
+              [218, 39],
+              [229, 37],
+              [301, 83],
+              [400, 95],
+            ],
+            "#314878",
+            true,
+          );
+        if (!sand && landmark !== "summit")
+          for (let i = 0; i < 28; i++) {
+            const x = rand() * 392,
+              h = rand() * (terrain === "sea" ? 13 : 32);
+            block(x, 91 - h, 9 + rand() * 12, h, shade(top, 0.08));
+          }
+        if (
+          ["sea", "river", "lake", "falls"].includes(terrain) ||
+          front === "lake"
+        ) {
+          r(0, 83, 400, 21, "#214466");
+          for (let k = 0; k < 175; k++)
+            r(
+              rand() * 400,
+              84 + rand() * 20,
+              rand() * 9,
+              1,
+              k % 4 ? "#4787a5" : "#ffbe87",
+            );
+        }
+        if (terrain === "falls") {
+          r(0, 76, 400, 28, dark);
+          for (let x = 63; x < 161; x++)
+            r(x, 76, 1, 20 + rand() * 8, rand() < 0.42 ? "#d4fff8" : "#57a7bc");
+          r(0, 99, 400, 5, "#92dada");
+        }
+        return;
+      }
+      if (layer === 2) {
+        const x = landmark === "beacon" ? 304 : landmark === "mesa" ? 133 : 252;
+        c.translate(x, 0);
+        switch (landmark) {
+          case "mesa":
+            ridge(
+              [
+                [0, 68],
+                [14, 68],
+                [21, 53],
+                [48, 53],
+                [57, 67],
+                [105, 94],
+                [400, 97],
+              ],
+              "#76304c",
+            );
+            break;
+          case "summit":
+            break;
+          case "beacon":
+            for (let j = 0; j < 38; j++) {
+              let a = 5 + Math.floor(j / 10);
+              r(-a, 49 + j, a * 2, 1, j > 11 && j < 21 ? "#cf2747" : "#ffe6ca");
+              r(a - 4, 49 + j, 4, 1, "#a08289");
+            }
+            r(-10, 46, 20, 4, dark);
+            r(-6, 37, 12, 9, dark);
+            r(-4, 38, 8, 7, light);
+            for (let i = 0; i < 7; i++)
+              r(-8 + i, 36 - i, 16 - i * 2, 1, "#b72843");
+            r(11, 74, 23, 13, light);
+            r(9, 70, 27, 5, "#a93349");
+            break;
+          case "dome":
+          case "spire":
+          case "twin":
+          case "tower":
+          case "fort":
+            block(-31, 69, 62, 19);
+            for (const a of landmark === "twin" || landmark === "fort"
+              ? [-21, 21]
+              : [0]) {
+              block(a - 8, 46, 16, 35);
+              if (landmark === "dome") {
+                disc(a, 45, 11, team.abbr === "DSM" ? glow : "#d6dfd6");
+                r(-13, 47, 26, 4, light);
+                r(0, 26, 1, 10, glow);
+              } else if (landmark === "fort") {
+                for (let v = -9; v < 10; v += 6) r(a + v, 41, 4, 6, dark);
+              } else {
+                for (let v = 0; v < 21; v++)
+                  r(a - v / 2, 25 + v, 1 + v, 1, dark);
+                r(a, 19, 1, 9, light);
+                if (landmark === "tower") disc(a, 54, 5, light);
+              }
+            }
+            break;
+          case "plaza":
+          case "casino":
+            for (let j = 0; j < 5; j++) {
+              const a = j * 19 - 33,
+                h = landmark === "plaza" ? 43 : 30 + rand() * 37;
+              block(a, 85 - h, 14, h);
+              r(a, 85 - h, 14, 3, j % 2 ? "#fc5485" : "#65fff1");
+              r(a, 85 - h, 2, h, light);
+            }
+            break;
+          case "mill":
+          case "furnace":
+          case "stacks":
+            block(-34, 66, 78, 22, "#512947");
+            for (let j = 0; j < (landmark === "mill" ? 2 : 5); j++) {
+              let a = 15 * j - 29,
+                h = 24 + rand() * 18;
+              r(a, h, 7, 70 - h, dark);
+              r(a - 1, h, 9, 3, "#e96956");
+              r(a + 2, h - 2, 2, 2, glow);
+              if (landmark === "furnace")
+                for (let k = 1; k < 7; k++)
+                  disc(a + k * 3, h - k * 3, 2 + k, "#edb89038");
+            }
+            break;
+          case "balloons":
+            for (const [a, y, s, col] of [
+              [-68, 32, 13, "#ffc552"],
+              [-22, 46, 10, "#62e3db"],
+              [25, 20, 7, "#ff7644"],
+            ]) {
+              disc(a, y, s, col);
+              r(a - 2, y - s, 4, s * 2, "#c52a43");
+              line(a - s, y, a, y + s + 5, col, 2);
+              line(a + s, y, a, y + s + 5, col, 2);
+              r(a - 2, y + s + 6, 5, 4, dark);
+            }
+            break;
+          case "blimp":
+            for (let v = -29; v <= 29; v++) {
+              let h = Math.sqrt(841 - v * v) * 0.39;
+              r(v, 36 - h, 1, 2 * h, "#e7edf3");
+              r(v, 38, 1, h * 0.68, "#869db5");
+            }
+            r(20, 23, 9, 20, dark);
+            r(-7, 46, 14, 4, dark);
+            badge(c, 0, 35, 19);
+            break;
+          case "biplane":
+            r(-23, 43, 48, 5, dark);
+            r(-25, 36, 6, 10, dark);
+            r(-9, 33, 30, 3, dark);
+            r(-10, 50, 27, 3, dark);
+            for (let v of [-5, 12, 24]) r(v, 34, 2, 17, dark);
+            r(-19, 43, 23, 2, glow);
+            break;
+          case "cable":
+            for (let a of [-40, 36]) {
+              r(a, 29, 4, 62, dark);
+              for (let j = -4; j <= 4; j++)
+                line(a + 1, 30, a + j * 10, 77, light);
+            }
+            r(-83, 77, 165, 4, dark);
+            break;
+          case "wheel":
+          case "sphere":
+            for (let a of [-1, 1]) line(0, 54, 16 * a, 96, dark, 3);
+            if (landmark === "sphere") {
+              r(-4, 34, 8, 56, dark);
+              disc(0, 36, 15, "#ef922b");
+              disc(-3, 32, 10, glow);
+              disc(-7, 28, 4, light);
+            } else
+              for (let n = 0; n < 28; n++) {
+                let a = (n * Math.PI) / 14,
+                  u = 31 * Math.cos(a),
+                  v = 31 * Math.sin(a);
+                line(0, 54, u, 54 + v, "#84548a");
+                disc(
+                  Math.round(u),
+                  54 + Math.round(v),
+                  2,
+                  n % 2 ? light : "#fe5498",
+                );
+              }
+            break;
+          case "pyramid":
+            for (let j = 0; j < 54; j++) {
+              r(-j, 29 + j, 2 * j + 1, 1, "#79b2c6");
+              r(0, 29 + j, j + 1, 1, "#2a4975");
+              if (j % 6 === 0) r(-j, 29 + j, j, 1, light);
+            }
+            break;
+          case "barn":
+            block(-25, 63, 45, 26, "#a6393a");
+            for (let k = 0; k < 16; k++) r(-k * 1.6, 47 + k, k * 3.2, 1, dark);
+            r(24, 47, 12, 42, light);
+            break;
+          case "steamer":
+            r(-43, 79, 82, 8, dark);
+            for (let j = 0; j < 3; j++) {
+              r(-33 + j * 6, 70 - j * 8, 62 - j * 10, 7, light);
+              for (let a = -29 + j * 6; a < 27 - j * 4; a += 6)
+                r(a, 71 - j * 8, 3, 4, dark);
+            }
+            r(9, 32, 6, 22, dark);
+            disc(-31, 78, 11, "#db4951");
+            break;
+          case "bluff":
+            for (let a = -60; a < 53; a++) {
+              let h = 44 + Math.floor(Math.abs(a) / 14) * 7 + rand() * 5;
+              r(a, h, 1, 84 - h, "#713f5d");
+            }
+            break;
+        }
+        return;
+      }
+      // The front edge moves faster than the horizon.
+      if (["bridge", "arch", "truss", "rail"].includes(front)) {
+        for (let a = 0; a < 400; a += 100) {
+          r(a, 86, 6, 18, dark);
+          for (let v = 0; v < 100; v++) {
+            let d = Math.sin((v * Math.PI) / 100);
+            r(a + v, 86 - d * (front === "rail" ? 5 : 19), 1, 3, dark);
+            if (v % 10 === 0) r(a + v, 86 - d * 19, 1, d * 19, dark);
+          }
+        }
+        r(0, 86, 400, 4, dark);
+        if (front === "rail")
+          for (let j = 0; j < 6; j++) block(37 + j * 21, 76, 19, 10);
+        return;
+      }
+      if (front === "sail" || front === "lake") {
+        for (let a of [46, 130, 211]) {
+          r(a, 95, 17, 2, dark);
+          for (let v = 0; v < 14; v++)
+            r(a + 9 - v * 0.55, 80 + v, v * 0.55, 1, light);
+        }
+        return;
+      }
+      ridge(
+        [
+          [0, 83],
+          [64, 97],
+          [124, 91],
+          [204, 100],
+          [279, 93],
+          [350, 97],
+          [400, 83],
+        ],
+        dark,
+      );
+      for (
+        let a = 6;
+        a < 395;
+        a += front === "pine" ? 4 : front === "cactus" ? 46 : 19
+      ) {
+        let h = 10 + Math.round(rand() * (front === "cactus" ? 37 : 22)),
+          y = 97 - h;
+        if (front === "pine") {
+          for (let k = 0; k < h; k++) {
+            let v = Math.floor(k / 7);
+            r(a - v, y + k, 2 * v + 1, 1, dark);
+          }
+        } else if (front === "cactus") {
+          r(a, y, 5, h, dark);
+          r(a + 1, y - 1, 3, 1, dark);
+          for (let d of [-1, 1]) {
+            let b = y + h * (d === 1 ? 0.62 : 0.47);
+            r(a + (d < 0 ? -6 : 4), b, 7, 4, dark);
+            r(a + (d < 0 ? -8 : 9), b - h * 0.27, 4, h * 0.27 + 2, dark);
+          }
+        } else if (front === "palm") {
+          r(a, y, 3, h, dark);
+          for (let d of [-1, 1])
+            for (let j = 0; j < 3; j++)
+              line(a, y, a + d * (13 - j * 4), y + 6 - j * 6, dark, 2);
+        } else if (["oak", "maple", "orchard"].includes(front)) {
+          r(a, 80, 4, 22, dark);
+          disc(a, 82, 10, front === "maple" ? "#8d3741" : dark);
+          disc(a + 6, 86, 8, dark);
+        } else if (front === "farm") {
+          r(a, 83, 2, 14, dark);
+          line(a - 9, 74, a + 9, 92, dark, 2);
+          line(a + 9, 74, a - 9, 92, dark, 2);
+        } else block(a, y, 17, h, front === "adobe" ? "#873d44" : dark);
+      }
+    },
+  );
+}
+
+function panorama(x, y, w, h, scroll = 0, compact = false) {
+  const team = hostClub(),
+    feature = parks[team.abbr][3];
+  const offset = quietMotion.matches ? 0 : scroll;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.translate(x, y);
+  const phase = quietMotion.matches ? 0 : ticks / 60;
+  for (let layer = 0; layer < 4; layer++) {
+    const img = parkLayer(team, layer, compact);
+    let drift = 0;
+    if (layer === 2) {
+      if (feature === "blimp") drift = 22 * Math.sin(phase * 0.19);
+      if (feature === "biplane") drift = 90 * Math.sin(phase * 0.28);
+      if (feature === "balloons") drift = 8 * Math.sin(phase * 0.43);
+    }
+    const dx = Math.round(
+      ((drift - offset * [0, 0.085, 0.16, 0.32][layer]) * w) / 400,
+    );
+    const rise =
+      feature === "balloons" && layer === 2
+        ? Math.round(Math.sin(phase) * h * 0.025)
+        : 0;
+    ctx.drawImage(img, dx, rise, w, h);
+    if (dx) ctx.drawImage(img, dx + (dx < 0 ? w : -w), rise, w, h);
+    if (compact && layer === 0) {
+      const moon = [3, 4].includes(parks[team.abbr][1]);
+      const radius = Math.round(h * (moon ? 0.22 : 0.39)),
+        sx = Math.round(
+          w * (feature === "mesa" ? 0.72 : 0.27) - offset * 0.018,
+        );
+      for (let j = -radius; j <= radius; j++) {
+        const size = Math.round(Math.sqrt(radius * radius - j * j));
+        if (moon || j < 0 || j % 3 !== 2)
+          rect(
+            sx - size,
+            Math.round(h * (moon ? 0.35 : 0.48)) + j,
+            2 * size + 1,
+            1,
+            moon ? "#fffae4" : "#fff1b7",
+          );
+      }
+    }
+    if (layer === 2 && feature === "beacon") {
+      const beam = w * 0.41 * Math.cos(phase * 0.85);
+      ctx.fillStyle = "#ffefbe38";
+      ctx.beginPath();
+      ctx.moveTo(dx + w * 0.76, h * 0.39);
+      ctx.lineTo(dx + w * 0.76 + beam, h * 0.29);
+      ctx.lineTo(dx + w * 0.76 + beam, h * 0.55);
+      ctx.fill();
+    }
+  }
+  if (compact) {
+    for (let i = 0; i < 2; i++) {
+      let a = Math.round(((i ? 0.95 : 0.2) * w - offset * 0.32 + w) % w);
+      rect(a, h * 0.36, 1, h, navy);
+      rect(a - 6, 2, 13, 6, navy);
+      for (let j = 0; j < 4; j++)
+        for (let k = 0; k < 2; k++)
+          rect(a - 5 + j * 3, 3 + k * 2, 2, 1, "#fff9cd");
+    }
+  }
+  ctx.restore();
+}
+function stadiumIntro() {
+  const left = -fieldPad(),
+    w = viewWidth(),
+    team = hostClub(),
+    t = (180 - g.intro) / 180;
+  const ink = team.uniforms[0][2];
+  arena();
+  panorama(left, 0, w, 112, t * 78);
+  stands(left, 109, w, 53, Math.round(t * 36), 1.25);
+  rect(left, 161, w, 63, "#116c51");
+  for (let n = -6; n <= 6; n++) {
+    ctx.beginPath();
+    ctx.moveTo(128 + n * 30, 161);
+    ctx.lineTo(128 + n * 56, 224);
+    ctx.strokeStyle = "#a1ffda66";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  for (let x of [left + 25, left + w - 25]) {
+    rect(x - 2, 48, 5, 62, navy);
+    rect(x - 18, 30, 36, 19, navy);
+    for (let k = 0; k < 32; k++)
+      rect(x - 15 + (k % 8) * 4, 32 + Math.floor(k / 8) * 4, 3, 3, "#fff6cc");
+  }
+  rect(left, 151, w, 11, navy);
+  rect(left, 161, w, 2, sky);
+  for (let j = -3; j <= 3; j++) badge(ctx, 128 + j * 66, 156, 21);
+  ctx.save();
+  if (!quietMotion.matches)
+    ctx.translate(0, Math.round(42 * Math.max(0, 1 - t * 8) ** 3));
+  panel(10, 91, 236, 50, 3, navy, sky);
+  panel(12, 93, 232, 46, 2, shade(ink, -0.55));
+  helmet(selected[homeSide()], 36, 96, 39, false);
+  lettering(parkName(team), 145, 109, 14, white, "center", 170);
+  lettering(team.name + ", " + team.state, 145, 128, 8, yellow, "center", 164);
+  panel(34, 169, 188, 32, 3, navy, "#6d96ad");
+  lettering(
+    club(1).abbr + "   VS   " + club(0).abbr,
+    128,
+    180,
+    10,
+    white,
+    "center",
+  );
+  lettering(
+    homeSide() ? "YOU • AWAY" : "YOU • HOME",
+    128,
+    193,
+    5.5,
+    sky,
+    "center",
+  );
+  ctx.restore();
+  rect(left, 222, w * t, 2, yellow);
+  hit(left, 0, w, 224, () => {
+    g.intro = 0;
+  });
 }
 
 // The portrait menu uses the available height below its controls. Render only
@@ -8843,15 +9373,18 @@ function shuffleTeams() {
 }
 function rematch() {
   newGame(g.series.slice(), g.rival);
+  g.intro = 180;
 }
 function nextOpponent() {
   if (g.rival) return findRival();
   const pool = teams.map((_, i) => i).filter((i) => !selected.includes(i));
   selected[1] = pool[pick(pool.length)];
   newGame();
+  g.intro = 180;
 }
 function startExhibition() {
   newGame();
+  g.intro = 180;
   expandGame();
 }
 function arcadeMenu() {
@@ -8958,7 +9491,7 @@ function scoringBanner(t, event = "td") {
     fn();
     ctx.restore();
   };
-  ctx.drawImage(skyline(), 0, -27, 398, 147);
+  panorama(0, 0, 398, 84);
   stands(0, 81, 398, 68, 0, 1.45);
   stadiumLights(t);
   r(0, 145, 398, 10, "#12815a");
@@ -10962,7 +11495,7 @@ function drawHalftime(game) {
     N = "#09152d",
     W = "#fff6dd",
     Y = "#ffcf45",
-    B = home.uniforms[0][2],
+    B = hostClub().uniforms[0][2],
     R = "#ec403e",
     T = "#59e3d0",
     L = "#9adfff",
@@ -11008,35 +11541,7 @@ function drawHalftime(game) {
     g.restore();
   }
   function sky(t) {
-    for (let i = 0; i < 36; i++)
-      r(
-        0,
-        i * 6,
-        480,
-        6,
-        "hsl(" + (222 + i * 5) + " 71% " + (31 + i * 1.24) + "%)",
-      );
-    e(320, 127, 45, 45, "#ffe899");
-    for (let j = 0; j < 7; j++) r(275, 122 + j * 6, 90, j * 0.65, "#ff9c6b");
-    for (let i = 0; i < 17; i++) {
-      let x = ((i * 171 + 600 - t * 6) % 610) - 88,
-        y = 18 + ((i * 41) % 113);
-      for (let k = 0; k < 4; k++)
-        r(
-          x + 10 * k,
-          y + k * 3,
-          18 + (((i + k) * 19) % 62),
-          3,
-          k == 3 ? "#ffcca666" : "#ffd0da35",
-        );
-    }
-    for (let i = 0; i < 44; i++) {
-      let x = i * 12 - 15,
-        y = 143 + F(20 * S(7 * i) + 7 * S(i));
-      r(x, y, 14, 60, "#513661");
-      r(x, y, 3, 60, "#844978");
-      for (let j = 0; j < 5; j++) r(x + 6, y + 4 + j * 6, 3, 2, "#ffad7a");
-    }
+    panorama(0, 0, 480, 195, t * 18);
   }
   function stands(t) {
     for (let i = 0; i < 4; i++) {
@@ -11213,7 +11718,7 @@ function drawHalftime(game) {
       r(-5, -44, 9, 5, R);
       r(-32, -25, 63, 4, W);
       r(-18, -21, 56, 5, R);
-      txt(home.abbr, 0, -30, 16, W);
+      txt(hostClub().abbr, 0, -30, 16, W);
     } else {
       for (let i = 0; i < 5; i++)
         r(-24 + i * 9, -34 - ((i * 3) % 5), 13, 13, hair);
@@ -11286,7 +11791,7 @@ function drawHalftime(game) {
     frame(-55, 28, 110, 78, B);
     r(-49, 36, 97, 4, R);
     r(-49, 40, 97, 3, W);
-    txt(home.players[0].num, 0, 68, 55, W);
+    txt(hostClub().players[0].num, 0, 68, 55, W);
     for (let d of [-1, 1]) {
       let h = 30 + (d === 1 ? a * 45 : 24 + 10 * S(t * 10));
       frame(d * 56 - 11, 39 - h, 23, h + 13, "#ffb378");
@@ -12017,6 +12522,19 @@ function previousPlayers(lines) {
   return Object.fromEntries(Object.entries(lines).map(([num, line]) =>
     [/^\d{1,2}$/.test(num) ? "old-" + num : num, line]));
 }
+// One fixed venue per opponent draw. Retries don't consume another slot.
+function venueSchedule(random = Math.random) {
+  const homeCount = 15 + Number(random() < 0.5);
+  const plan = Array.from({length: roadLimit}, (_, n) => Number(n >= homeCount));
+  for (let i = plan.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [plan[i], plan[j]] = [plan[j], plan[i]];
+  }
+  return plan;
+}
+function roadHost(s) {
+  return s?.venues?.[s.wins.length] ?? 0;
+}
 function readRoad(value) {
   if (!value || !Array.isArray(value.trophies)) return;
   const s = value.current;
@@ -12042,6 +12560,16 @@ function readRoad(value) {
     s.losses >= 0 &&
     Number.isInteger(s.number) &&
     s.players;
+  if (valid && (!Array.isArray(s.venues) || s.venues.length !== roadLimit ||
+      !s.venues.every(n => n === 0 || n === 1))) {
+    s.venues = venueSchedule(seedStream(871 + s.number + roadIndex(s.team)));
+    // Keep the current game of a pre-venue season on the original home field.
+    if (s.opponent && roadHost(s)) {
+      const swap = s.venues.indexOf(0);
+      s.venues[swap] = 1;
+      s.venues[s.wins.length] = 0;
+    }
+  }
   if (valid && !s.rosterEdition) {
     s.players = previousPlayers(s.players);
     s.rosterEdition = rosterEdition;
@@ -12082,6 +12610,7 @@ function startSeason(index, replacing = null) {
   record.road ??= { trophies: [] };
   record.road.current = {
     number: nextSeasonNumber(),
+    venues: venueSchedule(),
     team: roadTeams[index],
     minutes: quarters,
     wins: [],
@@ -12205,6 +12734,7 @@ function playRoad() {
   const game = {
     number: s.number,
     team: s.team,
+    host: roadHost(s),
     opponent: s.opponent,
     wins: s.wins.length,
     round: s.wins.length + s.losses + 1,
@@ -12212,6 +12742,8 @@ function playRoad() {
   };
   roadBoard.close();
   newGame([0, 0], null, saved ? null : game);
+  g.host = game.host;
+  if (!saved) g.intro = 180;
   if (saved) {
     const d = saved.data;
     Object.assign(g, structuredClone(d));
@@ -12897,7 +13429,7 @@ function createRoadBoard() {
         txt("?", hx + 6, y + h / 2 - 2, 40, white);
       }
       txt(
-        you ? "YOUR TEAM" : lock ? "NEXT OPPONENT" : "OPPONENT",
+        you ? (picking || champ ? "YOUR TEAM" : roadHost(s) ? "YOU • AWAY" : "YOU • HOME") : lock ? "NEXT OPPONENT" : "OPPONENT",
         ax,
         y + h * 0.31,
         mobile ? 13 : 15,
@@ -13124,7 +13656,7 @@ function createRoadBoard() {
       const cap = W * 0.45;
       box(x - cap / 2, y - 35, cap, 81, "#031325f5", "#305777", 2);
       txt(
-        side < 0 ? "YOUR TEAM" : "OPPONENT",
+        side < 0 ? (roadHost(s) ? "YOU • AWAY" : "YOU • HOME") : (roadHost(s) ? "HOME" : "AWAY"),
         x,
         y - 14,
         mobile ? 16 : 18,
@@ -14164,7 +14696,7 @@ function inside(x, y, w, h) {
 function hit(x, y, w, h, act) {
   // The field uses the original 256-pixel center as its coordinate space.
   if (BFL_DATA.modern && g) x += ctx.getTransform().e / density;
-  if (mobileField) y -= fieldCrop;
+  y += fieldInset();
   hits.push({ x, y, w, h, act });
   return inside(x, y, w, h);
 }
@@ -14289,12 +14821,14 @@ function fieldCam() {
   const pad = fieldPad();
   return clamp(Math.round(g.cam), -160 + pad, 704 - pad);
 }
+function fieldInset() {
+  return ctx.canvas !== canvas ? 0 : mobileField ? -fieldCrop : viewHeight() === 240 ? 16 : 0;
+}
 function scoreboard() {
   if (mode === "call" || mode === "break" || mode === "final") return;
-  if (!mobileField) return gameBar();
   ctx.save();
-  ctx.translate(0, fieldCrop);
-  ctx.scale(1, scoreScale);
+  ctx.translate(0, -fieldInset());
+  if (mobileField) ctx.scale(1, scoreScale);
   gameBar();
   ctx.restore();
 }
@@ -14809,12 +15343,12 @@ function kickScreen() {
 const mobile = matchMedia("(pointer: coarse)");
 const compactField = matchMedia("(pointer: coarse), (orientation: portrait) and (max-width: 720px)");
 const landscape = matchMedia("(orientation: landscape)");
-// Keep simulation coordinates intact. The phone view omits 20 units of
-// grandstand and 13 units of footer, leaving both sidelines in frame.
-const fieldCrop = 20, scoreScale = 0.745;
+// Keep field coordinates stable. Reserve extra space above the action for scenery.
+const fieldCrop = -4, scoreScale = 0.745;
 let mobileField = false;
-function useMobileField() {
-  if (!mobile.matches || !landscape.matches || !g || overlay) return false;
+function fieldScreen() {
+  if (!g || overlay) return false;
+  if (g.intro && mode === "kick") return false;
   if (mode === "airKick") return !goalKick() || g.age < postStart;
   if (mode === "dead") return !playCutaway(false);
   return mode === "ready" || mode === "live" || mode === "kick";
@@ -14878,9 +15412,12 @@ function render() {
   if (syncRotation() || atTitle) return;
   gameOnScreen = g;
   soundtrack.sync();
-  mobileField = useMobileField();
+  const onField = fieldScreen();
+  mobileField = onField && mobile.matches && landscape.matches;
+  const wideStands = onField && !mobile.matches;
+  main.classList.toggle("wide-stands", wideStands);
   main.classList.toggle("field-view", mobileField);
-  const calling = !!g && mode === "call";
+  const calling = !!g && (mode === "call" || (mode === "kick" && !!g.intro));
   if (calling && !main.classList.contains("calling")) clearTouchPad();
   main.classList.toggle("calling", calling);
   if (mobileField) showFieldInfo();
@@ -14894,7 +15431,7 @@ function render() {
   main.classList.toggle("classic", !wideField);
   const tallList = mode === "list" && cityPortrait.matches;
   main.classList.toggle("city-list", tallList);
-  fitDisplay(w, mobileField ? 191 : game ? 224 : tallList ? 540 : 256);
+  fitDisplay(w, mobileField ? 215 : wideStands ? 240 : game ? 224 : tallList ? 540 : 256);
   $("#pause").hidden = !game || mode === "final";
   const expanded = String(!!overlay && overlay !== "replay");
   if ($("#pause").getAttribute("aria-expanded") !== expanded)
@@ -14993,7 +15530,7 @@ function drawGame(reviewing) {
   else {
     const pad = fieldPad();
     ctx.save();
-    ctx.translate(pad, mobileField ? -fieldCrop : 0);
+    ctx.translate(pad, fieldInset());
     rect(-pad, 0, viewWidth(), 224, navy);
     if (BFL_DATA.modern && mode === "final") matchReport(true);
     else drawPlay(reviewing);
@@ -15123,6 +15660,7 @@ function playCutaway(reviewing) {
   return g.firstDown && g.age >= 9 ? "first" : "";
 }
 function drawPlay(reviewing) {
+  if (g.intro && mode === "kick" && !reviewing) return stadiumIntro();
   const cut = playCutaway(reviewing);
   if (cut) {
     const pad = fieldPad(),
@@ -15240,6 +15778,10 @@ function press(code) {
     a = code === "KeyX",
     b = code === "KeyZ",
     dirkey = keys[0].indexOf(code);
+  if (g?.intro && mode === "kick" && (start || a || b || code === "Space")) {
+    g.intro = 0;
+    return;
+  }
   if (mode === "matching") {
     if (esc || b) cancelSearch();
     return;
