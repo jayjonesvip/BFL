@@ -392,6 +392,8 @@ function drawAthlete(a, x, y, stance, moving, frame) {
     ctx.rotate(react.tilt * (left ? -1 : 1));
     ctx.translate(0, 5);
   }
+  // Enlarge field art around the feet without scaling movement or shadows.
+  ctx.scale(1.15, 1.15);
   const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
   ctx.drawImage(
     (mode === "ready" || (mode === "kick" && g.kind === "punt")) &&

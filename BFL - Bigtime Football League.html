@@ -1806,7 +1806,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.8+733f09dec0</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.9+d7281506b4</span><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -6993,6 +6993,8 @@ function drawAthlete(a, x, y, stance, moving, frame) {
     ctx.rotate(react.tilt * (left ? -1 : 1));
     ctx.translate(0, 5);
   }
+  // Enlarge field art around the feet without scaling movement or shadows.
+  ctx.scale(1.15, 1.15);
   const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
   ctx.drawImage(
     (mode === "ready" || (mode === "kick" && g.kind === "punt")) &&
@@ -10906,7 +10908,7 @@ function marker(x, y, col) {
   const pad = fieldPad(),
     px = clamp(x, 8 - pad, 248 + pad),
     py = clamp(y, 48, 205);
-  pointerTriangle(px, py - 14, col);
+  pointerTriangle(px, py - 17, col);
 }
 const ballInk = "#ff4857";
 // Keep the two pointers separate at the tackle and below the scoreboard.
@@ -10919,7 +10921,7 @@ function ballPointer(x, tip, cam) {
   const d = defenders()[g.chosen];
   if (d && playing(d.i)) {
     const dx = clamp(d.x - cam, left, right),
-      dy = clamp(47 + d.y, 48, 205) - 14;
+      dy = clamp(47 + d.y, 48, 205) - 17;
     if (Math.abs(x - dx) < 14 && Math.abs(tip - dy) < 9) {
       if (dy >= 39) tip = dy - 9;
       else x = dx + 14 <= right ? dx + 14 : dx - 14;
@@ -10935,7 +10937,7 @@ function pointerTriangle(px, tip, col) {
   const scale = mobileField ? 1.18 + 0.12 * pulse : 1 + 0.15 * pulse;
   if (mobileField) {
     col = col === sky ? "#48ffed" : col === yellow ? "#ffda32" : "#ff3748";
-    tip = Math.max(46, tip);
+    tip = Math.max(32, tip);
   }
   ctx.save();
   ctx.translate(Math.round(px) + 0.5, Math.round(tip));
@@ -11046,12 +11048,12 @@ function routePointer(a, cam, color = receiverInk) {
       ? 0
       : (1 - Math.cos((ticks * Math.PI) / 36)) / 2,
     ink = shade(color, pulse * 0.36);
-  const gap = (locked ? 8 : 9) + Math.round(pulse * 1.5);
+  const gap = (locked ? 9 : 10) + Math.round(pulse * 1.5);
   if (!out)
     for (const s of [-1, 1])
       for (const v of [-1, 1]) {
         const u = px + s * gap,
-          h = y - 7 + v * gap;
+          h = y - 8 + v * gap;
         for (let b = 1; b >= 0; b--) {
           rect(
             u - (s > 0 ? 4 : 0) - b,
@@ -11069,7 +11071,7 @@ function routePointer(a, cam, color = receiverInk) {
           );
         }
       }
-  const cy = out ? clamp(y - 8, 49, 198) : y < 70 ? y + 12 : y - 24;
+  const cy = out ? clamp(y - 8, 49, 198) : y < 70 ? y + 12 : y - 27;
   const half = 12 + Math.round(pulse);
   panel(px - half, cy - 4.6, half * 2, 11, 2, black);
   panel(px - half, cy - 5.6, half * 2, 11, 2, ink, black);
@@ -15757,7 +15759,7 @@ function drawFieldAction(showControls = true) {
     const x = c.x + side * dx, y = c.y - lift - height;
     ball(x - cam + ((catchX ?? x) - x) * blend, 47 + c.y,
       lift + height + (y - (catchY ?? y)) * blend, true);
-    if (trackBall) ballPointer(c.x - cam, 47 + c.y - lift - 18, cam);
+    if (trackBall) ballPointer(c.x - cam, 47 + c.y - lift - 21, cam);
   } else if (c) {
     let tossing = g.shotgun && g.exchange > 0 && g.live < g.exchange;
     let u = stance
@@ -15786,7 +15788,7 @@ function drawFieldAction(showControls = true) {
         : (cocked ? 12 : BFL_DATA.modern && c.fall ? 1 : 5) * u,
       !stance && !tossing && u === 1,
     );
-    if (trackBall && !tossing) ballPointer(x, y - (cocked ? 18 : 16), cam);
+    if (trackBall && !tossing) ballPointer(x, y - (cocked ? 21 : 19), cam);
     if (react) ctx.restore();
     if (g.carryMove?.kind === "dive") ctx.restore();
   }

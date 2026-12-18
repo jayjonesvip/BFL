@@ -63,7 +63,7 @@ function marker(x, y, col) {
   const pad = fieldPad(),
     px = clamp(x, 8 - pad, 248 + pad),
     py = clamp(y, 48, 205);
-  pointerTriangle(px, py - 14, col);
+  pointerTriangle(px, py - 17, col);
 }
 const ballInk = "#ff4857";
 // Keep the two pointers separate at the tackle and below the scoreboard.
@@ -76,7 +76,7 @@ function ballPointer(x, tip, cam) {
   const d = defenders()[g.chosen];
   if (d && playing(d.i)) {
     const dx = clamp(d.x - cam, left, right),
-      dy = clamp(47 + d.y, 48, 205) - 14;
+      dy = clamp(47 + d.y, 48, 205) - 17;
     if (Math.abs(x - dx) < 14 && Math.abs(tip - dy) < 9) {
       if (dy >= 39) tip = dy - 9;
       else x = dx + 14 <= right ? dx + 14 : dx - 14;
@@ -92,7 +92,7 @@ function pointerTriangle(px, tip, col) {
   const scale = mobileField ? 1.18 + 0.12 * pulse : 1 + 0.15 * pulse;
   if (mobileField) {
     col = col === sky ? "#48ffed" : col === yellow ? "#ffda32" : "#ff3748";
-    tip = Math.max(46, tip);
+    tip = Math.max(32, tip);
   }
   ctx.save();
   ctx.translate(Math.round(px) + 0.5, Math.round(tip));
@@ -203,12 +203,12 @@ function routePointer(a, cam, color = receiverInk) {
       ? 0
       : (1 - Math.cos((ticks * Math.PI) / 36)) / 2,
     ink = shade(color, pulse * 0.36);
-  const gap = (locked ? 8 : 9) + Math.round(pulse * 1.5);
+  const gap = (locked ? 9 : 10) + Math.round(pulse * 1.5);
   if (!out)
     for (const s of [-1, 1])
       for (const v of [-1, 1]) {
         const u = px + s * gap,
-          h = y - 7 + v * gap;
+          h = y - 8 + v * gap;
         for (let b = 1; b >= 0; b--) {
           rect(
             u - (s > 0 ? 4 : 0) - b,
@@ -226,7 +226,7 @@ function routePointer(a, cam, color = receiverInk) {
           );
         }
       }
-  const cy = out ? clamp(y - 8, 49, 198) : y < 70 ? y + 12 : y - 24;
+  const cy = out ? clamp(y - 8, 49, 198) : y < 70 ? y + 12 : y - 27;
   const half = 12 + Math.round(pulse);
   panel(px - half, cy - 4.6, half * 2, 11, 2, black);
   panel(px - half, cy - 5.6, half * 2, 11, 2, ink, black);

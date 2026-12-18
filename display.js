@@ -462,7 +462,7 @@ function drawFieldAction(showControls = true) {
     const x = c.x + side * dx, y = c.y - lift - height;
     ball(x - cam + ((catchX ?? x) - x) * blend, 47 + c.y,
       lift + height + (y - (catchY ?? y)) * blend, true);
-    if (trackBall) ballPointer(c.x - cam, 47 + c.y - lift - 18, cam);
+    if (trackBall) ballPointer(c.x - cam, 47 + c.y - lift - 21, cam);
   } else if (c) {
     let tossing = g.shotgun && g.exchange > 0 && g.live < g.exchange;
     let u = stance
@@ -491,7 +491,7 @@ function drawFieldAction(showControls = true) {
         : (cocked ? 12 : BFL_DATA.modern && c.fall ? 1 : 5) * u,
       !stance && !tossing && u === 1,
     );
-    if (trackBall && !tossing) ballPointer(x, y - (cocked ? 18 : 16), cam);
+    if (trackBall && !tossing) ballPointer(x, y - (cocked ? 21 : 19), cam);
     if (react) ctx.restore();
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
