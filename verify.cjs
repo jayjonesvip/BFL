@@ -10,6 +10,7 @@ for (const name of [
   "highlights-test",
   "history-test",
   "coaching-test",
+  "crowd-test",
   "league-test",
   "season-test",
   "player-stats-test",

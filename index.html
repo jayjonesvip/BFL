@@ -1833,7 +1833,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.6+64faba2855</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.7+b755772a65</span><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -5795,7 +5795,7 @@ function createStadiumCrowd() {
     layer.gain.gain.setTargetAtTime(
       value,
       ac.currentTime,
-      value > layer.target ? 0.105 : 0.42,
+      value > layer.target ? 0.105 : layer === cheer && !value ? 0.035 : 0.42,
     );
     layer.target = value;
   }
@@ -5809,9 +5809,11 @@ function createStadiumCrowd() {
     murmur = cheer = null;
   }
   function react(name) {
-    const score =
-      mode === "dead" && (g.msg === "TOUCHDOWN!" || (g.good && !g.carrier));
-    surge = score ? 1 : name === "monsterCrowd" ? 0.85 : 0.68;
+    surge = until = 0;
+    if (!g || mode !== "dead" || g.off !== homeSide()) return;
+    const score = g.msg === "TOUCHDOWN!" || g.msg === "FIELD GOAL GOOD" ||
+      g.msg === "EXTRA POINT GOOD";
+    surge = score ? 1 : 0.68;
     until = ac.currentTime + (score ? 1.8 : 1.05);
   }
   function sync(blocked) {
@@ -5831,17 +5833,9 @@ function createStadiumCrowd() {
       murmur = loop("stands");
       cheer = loop("cheers");
     }
-    let intensity = 0;
-    if (mode === "live") {
-      const gain = g.carrier ? (g.carrier.x - g.snapX) * dir(g.off) : 0;
-      if (g.pickReturn || g.fumbleReturn || g.loose) intensity = 0.85;
-      else if (gain >= 160) intensity = 0.74;
-      else if (g.flight || gain >= 80) intensity = 0.46;
-      else intensity = 0.22;
-    } else if (mode === "airKick") intensity = 0.32;
-    else if (mode === "ready" && g.down >= 3) intensity = 0.17;
-    else if (mode === "dead" && g.firstDown) intensity = 0.47;
-    if (ac.currentTime < until) intensity = Math.max(intensity, surge);
+    // Never carry a roar across possession changes or into the next play.
+    if (mode !== "dead" || g.off !== homeSide()) surge = until = 0;
+    const intensity = homeCheer(g, mode, homeSide(), ac.currentTime < until ? surge : 0);
     const quiet = mode === "call" || mode === "injury" || mode === "break";
     fade(murmur, (quiet ? 0.105 : 0.21) * level);
     fade(cheer, intensity * level);
@@ -5851,6 +5845,34 @@ function createStadiumCrowd() {
     saveSetting("audio.crowd", slider.value);
   };
   return { sync, react };
+}
+
+// g.off switches to the recovering team as soon as a turnover return begins.
+function homeCheer(game, phase, home, surge = 0) {
+  const offense = game.off === home;
+  const gain = game.carrier ? (game.carrier.x - game.snapX) * dir(game.off) : 0;
+  if (phase === "live") {
+    if (game.loose || game.flight || !offense) return 0;
+    if (game.pickReturn || game.fumbleReturn) return 0.85;
+    if (gain >= 160) return 0.74;
+    if (gain >= 80) return 0.46;
+    return gain >= 40 ? 0.24 : 0;
+  }
+  if (phase !== "dead") return 0;
+  const msg = game.msg;
+  if (msg === "SAFETY!" || msg === "NO GOOD" || msg === "TURNOVER ON DOWNS")
+    return !offense && game.age < 90 ? 0.88 : 0;
+  if (msg.endsWith("ONSIDE RECOVERY"))
+    return game.carrier?.i === home && game.age < 65 ? 0.72 : 0;
+  if (msg === "TOUCHDOWN!" || msg === "FIELD GOAL GOOD" || msg === "EXTRA POINT GOOD")
+    return offense ? surge : 0;
+  if (game.firstDown) return offense ? Math.max(surge, 0.47) : 0;
+  if (game.age >= 65) return 0;
+  if (offense) return surge;
+  if (msg === "SACK!" || game.impact?.monster) return 0.85;
+  if (msg === "PASS BLOCKED!" || msg === "PASS TIPPED!") return 0.52;
+  if (msg === "INCOMPLETE") return 0.32;
+  return game.carrier && gain < 0 && !game.returning ? 0.44 : 0;
 }
 
 // A single source at a time, with independent cursors for the game and sound test.
