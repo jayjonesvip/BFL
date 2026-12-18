@@ -19,3 +19,18 @@ for(const home of [0,1]) {
   }
 }
 console.log("Home and visiting crowd reactions passed");
+
+const stadium = require("node:fs").readFileSync("stadium.js","utf8");
+const phase = require("node:vm").runInNewContext(
+  stadium.slice(stadium.indexOf("function crowdPhase("),stadium.indexOf("function stands("))+"\ncrowdPhase",
+  {dir,homeCheer:cheer}
+);
+for (const home of [0,1]) {
+  const game={age:10,off:home,msg:"TOUCHDOWN!",snapX:400,carrier:{x:400+160*dir(home)}};
+  for (const state of ["dead","live"]) {
+    assert(phase(game,state,12,home)>=4);
+    assert(phase(game,state,12,1-home)<4);
+  }
+  assert(phase({...game,age:120},"dead",12,home)<4);
+  assert(phase({...game,msg:"SACK!"},"dead",12,1-home)>=4);
+}

@@ -1833,7 +1833,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.7+b755772a65</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.8+733f09dec0</span><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -7546,7 +7546,7 @@ function arena() {
     // Prepare one cached surface at a time between frames during selection.
     const jobs = [
       () => pitch(),
-      ...Array.from({ length: 4 }, (_, i) => () => crowdFrame(i)),
+      ...Array.from({ length: 12 }, (_, i) => () => crowdFrame(i)),
     ];
     function warm() {
       if (
@@ -7584,14 +7584,22 @@ function crowdFrame(phase) {
                     ? "#d5e8ea"
                     : "#42516c";
         const face = ["#f6b783", "#aa613d", "#763c2c", "#df905d"][seed % 4];
-        const cheer = seed % 4 === 0 && (phase + Math.floor(seed / 4)) % 4 < 2,
-          bob = seed % 3 === 1 && (phase + seed) % 4 === 1 ? -1 : 0;
+        // Each section jumps a beat apart. Visiting fans stay in their seats.
+        const jumping = phase >= 4 && type < 0.79;
+        const beat = (phase - 4 + (i >> 3) + seed % 3 + j) & 7;
+        const lift = jumping ? [0, 2, 5, 6, 6, 5, 3, 1][beat] : 0;
+        const cheer = jumping && (lift >= 2 || seed % 3 === 0);
+        const bob = jumping ? -lift : seed % 3 === 1 && (phase + seed) % 4 === 1 ? -1 : 0;
         if (i % 16 === 15) {
           r(x, y, 8, 13, "#263648");
           r(x, y + 7, 8, 2, "#526174");
           continue;
         }
         const top = y + bob - (seed % 3);
+        if (lift) {
+          r(x + 2, top + 14, 2, lift, "#23394d");
+          r(x + 6, top + 14, 2, lift, "#23394d");
+        }
         r(x + 1, top + 7, 8, 9, shade(color, -0.35));
         r(x + 2, top + 7, 6, 7, color);
         r(x + 2, top + 7, 6, 1, shade(color, 0.4));
@@ -7615,8 +7623,20 @@ function crowdFrame(phase) {
     }
   });
 }
+function crowdPhase(game, state, frame, home) {
+  const idle = (frame >> 3) & 3;
+  if (!game || (state !== "live" && state !== "dead")) return idle;
+  // Use simulation time so muted games and replays get the same response.
+  const score = state === "dead" && ["TOUCHDOWN!", "FIELD GOAL GOOD", "EXTRA POINT GOOD"].includes(game.msg);
+  const bigReturn = state === "dead" && game.msg?.startsWith("RETURN") &&
+    game.carrier && (game.carrier.x - game.snapX) * dir(game.off) >= 200;
+  const surge = score && game.age < 108 ? 1 : bigReturn && game.age < 63 ? 0.68 : 0;
+  const energy = homeCheer(game, state, home, surge);
+  if (energy < 0.46 || (state === "dead" && !score && game.age >= 90)) return idle;
+  return 4 + (Math.floor(frame / (energy >= 0.8 ? 4 : 6)) & 7);
+}
 function stands(x, y, w, h, offset = 0, scale = 1) {
-  const img = crowdFrame((ticks >> 3) & 3),
+  const img = crowdFrame(quietMotion.matches ? 0 : crowdPhase(g, mode, ticks, homeSide())),
     tw = 320 * scale;
   ctx.save();
   ctx.beginPath();
