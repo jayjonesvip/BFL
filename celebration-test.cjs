@@ -25,7 +25,7 @@ await p.evaluate(async ()=>{
   const length=resultFrames+(celebrating?69:kind==="first"?90:0);
   for(let i=0;i<length;i++){
    if(mode!=="dead"||g.time!==clock||g.spot!==spot)throw Error("timing "+kind);
-   if(kind==="sack"&&(playCutaway(false)==="stop")!==(i>=79))throw Error("cutaway");
+   if(kind==="sack"&&fieldResult()?.[0]!=="SACK!")throw Error("sack overlay");
    if(i%5===0)render();
    step();
   }
@@ -60,7 +60,7 @@ await p.evaluate(async ()=>{
   const group=disappointedPlayers();
   if(group.length!==3||group.some(a=>a.fall||a.i===off))throw Error("reaction group");
   for(let i=0;i<resultFrames+90;i++){
-   if(mode!=="dead"||g.time!==clock||playCutaway(false)!==(i<delay?"":spike?"touchdown":"first"))throw Error("timing "+i);
+   if(mode!=="dead"||g.time!==clock||fieldResult()?.[0]!==(spike?"TOUCHDOWN!":"FIRST DOWN"))throw Error("timing "+i);
    if(i>=10&&i<=50)group.forEach((a,j)=>{
     if(disappointedPose(j)!==poses.get(i+":"+j))throw Error("replay mismatch");
    });
@@ -69,7 +69,33 @@ await p.evaluate(async ()=>{
   }
   if(mode==="dead")throw Error("stuck");
  }
+ for(const off of [0,1]){
+  for(const [aim,detail] of [[0.5,"42 YD FIELD GOAL"],[0.02,off?"WIDE RIGHT":"WIDE LEFT"],[0.98,off?"WIDE LEFT":"WIDE RIGHT"]]){
+   newGame();drive(off,coord(75,off));kick(off,"fg");launchAt(aim);land();g.age=42;render();
+   const [title,subtitle]=fieldResult();
+   if(title!==(aim===0.5?"KICK IS GOOD!":"NO GOOD!")||subtitle!==detail)throw Error(subtitle);
+  }
+  newGame();drive(off,coord(5,off));g.calls=[1,1];lineup();snap();
+  endOfPlay(coord(0,off),"");g.age=40;render();
+  if(fieldResult()[0]!=="SAFETY!")throw Error("safety overlay");
+ }
+ const draw=resultRibbon;
+ for(const recovered of [false,true]){
+  newGame();drive(0,400);g.calls=[1,1];lineup();snap();
+  if(recovered)g.recoveredAt=g.live;
+  else startTurnoverReturn(defenders()[0],0,false);
+  let seen;
+  resultRibbon=(...args)=>{seen=args[0];draw(...args)};
+  g.live+=15;render();
+  if(seen!==(recovered?"FUMBLE RECOVERED!":"INTERCEPTION!"))throw Error("return overlay");
+  const title=seen;
+  seen=null;dead("RETURN  0 YDS",()=>{});g.age=5;render();
+  if(seen!==title)throw Error("quick tackle lost the turnover banner");
+  seen=null;g.age=130;render();
+  if(seen)throw Error("return overlay stuck");
+ }
+ resultRibbon=draw;
 });
-console.log("Hard hits, monster hits, ordinary tackles, first downs, sacks, cutaway timing and clock passed");
+console.log("Hard hits, monster hits, ordinary tackles, first downs, sacks, result overlays and clock passed");
 }finally{await browser.close()}
 })();

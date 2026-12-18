@@ -66,205 +66,79 @@ function arcadeMenu() {
   arrow(237, 240, -1, yellow, 3);
   arrow(330, 240, 1, yellow, 3);
 }
-function scoringBanner(t, event = "td") {
-  const kick = event === "kick",
-    stop = event === "stop",
-    td = event === "td";
-  const side = stop ? 1 - g.off : g.off;
-  const sack = g.msg === "SACK!";
-  const title = td
-    ? "TOUCHDOWN"
-    : kick
-      ? g.good
-        ? g.kind === "pat"
-          ? "EXTRA POINT"
-          : "FIELD GOAL!"
-        : g.short
-          ? "SHORT!"
-          : "NO GOOD!"
-      : sack
-        ? "SACK!"
-        : g.msg === "SAFETY!"
-          ? "SAFETY!"
-          : "TURNOVER ON DOWNS";
-  const hero = td ? g.carrier.p : kick ? person(side, 28) : g.stopper;
-  const big = td && Math.round(100 - yard(g.snapX, g.off)) >= 25;
-  const ink = "#061528",
-    snow = "#fffbea";
-  const team = club(side),
-    base = team.uniforms[0][2],
-    kit = team.uniforms[uniformSide(side)],
-    shell = kit[0],
-    num = String(hero?.num ?? "");
-  const distance = td ? Math.max(1, Math.round(100 - yard(g.snapX, g.off))) : 0;
-  const play = g.fumbleReturn
-    ? "FUMBLE RETURN"
-    : g.pickReturn
-      ? "PICK SIX"
-      : g.returning
-        ? g.kind === "punt"
-          ? "PUNT RETURN"
-          : "KICK RETURN"
-        : g.completed && g.thrown
-          ? "PASS"
-          : "RUN";
-  const r = (x, y, w, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(Math.round(x), Math.round(y), w, h);
-  };
-  const ease = (p) => {
-    p = Math.min(1, Math.max(0, p));
-    return p * p * (3 - 2 * p);
-  };
-  const pulse = (a, b) =>
-    Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a) / (b - a))));
-  const mirror = (s, fn) => {
-    ctx.save();
-    ctx.scale(s, 1);
-    fn();
-    ctx.restore();
-  };
-  panorama(0, 0, 398, 84);
-  stands(0, 81, 398, 68, 0, 1.45);
-  stadiumLights(t);
-  r(0, 145, 398, 10, "#12815a");
-  r(0, 145, 398, 3, snow);
-  badge(ctx, 199, 17, 46);
-  const seed = seedStream(271);
-  for (
-    let j = 0;
-    j < (td ? (big ? 220 : 155) : kick && !g.good ? 0 : 72);
-    j++
-  ) {
-    const u = t - 10 - seed() * 13,
-      v = seed() * 6 + 2,
-      dy = seed() * 6 + 5,
-      x0 = seed() * 100,
-      sign = j % 2 ? 1 : -1;
-    const x = 199 + sign * (199 - x0 - u * v * 0.6),
-      y = 135 - u * dy + 0.17 * u * u;
-    if (u > 0 && y < 148)
-      r(
-        x,
-        y,
-        Math.abs(Math.sin(j + u * 0.34)) * 3 + 1,
-        2,
-        [shell, base, snow, yellow][j % 4],
-      );
-  }
-  if (stop) {
-    const offset = 66 * (1 - ease(t / 8));
-    if (hero) helmet(selected[side], 96 - offset, 36, 113);
-    else
-      cutCast.referee(
-        199 - dir(side) * (120 + offset),
-        71,
-        dir(side),
-        t,
-        "point",
-      );
-  } else {
-    const missed = kick && !g.good;
-    const refX = viewWidth() === 298 ? 110 : missed ? 103 : 100;
-    cutCast.referee(refX, 73, 1, t, missed ? "miss" : "score");
-  }
-  if ((kick && !g.good) || !hero) {
-    const direction = kick ? 1 : dir(side);
-    helmet(
-      selected[side],
-      199 + direction * (89 + 60 * (1 - ease(t / 8))),
-      34,
-      117,
-      direction < 0 || kick,
-    );
-  } else {
-    cutCast.player(t, kit, num, td);
-  }
-  r(0, 150, 398, 74, ink);
-  r(0, 150, 398, 3, base);
-  r(0, 153, 398, 1, snow);
-  ctx.save();
-  ctx.translate(199 - 400 * (1 - ease(t / 10)), 0);
-  ribbon(-156, 158, 312, 43, shade(base, -0.3));
-  for (let s of [-1, 1])
-    mirror(s, () => {
-      for (let j = 0; j < 2; j++)
-        for (let a = -21; a <= 21; a++)
-          r(
-            162 + j * 19 - Math.abs(a),
-            179 + a,
-            14,
-            1,
-            (j + Math.floor(t / 6)) % 2 ? snow : yellow,
-          );
-    });
-  yardText(title, 0, 183, 53, ink, 267);
-  yardText(title, 0, 181, 53 + 4 * pulse(9, 17), snow, 267);
-  ctx.restore();
-  yardText(
-    kick
-      ? (g.kind === "fg"
-          ? Math.round(117 - yard(g.spot, side)) + " YD   /   "
-          : "") +
-          club(0).abbr +
-          " " +
-          g.score[0] +
-          "     " +
-          club(1).abbr +
-          " " +
-          g.score[1]
-      : stop
-        ? team.name +
-          (hero ? "   #" + num : "") +
-          "   /   " +
-          (sack
-            ? Math.round(Math.abs(g.carrier.x - g.snapX) / 8) + " YD LOSS"
-            : g.msg === "SAFETY!"
-              ? "+2 POINTS"
-              : "DEFENSIVE STOP")
-        : team.name + "   /   #" + num + "   /   " + distance + " YD " + play,
-    199,
-    213,
-    23,
-    yellow,
-    342,
-  );
-}
-
-function interceptionToast() {
-  const age =
-    g.live - (g.recoveredAt ?? g.returnAt) + (mode === "dead" ? g.age : 0);
-  const duration = 90 + extraFrames;
+// The result stays in screen space while the field camera settles underneath.
+function resultRibbon(title, detail, accent, age, duration, y, compact = false) {
   if (age < 0 || age >= duration) return;
-  const team = club(g.off);
+  const u = quietMotion.matches ? 1 : Math.min(1, age / 14);
   ctx.save();
-  ctx.globalAlpha = Math.min(1, (duration - age) / 14);
-  ctx.translate(128, Math.round(22 - 3 * Math.max(0, 1 - age / 6)));
-  panel(-90, 0, 180, 21, 2, "#061528", yellow);
-  rect(-89, 1, 25, 19, shade(team.uniforms[0][2], -0.28));
-  helmet(selected[g.off], -77, 1, 20, !!g.off);
-  yardText(
-    g.fumbleReturn
-      ? "TAKEAWAY!"
-      : g.pickReturn
-        ? "INTERCEPTION!"
-        : "RECOVERED!",
-    -19,
-    11,
-    17,
-    yellow,
-    84,
-  );
-  rect(27, 4, 1, 13, "#47647b");
-  lettering(
-    team.abbr + "  " + last(g.carrier.p),
-    53,
-    10,
-    8,
-    white,
-    "center",
-    43,
-  );
-  arrow(81, 10, dir(g.off), sky, 5);
+  ctx.font = "34px Anton";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.lineJoin = "round";
+  const w = ctx.measureText(title).width / 2;
+  const scale = Math.min(compact ? 0.51 : 1, (viewWidth() - 22) / (2 * w + 84)) *
+    (1 + (u - 1) ** 2 * (2.5 * u - 1));
+  ctx.translate(128, y);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha *= Math.min(1, (age + 1) / 6, (duration - age) / 16);
+  ctx.transform(1, 0, -0.13, 1, 0, 0);
+  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+    ctx.save();
+    ctx.scale(side, 1);
+    ctx.translate(w + 9 + i * 8 + (1 - u) * 30, -13);
+    ctx.transform(1, 0, -0.35, 1, 0, 0);
+    rect(-2, -2, 10, 19, "#051325");
+    rect(0, 0, 6, 15, i === 1 ? "#fffceb" : accent);
+    ctx.restore();
+  }
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#061121";
+  ctx.strokeText(title, 0, 6);
+  ctx.fillStyle = accent;
+  ctx.fillText(title, 0, 6);
+  ctx.strokeText(title, 0, 2);
+  ctx.fillText(title, 0, 4);
+  ctx.fillStyle = "#fffdf1";
+  ctx.fillText(title, 0, 1);
+  ctx.font = compact ? "15px Anton" : "10px Anton";
+  const r = ctx.measureText(detail).width / 2 + 9, h = compact ? 20 : 15;
+  rect(-r, 10, r * 2, h, "#061425");
+  for (const x of [-r, r - 2]) rect(x, 10, 2, h, accent);
+  ctx.fillStyle = accent;
+  ctx.fillText(detail, 0, compact ? 26 : 21);
   ctx.restore();
+}
+function fieldResult() {
+  if (mode !== "dead") return null;
+  const gold = "#ffce52", teal = "#56f2d8", coral = "#ff795d";
+  if (!g.carrier && goalKick()) {
+    const miss = g.short ? "SHORT" : (g.goalAim - 0.5) * dir(g.kicker) < 0 ? "WIDE LEFT" : "WIDE RIGHT";
+    const kick = g.kind === "pat" ? "EXTRA POINT" : Math.round(fieldGoalYards(g.kicker)) + " YD FIELD GOAL";
+    return g.good ? ["KICK IS GOOD!", kick, teal] : ["NO GOOD!", miss, coral];
+  }
+  if (g.msg === "TOUCHDOWN!") return ["TOUCHDOWN!", "+6  PTS", gold];
+  if (g.firstDown) return ["FIRST DOWN", g.firstDown.gain + " YD GAIN", teal];
+  if (g.msg === "SAFETY!") return ["SAFETY!", club(1 - g.off).abbr + "  +2 PTS", gold];
+  if (g.msg === "SACK!") {
+    const loss = Math.round(Math.abs(g.carrier.x - g.snapX) / 8);
+    return ["SACK!", loss ? "−" + loss + " YDS" : "NO GAIN", gold];
+  }
+  if (g.msg === "TURNOVER ON DOWNS") return ["TURNOVER ON DOWNS", club(1 - g.off).abbr + " BALL", coral];
+  return null;
+}
+function showResult(result) {
+  const start = !g.carrier ? 0 : g.passBounce ? Math.min(54, g.passBounce.length) : 8;
+  const y = g.carrier?.y > 87 ? 78 : 182;
+  resultRibbon(...result, g.age - start, resultFrames + celebrationHold() - start, y);
+}
+function returnRibbon() {
+  const recovered = g.recoveredAt != null;
+  if (!g.carrier || g.loose || (!recovered && !g.pickReturn)) return;
+  const age = g.live - (g.recoveredAt ?? g.returnAt) + (mode === "dead" ? g.age : 0);
+  const duration = 90 + extraFrames;
+  if (age >= duration) return;
+  const title = recovered ? "FUMBLE RECOVERED!" : "INTERCEPTION!";
+  const detail = club(g.off).abbr + "  " + last(g.carrier.p) + (dir(g.off) > 0 ? "  ▶" : "  ◀");
+  resultRibbon(title, detail, recovered && !g.fumbleReturn ? "#56f2d8" : "#ffce52",
+    age, duration, g.carrier.y < 60 ? 180 : 53, true);
 }

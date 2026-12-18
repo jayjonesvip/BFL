@@ -473,9 +473,9 @@ function bowl() {
   rect(x, 202, w, 22, "#158256");
   rect(x, 205, w, 2, white);
 }
-function throughPosts() {
+function throughPosts(age = g.age) {
   bowl();
-  const t = ((g.age - postStart) * 90) / postFrames,
+  const t = ((age - postStart) * 90) / postFrames,
     s = dir(g.kicker),
     u = Math.min(1, t / 78);
   const error = g.goalAim - 0.5;
@@ -579,67 +579,4 @@ function yardText(text, x, y, size, color, width) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = color;
   ctx.fillText(text, x, y, width);
-}
-function firstDownScreen(i, t) {
-  const d = dir(i),
-    team = club(i),
-    base = team.uniforms[0][2],
-    nav = "#061528";
-  panorama(0, 0, 398, 84);
-  stands(0, 81, 398, 68, 0, 1.45);
-  stadiumLights(t);
-  rect(0, 145, 398, 79, "#12815a");
-  rect(0, 145, 398, 3, white);
-  for (let j = 0; j < 14; j++) rect(j * 30, 154, 15, 2, "#9ddab3");
-  const shift = Math.round(65 * Math.pow(Math.max(0, 1 - t / 7), 2));
-  cutCast.referee(199 - d * (125 + shift), 71, d, t, "point");
-  const cx = 199 + d * 84;
-  for (let j = -1; j <= 1; j += 2)
-    for (let k = 0; k < 3; k++) {
-      const x = cx + j * (56 + k * 15);
-      for (let m = -15; m <= 15; m++)
-        rect(
-          x - d * Math.abs(m),
-          89 + m,
-          10,
-          1,
-          (Math.floor(t / 3) + 6 - d * j * k) % 3 === 0 ? yellow : "#ebf6ff99",
-        );
-    }
-  helmet(selected[i], cx + d * shift, 42, 92, !!i);
-  rect(0, 150, 398, 74, nav);
-  ribbon(0, 155, 398, 46, shade(base, -0.39));
-  rect(0, 150, 398, 3, base);
-  rect(0, 153, 398, 1, white);
-  const slide = Math.round(Math.max(0, 1 - t / 8) ** 3 * 390);
-  ctx.save();
-  ctx.translate(199 - d * slide, 0);
-  rect(-156, 158, 312, 43, shade(base, -0.22));
-  for (let j = 0; j < 2; j++)
-    for (let a = -21; a <= 21; a++)
-      rect(
-        d * (169 + j * 19 - Math.abs(a)) - 7,
-        179 + a,
-        14,
-        1,
-        j === 0 ? white : yellow,
-      );
-  yardText("FIRST DOWN", 0, 183, 53, nav, 270);
-  yardText("FIRST DOWN", 0, 181, 53, white, 270);
-  ctx.restore();
-  yardText(
-    team.name +
-      "   /   " +
-      (g.firstDown.goal ? "1ST & GOAL" : "1ST & 10") +
-      "   /   +" +
-      g.firstDown.gain +
-      " YD",
-    199,
-    213,
-    23,
-    yellow,
-    342,
-  );
-  if (g.firstDown.gain >= 25) burstLabel(199, 18);
-  else badge(ctx, 199, 17, 46);
 }

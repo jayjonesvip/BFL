@@ -756,7 +756,7 @@ function fieldScreen() {
   if (!g || overlay) return false;
   if (g.intro && mode === "kick") return false;
   if (mode === "airKick") return !goalKick() || g.age < postStart;
-  if (mode === "dead") return !playCutaway(false);
+  if (mode === "dead") return !goalKick();
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
@@ -978,38 +978,12 @@ function injuryScreen() {
   );
   scoreboard();
 }
-function defenseResult() {
-  return mode === "dead" && ["SACK!", "SAFETY!", "TURNOVER ON DOWNS"].includes(g.msg);
-}
-function stopDelay() {
-  return g.passBounce ? Math.min(54, g.passBounce.length) : 10;
-}
-function playCutaway(reviewing) {
-  if (mode !== "dead") return "";
-  if (!g.carrier && goalKick()) return "kick";
-  if (reviewing) return "";
-  if (g.msg === "TOUCHDOWN!" && g.carrier && g.age >= celebrationHold()) return "touchdown";
-  if (defenseResult() && g.age >= stopDelay() + celebrationHold()) return "stop";
-  return g.firstDown && g.age >= 9 + celebrationHold() ? "first" : "";
-}
 function drawPlay(reviewing) {
   if (g.intro && mode === "kick" && !reviewing) return stadiumIntro();
-  const cut = playCutaway(reviewing);
-  if (cut) {
-    const pad = fieldPad(),
-      w = viewWidth();
-    ctx.save();
-    ctx.translate(-pad, 0);
-    ctx.scale(w / 398, 1);
-    // Stretch just the cutaway, preserving the on-field lead-in.
-    const shotTime = (start) =>
-      ((g.age - start - celebrationHold()) * (104 - start)) / (resultFrames - start);
-    if (cut === "kick") scoringBanner(shotTime(0) * 0.55, "kick");
-    else if (cut === "stop") scoringBanner(shotTime(stopDelay()) * 0.63, "stop");
-    else if (cut === "touchdown") scoringBanner(shotTime(0) * 0.6);
-    else firstDownScreen(g.off, shotTime(9) / 3);
-    if (g.impact?.monster) monsterTag(199, 17, ticks - g.impact.t);
-    ctx.restore();
+  const result = fieldResult();
+  if (result && !g.carrier && goalKick()) {
+    throughPosts(postStart + postFrames + g.age);
+    showResult(result);
     return;
   }
   if (mode === "break" && g.q === 3) {
@@ -1040,22 +1014,16 @@ function drawPlay(reviewing) {
       onField();
       ctx.restore();
     } else onField();
-    if (impact?.monster) monsterTag(128, g.carrier.y > 80 ? (mobileField ? 49 : 34) : 195, n);
-    if (
-      (mode === "live" || mode === "dead") &&
-      (g.pickReturn || g.recoveredAt != null)
-    ) {
-      ctx.save();
-      if (mobileField) ctx.translate(0, 17);
-      interceptionToast();
-      ctx.restore();
+    if (result) {
+      showResult(result);
+      return scoreboard();
     }
+    if (impact?.monster) monsterTag(128, g.carrier.y > 80 ? (mobileField ? 49 : 34) : 195, n);
+    if (mode === "live" || (mode === "dead" && !impact?.monster)) returnRibbon();
     if (mode === "dead" && !reviewing) {
-      if (g.offenseCelebration || g.firstDown || defenseResult() || (impact?.celebration && g.age < defenseCelebrationFrames)) {
-        return scoreboard();
-      }
+      if (impact?.celebration && g.age < defenseCelebrationFrames) return scoreboard();
       {
-        const y = g.passBounce
+        const y = g.pickReturn || g.recoveredAt != null ? 100 : g.passBounce
           ? g.passBounce[0].y > 95
             ? 45
             : 165
