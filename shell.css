@@ -1018,3 +1018,14 @@ summary:hover .match-line {
 #roadDetails details[open] .roadRow{border-color:var(--amber)}
 #roadDetails details:not(.past-game) .player-lines{margin-bottom:14px}
 #roadDetails:has(details .roadRow)::before{content:"Select a season for player stats";display:block;margin:0 0 10px;color:#c1dcef;font-size:15px}
+
+.week-nav,.league-score{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.week-nav{margin-bottom:10px}
+.week-nav button{font-size:16px}
+.league-score{padding:7px 9px;color:#b4cede;font-size:clamp(13px,3.6vw,17px);border-bottom:1px solid #264359}
+.league-score:nth-child(odd){background:#122e46}
+.league-score span{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.league-score b{font-weight:400;font-size:18px}
+.league-score .league-winner{color:var(--mint)}
+.league-score.user-game{box-shadow:inset 3px 0 var(--amber);background:#49371e;color:white}
+.league-score.user-game .league-winner{color:var(--amber)}

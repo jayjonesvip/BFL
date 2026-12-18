@@ -299,6 +299,7 @@ function installRecord() {
   window.addEventListener("storage", (event) => {
     if (event.key === "bfl.record" || event.key === null) {
       record = loadRecord();
+      restoreLeague(season(), record.games);
       refreshRoad();
       showRecord(record);
       if (dialog.open) fillHistory();

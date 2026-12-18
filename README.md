@@ -43,6 +43,8 @@ Each of the 32 cities has its own offensive and defensive tendencies in both mod
 
 Exhibition always puts you at home. Each city has its own stadium, skyline and landmarks. Tap or click to skip the introduction. Road to Glory divides its 31 opponents into 15 home games and 16 away games or the reverse, chosen randomly each season. Retries and resumed games keep their original venue.
 
+Each finished Road to Glory game advances one week, including losses and retries. The other 30 teams play 15 simulated games based on their rosters, coaching styles, home advantage and quarter length. Open **Standings** to see records, points for and against and streaks. Teams are ranked by wins, then point differential, points scored and city name. A flame marks three or more consecutive wins. Select **Scores** on the weekly headline to browse all 16 results for each week. Older seasons use saved results where available. Missing scores count toward records only.
+
 Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
 
 - **Save & Exit** in the pause menu returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.

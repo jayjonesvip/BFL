@@ -102,6 +102,8 @@ function startSeason(index, replacing = null) {
   record.road.current = {
     number: nextSeasonNumber(),
     venues: venueSchedule(),
+    weeks: [],
+    leagueSeed: Math.floor(Math.random()*2147483647),
     team: roadTeams[index],
     minutes: quarters,
     wins: [],
@@ -128,6 +130,7 @@ function finishRoad(record, match, result) {
   // Another tab may already have recorded this round.
   if (!s || !sameRound(s, game)) return;
   const won = result.score[0] > result.score[1];
+  addLeagueWeek(s,s.opponent,result.score,roadHost(s));
   if (won) {
     s.wins.push(s.opponent);
     s.opponent = null;
@@ -372,6 +375,7 @@ function roadPanel(stats) {
 }
 function initRoad(record) {
   roadRecord = record;
+  restoreLeague(season(), record().games);
   onRoadCheckpoint = checkpoint;
   roadBoard = createRoadBoard();
   $("#roadBtn").onclick = () => roadBoard.open();
@@ -379,4 +383,39 @@ function initRoad(record) {
   $("#roadStats").onclick = () => roadPanel(true);
   $("#roadDone").onclick = () => $("#roadPanel").close();
   refreshRoad();
+}
+
+function showLeagueScores(s,index){
+ const panel=$("#roadPanel"),body=$("#roadDetails");
+ $("#roadPanelTitle").textContent="Week "+(index+1)+" scores";
+ const nav=document.createElement("div");
+ nav.className="week-nav";
+ for(const step of [-1,1]){
+  const button=document.createElement("button");
+  button.textContent=step<0?"‹ Previous week":"Next week ›";
+  button.disabled=!s.weeks[index+step];
+  button.onclick=()=>showLeagueScores(s,index+step);
+  nav.append(button);
+ }
+ body.replaceChildren(nav);
+ const labels=document.createElement("div");
+ labels.className="league-score";
+ labels.innerHTML="<span>AWAY</span><span>HOME</span>";
+ body.append(labels);
+ for(const [away,home,x,y,winner] of s.weeks[index]){
+  const row=document.createElement("div");
+  row.className="league-score"+([away,home].includes(s.team)?" user-game":"");
+  for(const [code,pts,other] of [[away,x,y],[home,y,x]]){
+   const cell=document.createElement("span");
+   if(winner===code||pts>other)cell.className="league-winner";
+   cell.textContent=teams[roadIndex(code)].name;
+   const val=document.createElement("b");
+   val.textContent=pts??(winner===code?"W":"L");
+   cell.append(val);
+   row.append(cell);
+  }
+  body.append(row);
+ }
+ if(!panel.open)panel.showModal();
+ panel.scrollTop=0;
 }

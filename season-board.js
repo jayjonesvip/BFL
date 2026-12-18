@@ -6,6 +6,7 @@ function createRoadBoard() {
     cv = document.createElement("canvas"),
     ctx = cv.getContext("2d"),
     draw = $("#roadAction"),
+    scoreBtn = $("#roadScores"),
     back = $("#roadBack"),
     statusText = $("#roadStatus");
   let YOU,
@@ -265,6 +266,230 @@ function createRoadBoard() {
     }
     lights(y, mobile ? 147 : 202);
   }
+  let table = [],
+    headline = "",
+    rankPage = 0;
+  const rowFor = (id) => table.find((row) => row.id === id);
+  function fire(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    poly(
+      "#ff6531",
+      0,
+      -10,
+      4,
+      -4,
+      5,
+      -6,
+      7,
+      1,
+      5,
+      6,
+      0,
+      8,
+      -5,
+      6,
+      -7,
+      1,
+      -4,
+      -5,
+      -3,
+      -1,
+    );
+    poly(gold, 0, -2, 4, 4, 2, 7, -2, 7, -3, 4);
+    ctx.restore();
+  }
+  function clubTile(i, power) {
+    const [x, y, w, h] = pos(i),
+      row = table.find((z) => z.id === i),
+      user = i === YOU,
+      won = beaten.includes(i),
+      color = power ? white : user ? gold : won ? mint : "#40647e";
+    box(
+      x,
+      y,
+      w,
+      h,
+      grad(
+        y,
+        h,
+        user ? "#674a21" : won ? "#11484c" : "#193951",
+        user ? "#261e19" : won ? "#082729" : "#091b30",
+      ),
+      color,
+      user ? 3 : 1,
+    );
+    const sz = mobile ? 36 : 43;
+    helmet(i, x + sz / 2 + 6, y + (h - sz) / 2, sz);
+    txt(
+      teams[i].abbr,
+      x + 73,
+      y + h * 0.34,
+      mobile ? 18 : 20,
+      user ? gold : white,
+    );
+    txt(row.record, x + 73, y + h * 0.71, mobile ? 16 : 17, user ? gold : mint);
+    if (won)
+      poly(
+        mint,
+        x + 4,
+        y + 9,
+        x + 7,
+        y + 6,
+        x + 11,
+        y + 10,
+        x + 18,
+        y + 3,
+        x + 21,
+        y + 6,
+        x + 11,
+        y + 16,
+      );
+    if (user) star(x + 12, y + 11, 2, gold);
+    if (row.run >= 3) fire(x + w - 7, y + 7);
+    rect(x + 8, y + h - 3, w - 16, 2, teams[i].uniforms[0][2]);
+  }
+  function leagueBar() {
+    const x = mobile ? 12 : 32,
+      y = mobile ? 722 : 558,
+      w = W - 2 * x;
+    box(x, y, w, 36, "#07192deb", "#335975", 1);
+    txt("WEEK " + (s.weeks.length || 1), x + 12, y + 18, 15, gold, "left");
+    txt(headline, C, y + 18, 16, white, "center", w - 180);
+    txt(
+      s.weeks.length ? "SCORES  ›" : "",
+      W - x - 12,
+      y + 18,
+      14,
+      mint,
+      "right",
+    );
+    const q = y + 49;
+    if (!mobile) {
+      helmet(YOU, 63, q + 3, 56);
+      txt(
+        "#" + rowFor(YOU).rank + "   " + teams[YOU].name,
+        105,
+        q + 18,
+        23,
+        gold,
+        "left",
+        235,
+      );
+      txt(
+        rowFor(YOU).record +
+          "    •    " +
+          (champ
+            ? "CHAMPIONS"
+            : opponent >= 0
+              ? (roadHost(s) ? "AT " : "VS ") + teams[opponent].abbr
+              : "GAME " + (s.weeks.length + 1)),
+        106,
+        q + 45,
+        15,
+        white,
+        "left",
+      );
+    }
+    action(mobile ? 12 : 358, q, mobile ? 184 : 218, 57, "STANDINGS", false);
+    action(mobile ? 206 : 595, q, mobile ? 262 : 333, 57, actionLabel());
+    const cy = mobile ? 855 : 688;
+    txt("✓  DEFEATED", C - 95, cy, 14, mint);
+    fire(C + 12, cy);
+    txt("3+ STRAIGHT WINS", C + 86, cy, 14, white);
+  }
+  function rankings(page) {
+    ctx.drawImage(bg, 0, 0, W, H);
+    rect(0, 0, W, H, "#031227ca");
+    badge(ctx, mobile ? 48 : 82, 42, mobile ? 72 : 110);
+    txt(
+      "STANDINGS",
+      C,
+      40,
+      mobile ? 36 : 44,
+      white,
+      "center",
+      340,
+      false,
+      0.11,
+    );
+    txt(
+      "WEEK " + (s.weeks.length || 1),
+      W - 24,
+      40,
+      mobile ? 16 : 21,
+      gold,
+      "right",
+    );
+    txt("LEAGUE RANK   •   POINT DIFFERENTIAL BREAKS TIES", C, 83, 15, mint);
+    const dy = mobile ? 42 : 31;
+    for (let col = 0; col < (mobile ? 1 : 2); col++) {
+      const x = mobile ? 10 : 20 + col * 466,
+        w = mobile ? 460 : 454;
+      box(x, 105, w, 39 + dy * 16, "#061629f5", "#42607e", 1);
+      for (let [a, b] of [
+        [23, "#"],
+        [77, "CITY"],
+        [267, "W–L"],
+        [322, "PF"],
+        [372, "PA"],
+        [424, "STRK"],
+      ])
+        txt(b, x + a, 124, 14, mint, b === "CITY" ? "left" : "center");
+      for (let n = 0; n < 16; n++) {
+        const row = table[16 * (mobile ? page : col) + n],
+          y = 141 + n * dy,
+          m = y + dy / 2,
+          you = row.id === YOU,
+          hot = row.run >= 3;
+        rect(
+          x + 2,
+          y,
+          w - 4,
+          dy - 1,
+          you ? "#553d1c" : n % 2 ? "#102940" : "#0c2034",
+        );
+        if (you) rect(x + 2, y, 4, dy - 1, gold);
+        txt(
+          String(row.rank),
+          x + 23,
+          m,
+          15,
+          you || row.rank <= 3 ? gold : "#9fc0d5",
+        );
+        helmet(row.id, x + 55, m - 13, 26);
+        txt(
+          teams[row.id].name + (you ? "   ★" : ""),
+          x + 77,
+          m,
+          mobile ? 18 : 16,
+          you ? gold : white,
+          "left",
+          140,
+        );
+        if (hot) fire(x + 227, m);
+        for (let [j, v] of [row.record, row.pf, row.pa, row.streak].entries())
+          txt(
+            String(v),
+            x + [267, 322, 372, 424][j],
+            m,
+            j === 0 ? 17 : 15,
+            j === 3
+              ? v[0] === "W"
+                ? mint
+                : "#ff977c"
+              : j === 0
+                ? white
+                : "#c3d9eb",
+          );
+      }
+    }
+    if (mobile) {
+      action(12, 826, 210, 42, "SEASON BOARD", false);
+      action(234, 826, 234, 42, page ? "RANKS 1–16" : "RANKS 17–32", false);
+    } else action(C - 125, 651, 250, 40, "SEASON BOARD", false);
+  }
+
   function staticBoard() {
     rect(0, 0, W, H, navy);
     ctx.drawImage(bg, 0, 0, W, H);
@@ -341,15 +566,6 @@ function createRoadBoard() {
       );
       return;
     }
-    const groups = mobile ? [75, C, W - 75] : [C - 185, C, C + 185];
-    const label = beaten.length ? "VIEW WIN STATS" : "DEFEATED";
-    for (const [j, title] of ["YOUR TEAM", label, "NEXT UP"].entries()) {
-      const x = groups[j] - (j === 1 && beaten.length ? 64 : 49);
-      if (j === 0) star(x, ky, 2.6, gold);
-      else if (j === 1) txt("WIN", x, ky, 14, mint);
-      else box(x - 9, ky - 9, 18, 18, "#114454", mint, 2, 2);
-      txt(title, x + 19, ky, mobile ? 15 : 16, j === 0 ? gold : mint, "left");
-    }
   }
   const pos = (i) => {
     const k = teams[i].order,
@@ -359,6 +575,7 @@ function createRoadBoard() {
       : [32 + (k % 8) * 113, 191 + group * 92, 105, 70];
   };
   function tile(i, power) {
+    if (!picking) return clubTile(i, power);
     cityCard(ctx, i, ...pos(i), i === YOU, !!power, beaten.includes(i));
   }
   function action(x, y, w, h, label, selected = true, move = 0) {
@@ -533,10 +750,49 @@ function createRoadBoard() {
         wins.append(btn);
       }
     }
-    back.hidden = !result;
+    const league = mode === "board" && !picking,
+      ranks = mode === "standings";
+    back.hidden = !(result || ranks || league);
+    back.setAttribute("aria-label", league ? "Standings" : "Season board");
+    draw.hidden = ranks && !mobile;
+    scoreBtn.hidden = !league || !s.weeks.length;
+    if (league) {
+      controls(
+        scoreBtn,
+        mobile ? 12 : 32,
+        mobile ? 722 : 558,
+        mobile ? 456 : 896,
+        36,
+      );
+      controls(
+        back,
+        mobile ? 12 : 358,
+        mobile ? 771 : 607,
+        mobile ? 184 : 218,
+        57,
+      );
+      controls(
+        draw,
+        mobile ? 206 : 595,
+        mobile ? 771 : 607,
+        mobile ? 262 : 333,
+        57,
+      );
+    }
+    if (ranks) {
+      controls(
+        back,
+        mobile ? 12 : 355,
+        mobile ? 826 : 651,
+        mobile ? 210 : 250,
+        mobile ? 42 : 40,
+      );
+      if (mobile) controls(draw, 234, 826, 234, 42);
+    }
     draw.disabled = busy;
     cv.style.cursor = picking ? "pointer" : "default";
     draw.setAttribute("aria-label", actionLabel());
+    if (league || ranks) return;
     if (result) {
       const y = mobile ? 780 : 599;
       controls(back, C - (mobile ? 219 : 307), y, mobile ? 178 : 223, 58);
@@ -555,8 +811,8 @@ function createRoadBoard() {
     rect(0, 0, W, H, grad(0, H, "#050c23ab", "#05112a18"));
     let v = ease((u - 55) / 375),
       a = ease((u - 400) / 250);
-    const top = mobile ? 218 : 145,
-      h = mobile ? 192 : 176,
+    const top = mobile ? 191 : 145,
+      h = mobile ? 166 : 147,
       mid = top + h / 2;
     const home = teams[YOU],
       other = teams[i],
@@ -579,8 +835,8 @@ function createRoadBoard() {
     txt(
       "NEXT MATCHUP",
       C,
-      mobile ? 177 : 119,
-      mobile ? 48 : 36,
+      mobile ? 158 : 119,
+      mobile ? 40 : 36,
       white,
       "center",
       W - 60,
@@ -642,7 +898,7 @@ function createRoadBoard() {
       }
       ctx.restore();
     }
-    const size = mobile ? 162 : 166;
+    const size = mobile ? 150 : 138;
     for (let side of [-1, 1]) {
       const xx =
         C +
@@ -688,7 +944,7 @@ function createRoadBoard() {
       ctx.globalAlpha = ease((u - 400) / 330);
       let x = C + side * W * 0.25;
       const cap = W * 0.45;
-      box(x - cap / 2, y - 35, cap, 81, "#031325f5", "#305777", 2);
+      box(x - cap / 2, y - 35, cap, 105, "#031325f5", "#305777", 2);
       txt(
         side < 0
           ? roadHost(s)
@@ -711,6 +967,17 @@ function createRoadBoard() {
         "center",
         cap - 20,
       );
+      const line = rowFor(side < 0 ? YOU : i);
+      txt(
+        "#" + line.rank + "    " + line.record + "    •    " + line.streak,
+        x,
+        y + 53,
+        17,
+        side < 0 ? gold : mint,
+        "center",
+        mobile ? 146 : 225,
+      );
+      if (line.run >= 3) fire(x + (mobile ? 88 : 112), y + 53);
       ctx.restore();
     }
     if (u >= 400 && u < 520)
@@ -726,19 +993,35 @@ function createRoadBoard() {
     ctx.globalAlpha = ease((u - 685) / 325);
     {
       const { attack: off, coverage: def, tip } = other.coach;
+      const stats = rowFor(i),
+        avg = (n) => (stats.scored ? (n / stats.scored).toFixed(1) : "–");
+      const pf = avg(stats.pf) + " PTS / GAME",
+        pa = avg(stats.pa) + " ALLOWED";
       ctx.save();
       ctx.translate(0, (1 - ease((u - 590) / 320)) * 32);
       const l = mobile ? 12 : 48,
         r = W - l,
         w = r - l,
-        b = mobile ? 530 : 432,
-        h = mobile ? 226 : 148;
+        b = mobile ? 498 : 432,
+        h = mobile ? 258 : 148;
       box(l, b, w, h, grad(b, h, "#143452", "#061526"), "#4a7893", 2, 8);
       const bar = b + (mobile ? 30 : 22);
       txt("SCOUTING REPORT", C, bar, mobile ? 23 : 19, gold);
+      if (mobile) {
+        txt(pf + "     •     " + pa, C, b + 152, 19, gold);
+      } else {
+        txt(pf, C - 330, bar, 15, white);
+        txt(pa, C + 330, bar, 15, white);
+      }
       for (let side of [-1, 1]) {
         const start = side < 0 ? l + 18 : C + 100;
-        rect(start, bar - 1, C - l - 118, 2, "#46738c");
+        rect(
+          start + (!mobile && side < 0 ? 160 : 0),
+          bar - 1,
+          C - l - (mobile ? 118 : 278),
+          2,
+          "#46738c",
+        );
         const x = C + (side * w) / 4;
         txt(
           side < 0 ? "OFFENSE" : "DEFENSE",
@@ -799,6 +1082,7 @@ function createRoadBoard() {
   function paint(t, elapsed = -1) {
     ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
     ctx.imageSmoothingEnabled = false;
+    if (mode === "standings") return;
     if (mode === "champion") return celebration(t);
     const win = order.at(-1),
       u = elapsed - switchAt;
@@ -818,7 +1102,8 @@ function createRoadBoard() {
           glint(x + w - 5, y + 4, 8 * q);
         }
       }
-      bar(id, locked, t);
+      if (mode === "board" && !picking) leagueBar();
+      else bar(id, locked, t);
       if (mode === "board" && milestone && t - noticeTime < 2350)
         banner(t - noticeTime);
     }
@@ -894,6 +1179,7 @@ function createRoadBoard() {
     });
   }
   function actionLabel() {
+    if (mode === "standings") return rankPage ? "Ranks 1–16" : "Ranks 17–32";
     if (mode === "result") return "KICK OFF";
     if (mode === "champion") return "SEASON BOARD";
     if (picking) return "START SEASON";
@@ -1004,6 +1290,13 @@ function createRoadBoard() {
     music();
   }
   function actionClick() {
+    if (mode === "standings") {
+      if (mobile) {
+        rankPage = 1 - rankPage;
+        layout();
+      }
+      return;
+    }
     if (mode === "spin" || !base) return;
     if (mode === "champion") return open(false);
     if (picking) return startSeason(YOU);
@@ -1021,7 +1314,8 @@ function createRoadBoard() {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.imageSmoothingEnabled = false;
     bg = mobile ? portrait : wideBg;
-    staticBoard();
+    if (mode === "standings") rankings(rankPage);
+    else staticBoard();
     base = document.createElement("canvas");
     base.width = cv.width;
     base.height = cv.height;
@@ -1077,6 +1371,10 @@ function createRoadBoard() {
     bus?.disconnect();
     bus = null;
     s = season();
+    if (s && !fresh) {
+      table = leagueTable(s);
+      headline = leagueHeadline(s);
+    }
     number = nextSeasonNumber();
     picking = !s || fresh;
     champ = !picking && s.wins.length === roadLimit;
@@ -1144,7 +1442,8 @@ function createRoadBoard() {
     if (e.code === "KeyX") {
       e.stopPropagation();
       e.preventDefault();
-      if (wins.contains(e.target)) e.target.click();
+      if (wins.contains(e.target) || e.target === back || e.target === scoreBtn)
+        e.target.click();
       else actionClick();
     }
     if (picking && e.code.startsWith("Arrow")) {
@@ -1164,12 +1463,21 @@ function createRoadBoard() {
   });
   draw.onclick = actionClick;
   back.setAttribute("aria-label", "Season board");
-  back.onclick = () => open();
+  scoreBtn.onclick = () => showLeagueScores(s, s.weeks.length - 1);
+  back.onclick = () => {
+    if (mode !== "board") return open();
+    mode = "standings";
+    rankPage = 0;
+    statusText.textContent =
+      "League standings • " + teams[YOU].name + " " + rowFor(YOU).record;
+    layout();
+  };
   $("#roadRestart").onclick = () => open(false, true);
   $("#roadHome").onclick = () => (picking && s ? open() : close());
   dialog.oncancel = (e) => {
     e.preventDefault();
-    close();
+    if (mode === "standings") open();
+    else close();
   };
   narrow.addEventListener("change", () => {
     if (dialog.open && base) layout();
