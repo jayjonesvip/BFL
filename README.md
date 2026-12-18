@@ -39,6 +39,8 @@ Pause, scrub the timeline, step one frame in either direction, or replay at quar
 
 ## Road to Glory
 
+Each of the 32 cities has its own offensive and defensive tendencies in both modes. The Road to Glory opponent reveal includes a scouting report and a matchup tip. Down, distance, late-game urgency and your recent play calls can all change how the CPU responds.
+
 Exhibition always puts you at home. Each city has its own stadium, skyline and landmarks. Tap or click to skip the introduction. Road to Glory divides its 31 opponents into 15 home games and 16 away games or the reverse, chosen randomly each season. Retries and resumed games keep their original venue.
 
 Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.

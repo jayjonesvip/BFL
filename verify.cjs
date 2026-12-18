@@ -9,6 +9,7 @@ for (const name of [
   "film-test",
   "highlights-test",
   "history-test",
+  "coaching-test",
   "season-test",
   "player-stats-test",
   "playbook-test",

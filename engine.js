@@ -665,7 +665,7 @@ function call() {
   if (!playing(i)) {
     const gamble =
       g.down === 4 &&
-      g.rival?.style.gamble &&
+      (g.rival ? g.rival.style.gamble : club(i).coach.gamble && n <= 62 && g.time > 600) &&
       (g.q !== 5 || n <= 62) &&
       n >= 40 &&
       (need <= 4 || (need <= 8 && n >= 50 && pick(2)));
@@ -687,11 +687,7 @@ function call() {
         specialCall(i, "punt");
       }
     }
-    g.calls[i] = g.road && pick(4) < g.road.tier
-      ? roadPlay(need)
-      : g.rival
-      ? rivalOffense(need)
-      : cpuPlay(g.down >= 3 && need > 4 ? 0.85 : 0.51);
+    g.calls[i] = g.rival ? rivalOffense(need) : cityOffense(need);
   }
   if (!playing(1 - i)) g.calls[1 - i] = autoCoverage();
   // Leave a short input buffer between post-play animation and the playbook.
@@ -911,11 +907,24 @@ const coverages = [
   eightCall("OVERLOAD","LEFT BLITZ","Attack the left side. Keep one deep safety.",
     [...front,rush(44,14),fit(zoneRole(101,34,32),107),...corners,safety],{heavy:true}),
 ];
-function roadPlay(need) {
+function cityOffense(need) {
+  const coach = club(g.off).coach;
+  const tier = g.road?.tier ?? 0;
   const hurry = g.q === 4 && g.time <= 3600 && g.score[1] <= g.score[0];
-  const short = need <= 3 || yard(g.spot, 1) >= 96;
-  const pass = hurry ? 0.92 : short ? 0.25 : g.down >= 3 ? 0.9 : 0.56;
-  return cpuPlay(pass);
+  const short = need <= 3 || yard(g.spot, g.off) >= 96;
+  const long = g.down >= 3 && need > 4;
+  // Situational calls keep a smaller share of the city's normal pass bias.
+  const lean = coach.passRate - 0.51;
+  const chance = hurry ? 0.89 + lean * 0.16 : short ? 0.28 + lean * 0.48 :
+    long ? 0.85 + lean * 0.22 : coach.passRate;
+  const pass = gameRandom() < clamp(chance + tier * (short && !hurry ? -0.012 : 0.012), 0.1, 0.96);
+  const cards = pass ? playSlots.pass : playSlots.run;
+  const favorites = pass ? coach.passes : coach.runs;
+  if (pass && (short || long) && pick(100) < 35 + tier * 4) {
+    const situational = short ? [1, 4, 5] : [2, 6, 7];
+    return cards[situational[pick(3)]];
+  }
+  return cards[favorites.length && pick(100) < 53 ? favorites[pick(favorites.length)] : pick(8)];
 }
 function autoCoverage() {
   if (g.rival?.style.blitz && pick(100) < 53) return 7;
@@ -929,10 +938,15 @@ function autoCoverage() {
   // playbook opens, including when resuming a saved game.
   const trend = g.recentSnaps.reduce((n, pass) => n + (pass ? 1 : -1), 0);
   const tier = g.road?.tier ?? 0;
+  const coach = g.rival ? null : club(1 - g.off).coach;
   const passChance = clamp((urgent ? 81 : short ? 24 : long ? 83 : 53) +
-    trend * (3 + tier / 2) + (long ? tier * 2 : short ? -tier * 2 : 0), 8, 94);
+    (coach?.readBias ?? 0) + trend * (3 + tier / 2) + (long ? tier * 2 : short ? -tier * 2 : 0), 8, 94);
   const pass = pick(100) < passChance;
   const slots = defenseSlots[pass ? "pass" : "run"];
+  if (coach && pick(100) < (long || short || urgent ? 24 : 48)) {
+    const preferred = pass ? coach.shells : coach.fronts;
+    return preferred[pick(preferred.length)];
+  }
   // Weight useful calls without excluding any card in either book.
   const favored = pass
     ? long ? [0, 2, 5, 5] : [1, 3, 4, 6]
@@ -1528,7 +1542,7 @@ function cpuPass(a) {
       break;
     }
   }
-  const bias = g.rival?.style.deep;
+  const bias = g.rival ? g.rival.style.deep : club(g.off).coach.depth;
   if (g.road && pick(5) < g.road.tier && g.targets.length) {
     const value = (r) => {
       const depth = (r.x - g.snapX) * dir(g.off);
@@ -1537,7 +1551,7 @@ function cpuPass(a) {
         (g.down >= 3 && (r.x - g.line) * dir(g.off) >= 0 ? 18 : 0);
     };
     g.target = g.targets.reduce((best, r, j) => value(r) > value(g.targets[best]) ? j : best, 0);
-  } else if (bias && g.targets.length && pick(100) < 78) {
+  } else if (bias && g.targets.length && pick(100) < (g.rival ? 78 : g.down >= 3 ? 18 : 40)) {
     // Prefer depth or checkdowns, with a penalty for tight coverage.
     const score = (r) =>
       bias * (r.x - g.snapX) * dir(g.off) +

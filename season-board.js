@@ -348,21 +348,15 @@ function createRoadBoard() {
       if (j === 0) star(x, ky, 2.6, gold);
       else if (j === 1) txt("WIN", x, ky, 14, mint);
       else box(x - 9, ky - 9, 18, 18, "#114454", mint, 2, 2);
-      txt(
-        title,
-        x + 19,
-        ky,
-        mobile ? 15 : 16,
-        j === 0 ? gold : mint,
-        "left",
-      );
+      txt(title, x + 19, ky, mobile ? 15 : 16, j === 0 ? gold : mint, "left");
     }
   }
   const pos = (i) => {
-    const k = teams[i].order, group = k >> 3;
+    const k = teams[i].order,
+      group = k >> 3;
     return mobile
-      ? [12 + k % 4 * 115, 187 + group * 136 + (k % 8 >= 4 ? 60 : 0), 109, 55]
-      : [32 + k % 8 * 113, 191 + group * 92, 105, 70];
+      ? [12 + (k % 4) * 115, 187 + group * 136 + (k % 8 >= 4 ? 60 : 0), 109, 55]
+      : [32 + (k % 8) * 113, 191 + group * 92, 105, 70];
   };
   function tile(i, power) {
     cityCard(ctx, i, ...pos(i), i === YOU, !!power, beaten.includes(i));
@@ -459,7 +453,15 @@ function createRoadBoard() {
         txt("?", hx + 6, y + h / 2 - 2, 40, white);
       }
       txt(
-        you ? (picking || champ ? "YOUR TEAM" : roadHost(s) ? "YOU • AWAY" : "YOU • HOME") : lock ? "NEXT OPPONENT" : "OPPONENT",
+        you
+          ? picking || champ
+            ? "YOUR TEAM"
+            : roadHost(s)
+              ? "YOU • AWAY"
+              : "YOU • HOME"
+          : lock
+            ? "NEXT OPPONENT"
+            : "OPPONENT",
         ax,
         y + h * 0.31,
         mobile ? 13 : 15,
@@ -467,7 +469,9 @@ function createRoadBoard() {
         align,
       );
       txt(
-        id < 0 ? "UNKNOWN" : teams[id].name + (picking ? ", " + teams[id].state : ""),
+        id < 0
+          ? "UNKNOWN"
+          : teams[id].name + (picking ? ", " + teams[id].state : ""),
         ax,
         y + h * 0.68,
         mobile ? 21 : 27,
@@ -551,8 +555,8 @@ function createRoadBoard() {
     rect(0, 0, W, H, grad(0, H, "#050c23ab", "#05112a18"));
     let v = ease((u - 55) / 375),
       a = ease((u - 400) / 250);
-    const top = mobile ? 236 : 148,
-      h = mobile ? 240 : 270,
+    const top = mobile ? 218 : 145,
+      h = mobile ? 192 : 176,
       mid = top + h / 2;
     const home = teams[YOU],
       other = teams[i],
@@ -638,7 +642,7 @@ function createRoadBoard() {
       }
       ctx.restore();
     }
-    const size = mobile ? 178 : 250;
+    const size = mobile ? 162 : 166;
     for (let side of [-1, 1]) {
       const xx =
         C +
@@ -686,7 +690,13 @@ function createRoadBoard() {
       const cap = W * 0.45;
       box(x - cap / 2, y - 35, cap, 81, "#031325f5", "#305777", 2);
       txt(
-        side < 0 ? (roadHost(s) ? "YOU • AWAY" : "YOU • HOME") : (roadHost(s) ? "HOME" : "AWAY"),
+        side < 0
+          ? roadHost(s)
+            ? "YOU • AWAY"
+            : "YOU • HOME"
+          : roadHost(s)
+            ? "HOME"
+            : "AWAY",
         x,
         y - 14,
         mobile ? 16 : 18,
@@ -714,10 +724,58 @@ function createRoadBoard() {
     const ay = mobile ? 780 : 599;
     ctx.save();
     ctx.globalAlpha = ease((u - 685) / 325);
-    if (mobile) {
-      star(C, 680, 4, gold);
-      star(C - 46, 680, 3, mint);
-      star(C + 46, 680, 3, mint);
+    {
+      const { attack: off, coverage: def, tip } = other.coach;
+      ctx.save();
+      ctx.translate(0, (1 - ease((u - 590) / 320)) * 32);
+      const l = mobile ? 12 : 48,
+        r = W - l,
+        w = r - l,
+        b = mobile ? 530 : 432,
+        h = mobile ? 226 : 148;
+      box(l, b, w, h, grad(b, h, "#143452", "#061526"), "#4a7893", 2, 8);
+      const bar = b + (mobile ? 30 : 22);
+      txt("SCOUTING REPORT", C, bar, mobile ? 23 : 19, gold);
+      for (let side of [-1, 1]) {
+        const start = side < 0 ? l + 18 : C + 100;
+        rect(start, bar - 1, C - l - 118, 2, "#46738c");
+        const x = C + (side * w) / 4;
+        txt(
+          side < 0 ? "OFFENSE" : "DEFENSE",
+          x,
+          b + (mobile ? 76 : 56),
+          mobile ? 17 : 15,
+          mint,
+        );
+        txt(
+          (side < 0 ? off : def).toUpperCase(),
+          x,
+          b + (mobile ? 111 : 85),
+          mobile ? 26 : 28,
+          white,
+          "center",
+          w / 2 - 24,
+        );
+      }
+      rect(C - 1, b + (mobile ? 60 : 44), 2, mobile ? 74 : 58, "#396079");
+      rect(l + 12, b + h - (mobile ? 78 : 40), w - 24, 1, "#386481");
+      txt(
+        "GAME TIP",
+        mobile ? C : C - 290,
+        b + h - (mobile ? 56 : 20),
+        16,
+        gold,
+      );
+      txt(
+        tip,
+        mobile ? C : C + 58,
+        b + h - (mobile ? 25 : 20),
+        mobile ? 21 : 19,
+        white,
+        "center",
+        mobile ? w - 42 : w - 210,
+      );
+      ctx.restore();
     }
     action(
       C - (mobile ? 219 : 307),
@@ -991,7 +1049,15 @@ function createRoadBoard() {
       mode = "result";
       buttons();
       statusText.textContent =
-        teams[YOU].name + " versus " + teams[opponent].name;
+        teams[YOU].name +
+        " versus " +
+        teams[opponent].name +
+        ". Scouting report. " +
+        teams[opponent].coach.attack +
+        " offense. " +
+        teams[opponent].coach.coverage +
+        " defense. " +
+        teams[opponent].coach.tip;
       draw.focus({ preventScroll: true });
     }
     if (!document.hidden && !$("#roadPanel").open) paint(t, ms);
@@ -1015,7 +1081,10 @@ function createRoadBoard() {
     picking = !s || fresh;
     champ = !picking && s.wins.length === roadLimit;
     if (!picking) number = s.number;
-    YOU = !s || (fresh && s.wins.length === roadLimit) ? selected[0] : roadIndex(s.team);
+    YOU =
+      !s || (fresh && s.wins.length === roadLimit)
+        ? selected[0]
+        : roadIndex(s.team);
     beaten = picking ? [] : s.wins.map(roadIndex);
     opponent = picking ? -1 : roadIndex(s.opponent);
     save = roadCheckpoint(s);
@@ -1082,10 +1151,14 @@ function createRoadBoard() {
       e.preventDefault();
       const n = mobile ? 4 : 8;
       select(
-        cityOrder[(teams[YOU].order +
-          teams.length +
-          { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.code]) %
-          teams.length],
+        cityOrder[
+          (teams[YOU].order +
+            teams.length +
+            { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[
+              e.code
+            ]) %
+            teams.length
+        ],
       );
     }
   });
