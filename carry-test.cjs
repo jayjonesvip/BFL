@@ -48,7 +48,7 @@ const { chromium } = require("playwright-core"),
       };
       const totals = { pitch: 0, pass: 0, carry: 0, frames: 0 };
 
-      for (const id of [7, 28, 32]) {
+      for (const id of [21, 28, 54]) {
         newGame();
         drive(0, 280);
         club(0).book[id >> 3] = id;
@@ -97,10 +97,10 @@ const { chromium } = require("playwright-core"),
     assert(counts.carry && counts.pass && counts.pitch, JSON.stringify(counts));
     // Replay a high lob, an early leaping catch in traffic and a low diving catch.
     const catches = await p.evaluate(() => {
-      function play(seed, playID, defense, target, throwAt) {
+      function play(seed, playID, defense, target, throwAt, team = 11) {
         Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
         held.clear();
-        selected = [11, 24];
+        selected = [team, 24];
         ticks = 0;
         newGame();
         drive(0, 240);
@@ -151,7 +151,7 @@ const { chromium } = require("playwright-core"),
         ball = drawBall;
         return { poses: [...poses], early, gap, completed: g.completed };
       }
-      return [play(83, 54, 4, 2, 43), play(246, 47, 5, 2, 62), play(222, 47, 7, 1, 50)];
+      return [play(27, 51, 1, 1, 87, 4), play(170, 33, 4, 0, 92, 14), play(26, 33, 0, 0, 74, 3)];
     });
     assert(catches.every((c) => c.completed), JSON.stringify(catches));
     assert.deepEqual(catches[0].poses, [54, 55, 56, 57, 58, 59]);

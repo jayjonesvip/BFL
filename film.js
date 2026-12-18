@@ -123,7 +123,7 @@ function installFilmRoom() {
       const ink = colors[role];
       ctx.beginPath();
       for (let n = 0; n <= at; n++) {
-        const a = frames[n].state.actors[11 + k];
+        const a = frames[n].state.actors[unitSize + k];
         ctx.lineTo(a.x - cam, 46 + a.y);
       }
       ctx.strokeStyle = "#031424cc";
@@ -132,7 +132,7 @@ function installFilmRoom() {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.4;
       ctx.stroke();
-      const a = g.actors[11 + k];
+      const a = g.actors[unitSize + k];
       ctx.beginPath();
       ctx.arc(a.x - cam, 46 + a.y, 2.35, 0, 2 * Math.PI);
       ctx.fillStyle = ink;

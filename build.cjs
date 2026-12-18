@@ -35,7 +35,7 @@ for (const [id, content] of Object.entries({
   PLAYER: read("crowd-player.js") + "\n" + read("music-player.js"),
   REPLAY: read("replay.js"),
 
-  DISPLAY: [
+  DISPLAY: "const playMotion = " + JSON.stringify(require("./play-motion.cjs")(league, read("engine.js"))) + ";\n" + [
     "idle.js",
     "uniform-render.js",
     "graphics.js",

@@ -115,6 +115,7 @@ function playHeader(left, width, who) {
     "center",
     102,
   );
+  if (g.bookPage === "run" || g.bookPage === "pass") return;
   badge(ctx, left + 19, 38, 26);
   lettering(
     attack ? pageTitles[g.bookPage] : g.bookPage === "types"
@@ -147,22 +148,21 @@ function runEndpoint(x, line = 0) {
 // Build routes from the same assignments used by the offense. Reading the
 // playbook must not consume any random decisions made during the snap.
 function schemeFor(p, pass) {
-  const players = ft.alignment[p.form].map(([x, y], k) => [
-    k >= 6 ? 0 : k === 0 && x === -18 ? -25 : x,
+  const players = p.formation.map(([x, y], k) => [
+    k >= lineStart ? 0 : k === 0 && x === -23 ? -25 : x,
     y,
   ]);
-  const routes = {},
-    jobs = ft.attack[blockingPlan(p, 0)];
+  const routes = {};
   let primary = positions.indexOf(p.runner);
-  for (let k = 0; k < 6; k++) {
-    const route = plan(jobs[k], false, true);
+  for (let k = 0; k < lineStart; k++) {
+    const route = p.routes[k];
     if (pass) {
       const target = route.find((step) => step[0] === "target");
       if (!target) continue;
       if (target[1] === 0) primary = k;
     } else if (k !== primary) continue;
     const path = [players[k]];
-    let [x, y] = ft.alignment[p.form][k];
+    let [x, y] = p.formation[k];
     for (const [act, u, v, ref] of route) {
       if (act === "repeat" && path.length === 2 && x > 0) {
         path.push([205, y]);
@@ -182,232 +182,7 @@ function schemeFor(p, pass) {
   }
   return { players, primary, routes };
 }
-const diagrams = plays.map((p, id) => schemeFor(p, id >= 32));
-function diagramLine(xy, ink, wt, dash = false, tip = true) {
-  if (xy.length < 2) return;
-  ctx.save();
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  ctx.lineWidth = wt;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  if (dash) ctx.setLineDash([1.5, 1.6]);
-  xy.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-  if (wt >= 1.3) {
-    ctx.strokeStyle = "#061723c9";
-    ctx.lineWidth = wt + 1.15;
-    ctx.stroke();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = wt;
-  }
-  ctx.stroke();
-  if (tip) {
-    const [ex, ey] = xy.at(-1),
-      [a, b] = xy.at(-2);
-    ctx.translate(ex, ey);
-    ctx.rotate(Math.atan2(ey - b, ex - a));
-    ctx.beginPath();
-    const sz = wt > 1.3 ? 2.6 : 1.8;
-    ctx.moveTo(sz, 0);
-    ctx.lineTo(-sz, -sz * 0.8);
-    ctx.lineTo(-sz * 0.65, 0);
-    ctx.lineTo(-sz, sz * 0.8);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-function attackDiagram(id, ink) {
-  const { players, primary, routes } = diagrams[id],
-    pass = id >= 32;
-  const map = ([a, b]) => [
-    33 + a * (a < 0 ? 0.34 : pass ? 0.23 : 0.56),
-    22 + b * 0.246,
-  ];
-  if (pass) {
-    for (const [slot, path] of Object.entries(routes))
-      if (+slot !== primary) diagramLine(path.map(map), "#8dbdd0", 1.05);
-  } else if (primary !== 0) {
-    const route = routes[primary];
-    const exchange = route
-      .slice(0, -1)
-      .reduce(
-        (best, v) => (Math.abs(v[1]) < Math.abs(best[1]) ? v : best),
-        route[1],
-      );
-    diagramLine([players[0], exchange].map(map), "#b6d2df", 1, true, false);
-  }
-  diagramLine(routes[primary].map(map), ink, 1.85);
-  for (const idx of [6, 7, 8, 9, 10, 5, 4, 3, 2, 1, 0]) {
-    const [px, py] = map(players[idx]);
-    ctx.beginPath();
-    if (idx === 0) ctx.roundRect(px - 2.1, py - 2.1, 4.2, 4.2, 0.7);
-    else
-      ctx.arc(
-        px,
-        py,
-        idx === primary ? 2.65 : idx >= 6 ? 1.24 : 1.94,
-        0,
-        Math.PI * 2,
-      );
-    ctx.fillStyle =
-      idx === primary ? ink : idx === 0 ? white : idx >= 6 ? "#afc9d8" : navy;
-    ctx.fill();
-    ctx.lineWidth = idx >= 6 ? 0.44 : idx === primary ? 0.65 : 0.95;
-    ctx.strokeStyle = idx === primary || idx === 0 || idx >= 6 ? navy : white;
-    ctx.stroke();
-  }
-}
-const zoneInk = "#56e7ce",
-  linebackerInk = "#d4a1ff",
-  manInk = "#8bbcff",
-  rushInk = "#ffa85f",
-  blitzInk = "#ff5c69";
-function coverageDiagram(call) {
-  const dot = (x, y, r, c, outline = navy) => {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = c;
-    ctx.fill();
-    ctx.lineWidth = 0.6;
-    ctx.strokeStyle = outline;
-    ctx.stroke();
-  };
-  const lane = (y) => 22 + (y - 80) * 0.25;
-  for (let n = -2; n <= 2; n++) dot(23, 22 + 3 * n, 1.25, "#7591a5");
-  panel(12, 20, 4, 4, 0.6, "#9eb5c4");
-  for (const [k, r] of call.roles.entries()) {
-    const y = lane(r.lane);
-    const linebacker = BFL_DATA.slots[17 + k].endsWith("LB");
-    const color = linebacker ? linebackerInk : zoneInk;
-    if (r.fit && g.bookPage === "run") {
-      const start = lane(r.showLane);
-      const x = 36 + r.showDepth * 0.48;
-      diagramLine([[x, start], [36, start], [31, start + (start < 22 ? 1.4 : -1.4)]], color, 1);
-      dot(x, start, 2, r.role === "spy" ? yellow : color);
-    } else if (r.role === "zone") {
-      const deep = r.depth > 80;
-      const x = deep ? 77 : r.depth > 56 ? 63 : 47;
-      ctx.beginPath();
-      ctx.ellipse(x, y, deep ? 11 : 8, r.width * 0.223, 0, 0, 2 * Math.PI);
-      ctx.fillStyle = color + (deep ? "40" : "2a");
-      ctx.fill();
-      ctx.save();
-      if (linebacker) ctx.setLineDash([2.4, 1.3]);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = linebacker ? 0.85 : 0.62;
-      ctx.stroke();
-      ctx.restore();
-      const rotate = r.showLane != null && r.lane !== r.showLane;
-      const sx = rotate ? 26 + r.showDepth * 0.6 : x - 3;
-      const sy = rotate ? lane(r.showLane) : y;
-      if (rotate) diagramLine([[sx, sy], [x, y]], color, 1.1, true);
-      dot(sx, sy, 1.8, color);
-    } else if (r.role === "man") {
-      const x = call.blitz ? 78 : 61;
-      diagramLine([[x, y], [39, y]], manInk, 0.9, true, false);
-      dot(x, y, 2, linebacker ? linebackerInk : manInk);
-      dot(39, y, 1.55, navy, white);
-    } else if (r.role === "spy") {
-      const x = r.showDepth ? 58 : call.tag === "SEAMS" ? 37 : 50;
-      for (const end of [16, 28]) diagramLine([[x, 22], [x, end]], yellow, 1.1);
-      dot(x, 22, 2.2, yellow);
-    } else {
-      const edge = r.role === "edge", pressure = r.depth > 8 && !edge;
-      const ink = pressure ? blitzInk : rushInk;
-      const x = pressure ? 36 : 30;
-      const sy = y < 22 ? 6 : 38;
-      diagramLine(edge ? [[x, y], [27, sy], [13, sy]]
-        : [[x, y], [pressure ? 10 : 16, y]], ink, 1.15);
-      dot(x, y, 1.63, ink);
-    }
-  }
-}
-
-function callCard(x, y, w, k, who, hi) {
-  const offense = who === g.off,
-    id = offense ? club(g.off).book[playSlots[g.bookPage][k]] : null,
-    pass = g.bookPage === "pass",
-    call = offense ? null : coverages[defenseSlots[g.bookPage][k]];
-  const ink = offense ? (pass ? passInk : runInk)
-    : call.blitz ? blitzInk : !pass ? runInk : call.roles.includes(spyRole) ? yellow : zoneInk;
-  const title = offense ? plays[id].name : call.name;
-  ctx.save();
-  ctx.translate(x, y);
-  panel(0, 0, w, 71, 3, hi ? "#19364a" : "#102535", hi ? ink : "#365064");
-  ctx.beginPath();
-  ctx.roundRect(0.25, 0.25, w - 0.5, 70.5, 2.7);
-  ctx.clip();
-  const bg = ctx.createLinearGradient(0, 0, 0, 57);
-  bg.addColorStop(0, "#071823");
-  bg.addColorStop(0.63, hi ? "#1a4550" : "#103141");
-  bg.addColorStop(1, "#0e2132");
-  rect(0, 13, w, 44, bg);
-  ribbon(0, 0, w, 13, hi ? ink : "#1a374d");
-  rect(0, 12, w, 1, hi ? white : ink + "80");
-  rect(0, 57, w, 14, "#0d2131");
-  rect(0, 57, w, 1, "#ffffff17");
-  rect(0, 58, 1, 13, ink);
-  panel(3, 2, 9, 9, 1.7, hi ? navy : ink);
-  lettering(k + 1, 7.5, 6.5, 6, hi ? ink : navy, "center");
-  lettering(title, 15, 6.5, 6.7, hi ? navy : white, "left", w - 18);
-  if (offense) {
-    const player = person(who, positions[diagrams[id].primary]);
-    lettering(pass ? "PASS" : "RUN", 4, 64, 5.3, ink, "left", 16);
-    lettering(
-      (pass ? "TO" : "VIA") + "  " + last(player),
-      23,
-      64,
-      5.3,
-      white,
-      "left",
-      w - 47,
-    );
-  } else {
-    lettering(call.tag, 4, 64, 5.3, ink, "left", w - 29);
-  }
-  const ax = w - 18;
-  ctx.save();
-  ctx.translate(ax, 64);
-  ctx.rotate([-Math.PI / 2, Math.PI, 0, Math.PI / 2][k % 4]);
-  ctx.beginPath();
-  ctx.moveTo(-3, 0);
-  ctx.lineTo(3, 0);
-  ctx.moveTo(0.5, -2.5);
-  ctx.lineTo(3, 0);
-  ctx.lineTo(0.5, 2.5);
-  ctx.strokeStyle = "#b0cedd";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
-  panel(w - 12, 59.5, 9, 9, 1.5, "#213e52");
-  lettering(
-    keys[0][k >= 4 ? 5 : 4].slice(-1),
-    w - 7.5,
-    64,
-    5.3,
-    "#cbe6f4",
-    "center",
-  );
-  ctx.translate(0, 13);
-  ctx.scale(w / 92, 1);
-  if (g.off) {
-    ctx.translate(92, 0);
-    ctx.scale(-1, 1);
-  }
-  for (let j = 3; j < 92; j += 10) {
-    ctx.fillStyle = "#b5f7ff22";
-    ctx.fillRect(j, 0, 0.35, 44);
-    for (let yy of [10, 34])
-      for (let v = 0; v < 4; v++) ctx.fillRect(j + v * 2.5, yy, 0.4, 1.7);
-  }
-  ctx.fillStyle = "#9abbcf95";
-  ctx.fillRect(offense ? 32.8 : 26, 0, 0.5, 44);
-  if (offense) attackDiagram(id, ink);
-  else coverageDiagram(call);
-  ctx.restore();
-}
+const diagrams = plays.map((p, id) => p && schemeFor(p, id >= 32));
 // The prompt is part of play selection, so pause and replay can sit above it.
 function hasKickOptions() {
   return (
@@ -550,6 +325,7 @@ const pageTitles = {
 };
 function openBook(page) {
   g.bookPage = page;
+  g.bookStart = ticks;
   g.hover = -1;
   held.clear();
   clearTouchPad();
@@ -727,14 +503,287 @@ function typeArtwork(type, mid, ink) {
   const player = person(0, [2, 0, 28, 29, 28][type]);
   ctx.drawImage(uniformSprite(pose, 0, player.num, false, true), x - 48, 15, 96, 80);
 }
+const motionColors = {
+  gold: "#ffca55",
+  pink: "#ff669e",
+  mint: "#51ead5",
+  blue: "#8abaff",
+  purple: "#d39aff",
+  red: "#ff8164",
+  ink: "#051323",
+};
+function motionCard(p, i, d, pass, pick, step, hot) {
+  const c = ctx,
+    { gold, pink, mint, blue, purple, red, ink } = motionColors;
+  function box(x, y, w, h, col, r = 0, stroke, l = 1) {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fillStyle = col;
+    c.fill();
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = l;
+      c.stroke();
+    }
+  }
+  function txt(t, x, y, size, col = white, align = "left", w = 700) {
+    lettering(t, x, y, size * 0.87, col, align, w);
+  }
+  function line(points, col, l = 1, arrow = false) {
+    c.strokeStyle = col;
+    c.lineWidth = l;
+    c.beginPath();
+    points.forEach(([x, y]) => c.lineTo(x, y));
+    c.stroke();
+    if (arrow) {
+      let [x, y] = points.at(-1),
+        [a, b] = points.at(-2);
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.atan2(y - b, x - a));
+      c.beginPath();
+      c.moveTo(2, 0);
+      c.lineTo(-6, -4);
+      c.lineTo(-6, 4);
+      c.closePath();
+      c.fillStyle = col;
+      c.fill();
+      c.restore();
+    }
+  }
+  function dot(x, y, r, col, sq = false) {
+    if (sq) return box(x - r, y - r, r * 2, r * 2, col, 1, ink, 1.5);
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fillStyle = col;
+    c.fill();
+    c.strokeStyle = ink;
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+  function gradient(h, a, b) {
+    let g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    return g;
+  }
+  c.save();
+  let accent = pick ? gold : d ? blue : pass ? mint : "#ffae5f";
+  box(
+    0,
+    0,
+    161,
+    159,
+    gradient(34, pick ? "#795224" : "#26465e", pick ? "#49361f" : "#132b40"),
+    8,
+    hot ? white : pick ? gold : "#40607a",
+    hot || pick ? 4 : 1.5,
+  );
+  box(7, 6, 21, 21, accent, 4);
+  txt(i + 1, 17.5, 16, 15, ink, "center");
+  txt(p.name, 34, 16, 16, white, "left", 122);
+  box(2, 33, 157, 98, pick ? "#172d32" : "#0a202e");
+  for (let x = 10; x < 158; x += 16) {
+    box(x, 33, 1, 98, "#ffffff0d");
+    for (let y of [42, 118]) box(x, y, 1, 4, "#ffffff32");
+  }
+  c.save();
+  if (g.off) {
+    c.translate(161, 0);
+    c.scale(-1, 1);
+  }
+  let los = d ? 46 : 52;
+  box(los, 33, 2, 98, "#5785b6");
+  let project = ([x, y]) => [
+    Math.max(
+      8,
+      Math.min(152, los + x * (x < 0 ? 0.67 : d ? 0.85 : pass ? 0.48 : 1.32)),
+    ),
+    82 + y * 0.56,
+  ];
+  let frames = playMotion[g.bookPage][+d][i],
+    n = Math.min(step, frames.length - 1);
+  c.save();
+  c.beginPath();
+  c.rect(2, 33, 157, 98);
+  c.clip();
+  if (!d) {
+    for (let k of Object.keys(p.routes).sort(
+      (a, b) => (a == p.primary) - (b == p.primary),
+    )) {
+      let main = k == p.primary;
+      line(
+        p.routes[k].map(project),
+        main ? (pass ? pink : gold) : mint + "bb",
+        main ? 3 : 1.55,
+        true,
+      );
+    }
+  } else
+    p.roles.forEach(({ role, lane, width, depth, fit }, k) => {
+      let [x, y] = project([depth, lane - 80]),
+        from = project(frames[0][k]),
+        col = k < 5 ? purple : mint;
+      if (role === "zone" && !fit) {
+        c.beginPath();
+        c.ellipse(x, y, depth > 60 ? 17 : 13, width * 0.51, 0, 0, 7);
+        c.fillStyle = col + "26";
+        c.fill();
+        c.strokeStyle = col + "bb";
+        c.lineWidth = 1.2;
+        c.setLineDash(k < 5 ? [3, 2] : []);
+        c.stroke();
+        c.setLineDash([]);
+      } else if (role === "man") {
+        c.setLineDash([3, 3]);
+        line([from, [48, y]], blue, 1.6);
+        c.setLineDash([]);
+        dot(48, y, 3, blue);
+      } else
+        line(
+          [from, [role === "spy" ? 44 : fit ? 38 : 13, y]],
+          role === "spy" ? gold : fit ? purple : red,
+          2,
+          true,
+        );
+    });
+  let colors = frames[0].map((_, k) =>
+    d
+      ? p.roles[k].role === "spy"
+        ? gold
+        : k < 3
+          ? red
+          : k < 5
+            ? purple
+            : mint
+      : k === p.primary
+        ? pass
+          ? pink
+          : gold
+        : k === 0
+          ? blue
+          : k >= 5
+            ? white
+            : mint,
+  );
+  frames[n].forEach((pt, k) => {
+    if (n)
+      line(
+        frames.slice(Math.max(0, n - 9), n + 1).map((f) => project(f[k])),
+        colors[k] + "85",
+        2.6,
+      );
+  });
+  for (let k of [5, 6, 7, 0, 2, 3, 4, 1]) {
+    let [x, y] = project(frames[n][k]),
+      main = !d && k === p.primary;
+    if (main) dot(x, y, 6.4, white);
+    dot(x, y, main ? 5 : 4, colors[k], d ? k < 3 : k >= 5);
+  }
+  c.restore();
+  c.restore();
+  box(2, 131, 157, 1, accent + "88");
+  txt(
+    d
+      ? /RUSH/.test(p.tag)
+        ? pass
+          ? "ALL MAN"
+          : "INSIDE"
+        : p.tag
+      : (pass
+          ? [
+              "SCREEN",
+              "QUICK",
+              "VERTICAL",
+              "FAKE",
+              "CROSS",
+              "SHORT",
+              "DEEP",
+              "DEEP",
+            ]
+          : [
+              "INSIDE",
+              "POWER",
+              "EDGE",
+              "MISDIRECTION",
+              "OUTSIDE",
+              "MISDIRECTION",
+              "OUTSIDE",
+              "DRAW",
+            ])[i],
+    7,
+    145,
+    13,
+    accent,
+    "left",
+    59,
+  );
+  txt(
+    d
+      ? p.roles.filter((r) => ["rush", "edge"].includes(r.role)).length +
+          " RUSH"
+      : (pass ? "TO " : "RB ") + "#" + p.num,
+    111,
+    145,
+    13,
+    white,
+    "right",
+  );
+  c.save();
+  c.translate(127, 145);
+  c.rotate([-Math.PI / 2, Math.PI, 0, Math.PI / 2][i % 4]);
+  line(
+    [
+      [-7, 0],
+      [5, 0],
+    ],
+    white,
+    2.5,
+    true,
+  );
+  c.restore();
+  txt(i < 4 ? "X" : "Z", 147, 145, 14, white, "center");
+  c.restore();
+}
+// Recommendations use only the visible game situation, never the CPU's call.
+function coachPick(defending, pass) {
+  const need = Math.abs(g.line - g.spot) / 8;
+  const goal = yard(g.spot, g.off) >= 95;
+  const long = need >= 7,
+    short = need <= 3;
+  if (defending) {
+    if (pass)
+      return long
+        ? [0, "Protect the sticks with three deep."]
+        : short
+          ? [3, "Rotate down against quick throws."]
+          : [1, "Guard the middle and both seams."];
+    return goal
+      ? [5, "Crowd the line near the goal."]
+      : need <= 1
+        ? [6, "Close the inside gaps."]
+        : short
+          ? [1, "Bring the safety down to stop the run."]
+          : [0, "Stay balanced against the run."];
+  }
+  if (pass)
+    return goal || short
+      ? [1, "Hit the slant before pressure arrives."]
+      : long
+        ? [6, "Cross behind the linebackers."]
+        : [5, "Read the curl, then the flat."];
+  return short || goal
+    ? [1, "Follow the blocks on the right."]
+    : g.down >= 3 && long
+      ? [7, "Let the rush through, then cut inside."]
+      : [4, "Stretch the defense to the edge."];
+}
 function callScreen() {
   const left = -fieldPad(),
     width = viewWidth(),
-    i = g.off,
-    who = g.rival ? 0 : g.calls[i] < 0 ? i : 1 - i;
-  const w = (width - 28) / 4;
+    defending = !playing(g.off);
   hoverPlay = -1;
-  playHeader(left, width, who);
+  playHeader(left, width, 0);
   const prompt = kickPrompt();
   if (g.bookPage === "types" || g.bookPage === "special") {
     playTypes(left, width, !prompt && !g.waiting);
@@ -742,36 +791,110 @@ function callScreen() {
     else if (g.waiting) waitScreen();
     return;
   }
+  const pass = g.bookPage === "pass",
+    w = (width - 22) / 4;
+  const [pick, reason] = coachPick(defending, pass);
+  const frame = (ticks - (g.bookStart || 0)) % 240;
+  const step = Math.max(0, Math.floor((frame - 36) / 6));
+  const calls = defending
+    ? defenseSlots[g.bookPage].map((id) => coverages[id])
+    : playSlots[g.bookPage].map((slot) => {
+        const id = club(0).book[slot],
+          scheme = diagrams[id];
+        return {
+          ...scheme,
+          name: plays[id].name,
+          num: person(0, positions[scheme.primary]).num,
+        };
+      });
   for (let k = 0; k < 8; k++) {
-    const x = left + 8 + (k % 4) * (w + 4),
-      y = k < 4 ? 48 : 123;
-    const over =
-      !g.waiting && hit(x, y, w, 71, () => pickCard(k));
+    const x = left + 5 + (k % 4) * (w + 4),
+      y = k < 4 ? 51 : 119;
+    const over = !g.waiting && hit(x, y, w, 65, () => pickCard(k));
     if (over) hoverPlay = k;
-    callCard(x, y, w, k, who, over || g.hover === k % 4);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(w / 161, 65 / 159);
+    motionCard(
+      calls[k],
+      k,
+      defending,
+      pass,
+      k === pick,
+      step,
+      over || g.hover === k % 4,
+    );
+    ctx.restore();
   }
   if (g.waiting) return waitScreen();
-  bookBack(left);
-  if (who !== i) {
-    const space = width - 166;
-    if (hoverPlay >= 0) {
-      const call = coverages[defenseSlots[g.bookPage][hoverPlay]];
-      lettering(call.tip.toUpperCase(), 128, 209, 6.6, white, "center", space);
-    } else {
-      const legend = [["MAN", manInk], ["LB", linebackerInk], ["DB", zoneInk],
-        ["RUSH", rushInk], ["BLITZ", blitzInk], ["SPY", yellow]];
-      const span = Math.min(38, space / legend.length);
-      legend.forEach(([title, color], j) => {
-        const x = 128 + (j - 2.5) * span;
-        panel(x - span * 0.42, 206, 4.5, 5.5, 1, color);
-        lettering(title, x - span * 0.42 + 6, 209, 5.5, white, "left", span - 7);
-      });
-    }
-  } else {
-    lettering("TOP ROW    X", 118, 209, 6.5, white, "right");
-    rect(128, 205, 1, 8, "#41617a");
-    lettering("Z    BOTTOM ROW", 138, 209, 6.5, white);
-  }
-  const other = g.bookPage === "run" ? "pass" : "run";
-  bookButton(left + width - 78, other.toUpperCase(), other === "pass" ? passInk : runInk, () => openBook(other));
+  const tab = (x, size, label, page) => {
+    const active = page === g.bookPage;
+    const hot = !active && hit(x, 30, size, 18, () => openBook(page));
+    panel(
+      x,
+      31,
+      size,
+      16,
+      2,
+      active ? passInk : hot ? "#335973" : "#19354b",
+      active ? "#acfff6" : "#40607a",
+    );
+    lettering(
+      label,
+      x + size / 2,
+      39,
+      6.4,
+      active ? navy : white,
+      "center",
+      size - 6,
+    );
+  };
+  const span = (width - 46) / (defending ? 2 : 3);
+  if (!defending)
+    tab(left + 39 + 2 * span, span - 3, "SPECIAL TEAMS", "special");
+  tab(left + 5, 31, "BACK", "types");
+  for (const [i, page] of ["run", "pass"].entries())
+    tab(
+      left + 39 + i * span,
+      span - 3,
+      page.toUpperCase() + (defending ? " DEFENSE" : ""),
+      page,
+    );
+
+  const { red, purple, mint, blue, pink } = motionColors;
+  const labels = defending
+    ? [
+        ["DL", red],
+        ["LB", purple],
+        ["DB", mint],
+        ["SPY", yellow],
+        ["MAN", blue],
+      ]
+    : [
+        ["QB", blue],
+        ["LINE", white],
+        [pass ? "ROUTE" : "BLOCKER", mint],
+        [pass ? "TARGET" : "RUNNER", pass ? pink : yellow],
+      ];
+  const spacing = Math.min(48, (width - 10) / labels.length);
+  labels.forEach(([label, color], i) => {
+    const x =
+      128 + (i - (labels.length - 1) / 2) * spacing - label.length * 1.55;
+    panel(x - 6, 189, 4, 4, label === "DL" || label === "LINE" ? 0 : 2, color);
+    lettering(label, x, 191, 5.2, "#bed7e8");
+  });
+  panel(left + 5, 198, width - 10, 22, 3, "#112a3e", "#35516b");
+  rect(left + 5, 199, 2, 20, yellow);
+  lettering("COACH PICK", left + 11, 209, 6, yellow);
+  lettering(calls[pick].name, left + 55, 209, 6.5, white, "left", 59);
+  lettering(
+    reason,
+    left + width - 10,
+    209,
+    5.8,
+    "#bed7e8",
+    "right",
+    width - 130,
+  );
+  rect(left + 5, 222, ((width - 10) * frame) / 240, 0.7, passInk);
 }

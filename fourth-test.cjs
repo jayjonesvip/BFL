@@ -62,14 +62,15 @@ const url =
           3,
         ]);
       }
+      const firstKick = await ev("117-Math.floor(kickRange(0))");
       for (const [position, choice] of [
         [49, 0],
         [50, 2],
         [51, 2],
-        [63, 2],
-        [64, 1],
-        [66, 1],
-        [67, 1],
+        [firstKick - 1, 2],
+        [firstKick, 1],
+        [firstKick + 2, 1],
+        [firstKick + 3, 1],
         [95, 1],
       ]) {
         await setup(position);
@@ -84,7 +85,7 @@ const url =
           `(()=>{const h=hits[kickChoice()];return Array.from(ctx.getImageData((h.x+3)*density,(h.y+10)*density,1,1).data)})()`,
         );
         assert.deepEqual(color, [255, 203, 84, 255]);
-        if ([49, 50, 63, 64, 67].includes(position)) await picture(String(position));
+        if ([49, 50, firstKick - 1, firstKick, firstKick + 3].includes(position)) await picture(String(position));
       }
       await key("Escape");
       assert.deepEqual(await ev("[mode,overlay,kickPrompt(),hits.length]"), [

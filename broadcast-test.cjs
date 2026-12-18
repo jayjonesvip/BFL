@@ -111,10 +111,10 @@ const { chromium } = require("playwright-core"),
           render();
           press("KeyX");
           render();
-          // Exercise the reverse diagram even though it isn't in the shared eight.
+          // Check the pitch path as well as the inside handoff.
           drive(0, 400);
           const saved = club(0).book[0];
-          club(0).book[0] = 22;
+          club(0).book[0] = 21;
           g.calls = [0, 0];
           lineup();
           club(0).book[0] = saved;
@@ -144,7 +144,7 @@ const { chromium } = require("playwright-core"),
         return { drawn, receivers, points, runInk, receiverInk, edge: 256 + fieldPad() - 7 };
       }, wide);
       assert(preview.receivers.length > 1);
-      // Target change, regular run, then reverse. No routes after snaps or on defense.
+      // Target change, regular run, then pitch. No routes after snaps or on defense.
       const frame = (selected) => [
         ...preview.receivers.filter((i) => i !== selected).map((i) => [i, null]),
         [selected, preview.receiverInk],
@@ -153,7 +153,6 @@ const { chromium } = require("playwright-core"),
         ...frame(0),
         ...frame(1),
         ["runner", preview.runInk],
-        ["back", null],
         ["runner", preview.runInk],
       ]);
       assert.deepEqual(preview.points.slice(0, 4), [

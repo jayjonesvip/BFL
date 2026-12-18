@@ -39,7 +39,7 @@ function test() {
     play(true);
     missedPass(g.flight);
     play(true);
-    const db = defenders()[9];
+    const db = defenders()[7];
     interception(db);
     endOfPlay(coord(102, 1 - i), "");
     assert.equal(stat(db).interceptions, 1);

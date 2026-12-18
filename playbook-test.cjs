@@ -41,6 +41,24 @@ const { chromium } = require("playwright-core"),
       if (!fontAt(20).includes("Anton") || !document.fonts.check(fontAt(20)))
         throw Error("Expected Anton on the play screen");
       if (hits.length !== 3 || g.down !== 2) throw Error("Play selection");
+      for (const page of ["run", "pass"]) {
+        for (const cards of playMotion[page]) {
+          if (cards.length !== 8) throw Error("Expected eight play cards");
+          for (const frames of cards) {
+            if (frames.some(f => f.length !== 8 || !f.flat().every(Number.isFinite)) ||
+                JSON.stringify(frames[0]) === JSON.stringify(frames.at(-1)))
+              throw Error("Invalid 8-on-8 animation");
+          }
+        }
+      }
+      g.down = 3;
+      g.line = g.spot + 96;
+      if (coachPick(false, true)[0] !== 6 || coachPick(true, true)[0] !== 0)
+        throw Error("Long yardage coach picks");
+      openBook("pass");
+      render();
+      hits[8].act();
+      if (g.bookPage !== "special") throw Error("Special teams tab");
       const books = { run: [28,8,9,18,1,0,21,30], pass: [38,44,54,33,50,51,62,56] };
       for (const [page, ids] of Object.entries(books)) {
         for (const team of teams) {
@@ -52,7 +70,7 @@ const { chromium } = require("playwright-core"),
           render();
           hits[page === "run" ? 0 : 1].act();
           render();
-          if (hits.length !== 10 || g.bookPage !== page) throw Error(page);
+          if (hits.length !== 11 || g.bookPage !== page) throw Error(page);
           hits[n].act();
           if (mode !== "ready" || g.playID !== ids[n] || g.pass !== (page === "pass"))
             throw Error("Incorrect card " + page + n);

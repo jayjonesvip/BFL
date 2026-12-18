@@ -9,7 +9,7 @@ function test() {
   let seed = 37;
   Math.random = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  function setup(side, id = 47) {
+  function setup(side, id = 54) {
     selected = [11, 24];
     newGame();
     drive(side, 400);
@@ -30,7 +30,7 @@ function test() {
     assert.equal(mode, "live");
   }
   function coverWith(a) {
-    const d = defenders()[8];
+    const d = defenders()[6];
     Object.assign(d, {
       x: a.x + dir(g.off) * 5,
       y: a.y,
@@ -133,7 +133,7 @@ function test() {
       );
     }
     a = setup(side);
-    stepMany(170);
+    stepMany(180);
     const marker = coverWith(a);
     for (let j = 0; j < 20 && !a.drill.goal; j++) step();
     assert(a.drill.goal);

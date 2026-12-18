@@ -71,11 +71,11 @@ const file = require("url").pathToFileURL(
           kick(k, kind);
           if (kind === "punt") {
             const unit = defenders();
-            check(unit.length === 11 && unit[5].r === 29, "punter");
-            check((g.spot - unit[5].x) * dir(k) === 112, "long snap depth");
+            check(unit.length === 8 && unit[4].r === 29, "punter");
+            check((g.spot - unit[4].x) * dir(k) === 112, "long snap depth");
             check(
-              unit.filter((a) => Math.abs(a.x - g.spot) <= 8).length === 7,
-              "seven on line",
+              unit.filter((a) => Math.abs(a.x - g.spot) <= 8).length === 5,
+              "five on line",
             );
           }
           g.meter = power;
@@ -106,7 +106,7 @@ const file = require("url").pathToFileURL(
             render();
             if (kind === "punt" && n === 22)
               check(
-                Math.abs(g.kickBall.x - defenders()[5].x) === 4,
+                Math.abs(g.kickBall.x - defenders()[4].x) === 4,
                 "snap received",
               );
             const cam = g.cam;
@@ -114,7 +114,7 @@ const file = require("url").pathToFileURL(
             const elapsed = n - (kind === "punt" ? puntContact : 0);
             if (kind === "punt") {
               check(r.f === -dir(k), "returner faces incoming punt");
-              for (const blocker of list.slice(1, 11)) {
+              for (const blocker of list.slice(1, 8)) {
                 if (n === frames)
                   check(
                     blocker.f === -dir(k) && !blocker.dx,

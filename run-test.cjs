@@ -33,14 +33,13 @@ function test() {
     Math.random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     let i = (n >> 8) % 2,
-      id = n % 32,
+      slot = playSlots.run[n % 8], id = n % 32,
       d = (n >> 5) % 8 + (n >> 9) * 8;
     scripted = true;
     selected = [(id + 3 * d) % 32, (id + 13 + d * 2) % 32];
     newGame();
     drive(i, 240 + 320 * i);
-    club(i).book[id >> 3] = id;
-    g.calls[i] = id >> 3;
+    g.calls[i] = slot;
     g.calls[1 - i] = d;
     lineup();
     g.chosen = -1;
@@ -82,7 +81,7 @@ function test() {
         break;
       }
       assert(!g.carrier.partner && !c.partner);
-      const front = [...offPlayers().slice(6), lead];
+      const front = [...offPlayers().slice(5), lead];
       const marks = front.map((a) => a.focus).filter(Boolean);
       assert.equal(new Set(marks).size, marks.length);
       for (const a of front) {
@@ -95,7 +94,7 @@ function test() {
         }
         if (a === lead && s * (a.x - spot) > 8 && s * (a.x - c.x) > 3)
           downfield = true;
-        if (a.k >= 6 && (b.y - seen.get(a).y) * a.seal > 3) pushed = true;
+        if (a.k >= 5 && (b.y - seen.get(a).y) * a.seal > 3) pushed = true;
       }
       if (!crossed && g.open && (c.x - spot) * s >= -6) {
         crossed = true;
@@ -139,15 +138,15 @@ function test() {
       "yards per run",
     );
     assert(
-      t.runs === 480 &&
+      t.runs === 448 &&
         t.drive > t.runs * 0.9 &&
         t.holes > t.runs * 0.7 &&
         t.lead > t.runs * 0.5,
     );
     assert(t.losses > 0 && t.losses < t.runs * 0.25);
   }
-  assert(blitzes === 64 && stops > blitzes * 0.6);
-  console.log(blitzes, "zero blitzes tested");
+  assert(blitzes === 128 && stops > blitzes * 0.6);
+  console.log(blitzes, "blitzes tested");
   kick(1, "kickoff");
   assert(!g.runPlan);
   drive(0, 400);

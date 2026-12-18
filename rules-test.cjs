@@ -44,7 +44,7 @@ const { chromium } = require("playwright-core"),
             ["final", 1, { td: 6, safety: 2, fg: 3 }[kind]],
           );
       }
-      for (const r of [0, 2, 3, 6, 7, 10]) {
+      for (const r of [0, 2, 6, 7, 10]) {
         await ev(
           `setupTest(${i});g.carrier=g.actors.find(a=>a.i===g.off&&a.r===${r});g.carrier.y=${i ? 42 : 112}; g.carrier.x=400; checkInjury(g.carrier); endOfPlay(400,"");proceed();render()`,
         );

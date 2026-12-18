@@ -91,18 +91,18 @@ const runningCrests = {
   MIA: [0x18, 0x35, 0x4c, 0x10],
   NE: [0x7f, 0x1c, 0x3e, 0x08],
   NY1: [0x7f, 0x06, 0x3c, 0x18],
-  CIN: [0x77, 0x33, 0x66, 0x44],
+  CIN: [0x55, 0x7f, 0x36, 0x36],
   CLE: [0x18, 0x6c, 0x3e, 0x6c],
   TEN: [0x09, 0x3e, 0x6b, 0x1c],
   PIT: [0x49, 0x7f, 0x1c, 0x3e],
   DEN: [0x08, 0x14, 0x63, 0x1c],
-  KC: [0x3e, 0x41, 0x4f, 0x3e],
+  KC: [0x2a, 0x1c, 0x7f, 0x3e],
   LV: [0x66, 0x33, 0x33, 0x66],
   LA1: [0x0a, 0x1f, 0x36, 0x08],
-  SEA: [0x7e, 0x03, 0x3f, 0x16],
+  SEA: [0x08, 0x1c, 0x3e, 0x08],
   WAS: [0x63, 0x1c, 0x1c, 0x62],
   NY2: [0x08, 0x1c, 0x49, 0x3e],
-  PHI: [0x7f, 0x38, 0x3e, 0x0c],
+  PHI: [0x1c, 0x1c, 0x3e, 0x08],
   ARI: [0x2a, 0x1c, 0x7f, 0x14],
   DAL: [0x49, 0x3e, 0x08, 0x36],
   CHI: [0x2b, 0x56, 0x56, 0x2a],
@@ -162,7 +162,7 @@ function uniformSprite(pose, i, num = 7, left = false, outline = false) {
   const crest = art.crests[pose];
   if (crest) {
     const [x, y] = crest;
-    c.fillStyle = kit[1];
+    c.fillStyle = team.abbr === "KC" ? "#ffcd39" : kit[1];
     runningCrests[team.abbr].forEach((row, v) => {
       for (let u = 0; u < 7; u++)
         if (row & (64 >> u)) c.fillRect(x + u, y + v, 1, 1);
@@ -243,7 +243,7 @@ function nextHighCatch() {
       const reach = clamp((15 - Math.abs(a.x - f.x)) / 6, 0, 1);
       const ballX = f.x + clamp(a.x + face * 5 - f.x, -3, 3) * reach;
       const ballZ = height + clamp(f.y - a.y + 14 + lift - height, 0, 5) * reach;
-      return { a, face, pose: a.jump < 4 ? 55 : 56, lift, ballX, ballZ };
+      return { a, face, pose: a.jump < 4 ? 55 : 56, lift, ballX, ballZ, ballY: f.y - ballZ };
     }
     if (left > 9 || a.jump) return null;
     let face = prev?.a === a ? prev.face : 0;
@@ -279,7 +279,10 @@ function nextHighCatch() {
   const lift = peak * Math.max(0, 1 - (age / 12) ** 2);
   const turn = clamp((age - 6) / 6, 0, 1);
   const side = face + (a.f - face) * turn;
-  return { a, face, side, age, peak, lift,
+  // Ease the last airborne position into the gloves over three frames.
+  const catchX = prev.catchX ?? prev.ballX;
+  const catchY = prev.catchY ?? prev.ballY;
+  return { a, face, side, age, peak, lift, catchX, catchY,
     pose: age < 2 ? 56 : age < 6 ? 57 : age < 12 ? 58 : 59 };
 }
 function playerLift(a) {

@@ -5,7 +5,7 @@ function stanceFrame(a, pose, sheet, age) {
   const low = pose === 43,
     qb = a === g?.qb,
     back = a.def && !low,
-    lb = back && a.k < 7;
+    lb = back && a.r >= 20 && a.r <= 23;
   const seed = a.i * 101 + a.k * 47 + Number(a.p.num) * 17;
   const period = a.preview
     ? a.i

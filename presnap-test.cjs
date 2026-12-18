@@ -70,14 +70,14 @@ const { chromium } = require("playwright-core"),
     await ev(setup);
     await ev("for(let j=0;j<88;j++)step();render()");
     const pos = await ev(
-      "(()=>{let a=defenders()[9];return [(a.x-fieldCam()+fieldPad())/viewWidth(),(a.y+39)/224]})()",
+      "(()=>{let a=defenders()[7];return [(a.x-fieldCam()+fieldPad())/viewWidth(),(a.y+39)/224]})()",
     );
     let box = await p.locator("canvas").boundingBox();
     await p.mouse.click(
       box.x + box.width * pos[0],
       box.y + box.height * pos[1],
     );
-    assert.deepEqual(await ev("[g.chosen,g.snapAt]"), [9, 178]);
+    assert.deepEqual(await ev("[g.chosen,g.snapAt]"), [7, 178]);
     const result = await p.evaluate(() => {
       let contacts = 0;
       for (const side of [0, 1])
@@ -107,7 +107,7 @@ const { chromium } = require("playwright-core"),
           step();
           if (!g.scramble || g.pass) throw Error("scramble not detected");
           const o = offPlayers()[3],
-            d = defenders()[8];
+            d = defenders()[6];
           o.x = g.snapX + 25 * s;
           o.y = 63;
           d.x = g.snapX + 31 * s;

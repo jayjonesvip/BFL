@@ -23,15 +23,14 @@ function test() {
     Math.random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     const i = (n >> 8) % 2,
-      id = 32 + (n % 32),
+      slot = playSlots.pass[n % 8], id = n % 32,
       d = (n >> 5) % 8 + (n >> 9) * 8;
     scripted = true;
     held.clear();
     selected = [(id + 3 * d) % 32, (id + 13 + d * 2) % 32];
     newGame();
     drive(i, 400);
-    club(i).book[id >> 3] = id;
-    g.calls[i] = id >> 3;
+    g.calls[i] = slot;
     g.calls[1 - i] = d;
     lineup();
     // Both QBs use scripted inputs. All defenders remain AI controlled.
@@ -51,7 +50,7 @@ function test() {
     setup(n);
     const result = stats[g.off],
       s = dir(g.off),
-      line = offPlayers().slice(6);
+      line = offPlayers().slice(5);
     const positions = new Map(),
       matchups = new Map();
     let pushed = false,
@@ -74,17 +73,17 @@ function test() {
           matchups.set(o, d);
           positions.set(o, d.y);
         }
-        if (o.k >= 9 && (d.y - positions.get(o)) * (o.k === 9 ? -1 : 1) > 4)
+        if (o.k !== 6 && (d.y - positions.get(o)) * (o.k === 5 ? -1 : 1) > 4)
           pushed = true;
       }
       if (!g.blitz && g.live === 80) {
-        const [center, l, r, lt, rt] = line.map((a) => s * (a.x - g.qb.x));
+        const [lt, center, rt] = line.map((a) => s * (a.x - g.qb.x));
         if (
           center > lt + 5 &&
           center > rt + 5 &&
-          Math.min(l, r) > 0 &&
-          line[3].y < g.hash - 15 &&
-          line[4].y > g.hash + 15
+          Math.min(lt, rt) > 0 &&
+          line[0].y < g.hash - 15 &&
+          line[2].y > g.hash + 15
         )
           result.arc++;
       }
@@ -101,7 +100,7 @@ function test() {
   }
   console.log("200-frame throw attempts and 80-frame pocket checks", stats);
   for (const t of stats) {
-    assert.equal(t.calls, 480);
+    assert.equal(t.calls, 448);
     assert(
       t.arc > t.calls * 0.8 && t.throws > t.calls * 0.8 && t.throws < t.calls,
     );

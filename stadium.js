@@ -100,7 +100,11 @@ function helmetArt(i) {
               : shell,
       );
       if (j < 32) {
-        r(end - 8, j, 5, 1, trim);
+        const team = teams[i].abbr;
+        if (team === "PHI" || team === "CIN") {
+          r(end - 8, j, 2, 1, trim);
+          r(end - 4, j, 2, 1, trim);
+        } else r(end - 8, j, 5, 1, team === "KC" ? stripe : trim);
         r(end - 10, j, 1, 1, "#fff8da");
       }
       if (j > 7 && j < 29) r(l + 4, j, 3, 1, shade(shell, 0.45));

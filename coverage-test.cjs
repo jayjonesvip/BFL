@@ -63,7 +63,7 @@ const { chromium } = require("playwright-core"),
       assert.deepEqual(await p.evaluate("[mode,g.coverage,g.blitz]"), [
         "ready",
         ids[j],
-        ids[j] === 7,
+        [7,13].includes(ids[j]),
       ]);
     }
     await p.evaluate(() => {
@@ -126,28 +126,32 @@ const { chromium } = require("playwright-core"),
       } finally { Math.random = originalRandom; }
 
       for (let side of [0, 1])
-        for (let id = 0; id < 64; id++)
+        for (const [k,id] of club(side).book.entries())
           for (let d = 0; d < 16; d++) {
-            const book = club(side).book,
-              k = id >> 3,
-              old = book[k];
-            book[k] = id;
             drive(side, 400);
             g.calls[1] = side ? k : d;
             choose(0, side ? d : k);
             check(
-              mode === "ready" && g.coverage === d && g.blitz === (d === 7),
+              mode === "ready" && g.coverage === d && g.blitz === [7,13].includes(d),
               "call " + id,
             );
             const def = defenders(),
               man = def.filter((a) => a.duty.role === "man");
+            const off = offPlayers();
+            check(off.map(a=>a.p.pos).join() === "QB,RB,TE,WR,WR,LT,C,RT", "offensive personnel");
+            check(def.map(a=>a.p.pos).join() === "DE,DT,DE,LB,LB,CB,CB,FS", "defensive personnel");
+            check(off[6].y === g.hash && off[5].y + off[7].y === 2*g.hash &&
+              off[5].x === off[7].x && off[3].y + off[4].y === 2*g.hash, "balanced line and receivers");
+            check(g.pass ? g.targets.every(a => a.k >= 1 && a.k <= 4) : g.runner === off[1],
+              "eligible ball handlers");
+            check(diagrams[id].players.length === 8, "eight diagram players");
             check(
               new Set(man.map((a) => a.mark)).size === man.length &&
-                man.every((a) => a.mark >= 1 && a.mark <= 5),
+                man.every((a) => a.mark >= 1 && a.mark <= 4),
               "man assignments",
             );
             check(
-              def.length === 11 &&
+              def.length === 8 &&
                 def.every((a, k) => a.duty === coverages[d].roles[k]),
               "roles",
             );
@@ -161,15 +165,14 @@ const { chromium } = require("playwright-core"),
             );
             check(
               def.filter((a) => a.duty.role === "rush").length ===
-                [4, 4, 4, 3, 4, 3, 3, 6, 3, 4, 3, 4, 4, 5, 6, 5][d],
+                [3, 3, 3, 3, 2, 3, 3, 4, 3, 3, 3, 3, 1, 5, 3, 4][d],
               "rush " + d,
             );
-            book[k] = old;
           }
     });
     assert.deepEqual(errors, []);
     console.log(
-      "Both CPU books, defensive menus, tendencies, all 2048 matchups, primary targets and rush counts passed",
+      "Both CPU books, defensive menus, tendencies, all 512 matchups, primary targets and rush counts passed",
     );
   } finally {
     await browser.close();

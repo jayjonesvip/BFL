@@ -191,7 +191,7 @@ const url = require("url").pathToFileURL(
       await up("c");
       assert.equal(await chosen(), before);
     }
-    await ev("interception(defenders()[9]);render()");
+    await ev("interception(defenders()[6]);render()");
     await checkDisabledC();
     await key("z");
     assert.ok(await ev("defenders()[g.chosen].wind"));
@@ -209,7 +209,7 @@ const url = require("url").pathToFileURL(
         await key("x");
         seen.add(await chosen());
       }
-      assert.equal(seen.size, 11);
+      assert.equal(seen.size, 8);
       await checkDisabledC();
       await key("z");
       assert.equal(await chosen(), nearest);
@@ -250,7 +250,7 @@ const url = require("url").pathToFileURL(
     await clickDefender(7);
     assert.equal(await chosen(), 7);
     await ev("snap();render()");
-    await clickDefender(8);
+    await clickDefender(1);
     await checkDisabledC();
     assert.equal(await chosen(), 7);
     await snap("defense");
@@ -268,7 +268,7 @@ const url = require("url").pathToFileURL(
     await ev(
       "Object.assign(defenders()[7],{lock:0,partner:null});possession(g.actors[1]);render()",
     );
-    await clickDefender(8);
+    await clickDefender(1);
     assert.equal(await chosen(), 7);
     await ev("g.grab={a:defenders()[7],defTaps:0};render()");
     await key("x");
@@ -282,14 +282,14 @@ const url = require("url").pathToFileURL(
       releasePass();render()`);
     const locked = await chosen();
     await checkDisabledC();
-    await clickDefender(8);
+    await clickDefender(1);
     await key("x");
     await key("z");
     assert.deepEqual(
       await ev("[g.chosen,!!defenders()[g.chosen].wind,g.hitStick]"),
       [locked, false, null],
     );
-    await ev("interception(defenders()[9]);render()");
+    await ev("interception(defenders()[6]);render()");
     await checkDisabledC();
     assert.equal(await ev("g.off"), 0);
     // Follow real CPU drives, including handoffs and passes.

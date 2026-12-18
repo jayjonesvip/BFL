@@ -1,6 +1,6 @@
 # BFL · Bigtime Football League
 
-Single-player arcade football with 32 city teams, 8-bit graphics and a synthesized soundtrack. Call plays, scramble behind your blockers, chase down tipped passes and fight for loose balls. Review a close play in slow motion or catch the flyover at halftime.
+Single-player 8-on-8 arcade football with 32 city teams, 8-bit graphics and a synthesized soundtrack. Call plays, scramble behind your blockers, chase down tipped passes and fight for loose balls. Review a close play in slow motion or catch the flyover at halftime.
 
 **[Play BFL in your browser](https://bfl.rocks/)**
 
@@ -99,20 +99,24 @@ The mobile camera stays wide before the snap and while the ball is in flight. It
 
 On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
 
+Each play card loops a sample 8-on-8 snap. Gold marks the runner and pink marks the primary receiver. On defense, dashed purple zones belong to linebackers and teal zones belong to defensive backs. The gold **Coach Pick** uses down, distance and field position. Use the tabs to change categories, or select a numbered card to call the play.
+
 All 32 teams and the CPU use the same 16 offensive plays and 16 defensive calls. Kicks are separate. The CPU picks before you open the book. Its defensive choices account for down, distance, field position, late-game urgency and the run/pass mix of your last eight snaps in this game.
 
 | Run defense | Pass defense |
 | --- | --- |
-| 4-3 Base | Cover 3 Drop |
-| 3-4 Base | Cover 2 Hole |
-| 8-Man Box | Cover 42 |
-| 4-4 Heavy | Spin Cover 2 |
-| 5-2 Eagle | Man Robber |
-| 5-3 Goal Line | Quarters |
-| 6-2 Wall | Creeper |
-| 46 Bear | Zero Blitz |
+| 3-2 Base | Cover 3 |
+| Safety Fit | Cover 2 |
+| Wide Front | Split Field |
+| QB Spy | Spin Two |
+| Edge Lock | Man Free |
+| Goal Line | Quarters |
+| Short Yard | Creeper |
+| Overload | Zero Blitz |
 
-The fronts use the same eleven defenders. Linebackers can move up to the line and a safety can enter the box. Orange arrows show rush lanes, red arrows show pressure, blue lines show man coverage and yellow marks a QB spy. Purple marks linebackers and teal marks defensive backs. Run cards show gap assignments and pass cards show coverage drops.
+The quarterback and running back line up behind a center and two tackles. Two wide receivers split out, and the tight end changes sides to lead a run, protect the passer or release into a route.
+
+The defense uses two ends, a nose tackle, two linebackers, two corners and a safety. Orange arrows show rush lanes, red arrows show pressure, blue lines show man coverage and yellow marks a QB spy. Purple marks linebackers and teal marks defensive backs. Run cards show gap assignments and pass cards show coverage drops.
 
 Adjust **Settings → Stadium crowd** independently of music and game effects. The crowd quiets during play selection and reacts to long gains, turnovers and scores.
 
@@ -123,7 +127,7 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Play type | On offense, tap **Run**, **Pass** or **Special Teams**. Use **1–3** or press **X** for runs, **Z** for passes or **Right** for kicks. All 32 teams share eight runs and eight passes. |
 | Play selection | Tap a diagram, press **1–8**, or hold a direction and press **X** for the top row or **Z** for the bottom row. **Back** or **Esc** returns to the categories. On either side of the ball, the button opposite **Back** switches directly between the run and pass pages. |
 | Offense | On passing plays, **Z** cycles eligible receivers before or after the snap. The pink brackets mark your target. Before the snap, your target’s route appears in pink and the other eligible receivers’ routes appear in faded blue. Press **X** to snap and **X** again to throw to that receiver. Cross the line of scrimmage to run behind downfield blocks. |
-| Running plays | Before the snap, the orange arrow shows the intended runner’s path. On reverses, faded blue shows the first back’s path to the exchange. Press **X** to snap. |
+| Running plays | Before the snap, the orange arrow shows the running back’s path. Press **X** to snap. |
 | Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
 | Defense | Choose **Run Defense** with **X** or **1**, or **Pass Defense** with **Z** or **2**. Pick a call, then cycle defenders with **X** or **Z** before the snap. Your choice locks at the snap. **Z** dives and **X** delivers a hit stick. Tap **X** to shed a block or finish a tackle. |
 | Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |
@@ -164,7 +168,7 @@ A change of domain starts a separate set of browser saves. Records and season pr
 
 ### Source files
 
-- `engine.js` runs the simulation at 60 ticks per second. `league.json` holds the teams, player ratings and play data.
+- `engine.js` runs the simulation at 60 ticks per second. `offense.cjs` defines the 16 offensive formations and routes. `league.json` holds the teams and simulation tables. `roster.cjs` generates 60 fictional players per city at build time, including the 30 depth chart slots. Each team has a stable seed for position-based ratings and unique jersey numbers. Season stats from before the roster change are labeled “Prior roster” when continuing an existing season.
 - `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record. `season.js` manages season progress and checkpoints. `season-board.js` draws the season board, matchup reveal and championship.
 - `display.js`, `broadcast.js`, `stadium.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.

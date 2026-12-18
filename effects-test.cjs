@@ -225,7 +225,7 @@ const { chromium } = require("playwright-core"),
             g.stats[side].passes = 1;
             const original = g.targets[0],
               winner = pick
-                ? defenders()[8]
+                ? defenders()[6]
                 : offPlayers()
                     .slice(1, 6)
                     .find((a) => a !== original);

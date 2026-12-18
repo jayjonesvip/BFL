@@ -77,7 +77,8 @@ function randomRoll() {
     sum = y + z;
   return [sum + x + (sum >> 8), sum, y, z][x & 3] & 255;
 }
-const stagger = (a) => (g.frame + 22 - a.i * 11 - a.k) & 3;
+const unitSize = 8, kickSlot = 4;
+const stagger = (a) => (g.frame + 2 * unitSize - a.i * unitSize - a.k) & 3;
 // These tendencies are chosen once per simulated rival, never in response to a user's call.
 const rivalStyles = [
   { name: "Gunslinger", tip: "Attacks deep downfield", pass: 0.79, deep: 1 },
@@ -304,41 +305,24 @@ function puntDepth() {
   return Math.min(112, yard(g.spot, g.kicker) * 8 + 55);
 }
 const puntFront = [
-  [-7, 12],
-  [-17, 41],
-  [-8, 54],
-  [-8, 67],
-  [-38, 93],
-  [0, 80],
-  [-7, 80],
-  [-8, 93],
-  [-8, 106],
-  [-17, 119],
-  [-7, 148],
+  [-7,12], [-21,42], [-8,64], [-7,80], [0,80], [-8,96], [-21,118], [-7,148],
 ];
 const puntRush = [
-  [0, 80],
-  [16, 12],
-  [54, 39],
-  [12, 48],
-  [11, 61],
-  [12, 74],
-  [12, 86],
-  [11, 99],
-  [12, 112],
-  [54, 121],
-  [16, 148],
+  [0,80], [16,12], [46,42], [12,62], [12,80], [12,98], [46,118], [16,148],
 ];
+const returnLanes = [12, 35, 58, 80, 102, 125, 148];
+const coverageUnit = [24, 26, 21, 17, 28, 19, 22, 25];
+const kickLanes = [12, 32, 52, 70, 80, 96, 122, 148];
 function puntAlignment(a) {
   const [offset, y] = (a.def ? puntFront : puntRush)[a.k];
-  const depth = a.def && a.k === 5 ? -puntDepth() : offset;
+  const depth = a.def && a.k === kickSlot ? -puntDepth() : offset;
   a.startX = !a.def && a.k === 0 ? a.hx : g.spot + dir(g.kicker) * depth;
   a.startY = y;
-  a.stance = (a.def ? [2, 3, 6, 7, 8] : [3, 4, 5, 6, 7, 8]).includes(a.k)
+  a.stance = (a.def ? [2, 3, 5] : [3, 4, 5]).includes(a.k)
     ? 3
     : 0;
 }
-// Keep one set of 22 players from the kick through the runback. Their home
+// Keep one set of 16 players from the kick through the runback. Their home
 // positions are the return formation at the instant the ball reaches the hands.
 function prepareReturn(style) {
   const k = g.kicker,
@@ -358,19 +342,19 @@ function prepareReturn(style) {
     fromCam: g.cam,
     toCam: clamp(g.land - (j ? 180 : 76), -136, 680),
   };
-  g.chosen = 5;
+  g.chosen = kickSlot;
   g.actors = [];
   add(j, 2, g.land, 80, j);
   // Stagger the front and keep two linemen close to the returner.
-  const unitOrder = [7, 10, 9, 15, 12, 16, 14, 13, 11, 8];
-  const returnDepth = [72, 96, 72, 96, 48, 48, 96, 72, 96, 72];
-  for (let n = 0; n < 10; n++) {
+  const unitOrder = [6, 10, 13, 3, 14, 8, 7];
+  const returnDepth = [80, 96, 54, 80, 54, 96, 80];
+  for (let n = 0; n < unitSize - 1; n++) {
     const depth = staggered ? returnDepth[n] : 48 + (n % 3) * 24;
     add(
       j,
       staggered ? unitOrder[n] : 7 + n,
       g.land + s * depth,
-      12 + n * 15,
+      returnLanes[n],
       j,
     );
   }
@@ -380,19 +364,19 @@ function prepareReturn(style) {
     BFL_DATA.modern && (!kickoff || style === "SQUIB")
       ? Math.min(1, Math.abs(g.land - g.spot) / 310)
       : 1;
-  for (let n = 0; n < 11; n++)
+  for (let n = 0; n < unitSize; n++)
     add(
       k,
-      n === 5 ? (kickoff ? 28 : 29) : 17 + n,
-      clamp(g.land + s * scale * (n === 5 ? 255 : 180), 5, 795),
-      10 + 14 * n,
+      n === kickSlot ? (kickoff ? 28 : 29) : coverageUnit[n],
+      clamp(g.land + s * scale * (n === kickSlot ? 255 : 180), 5, 795),
+      kickLanes[n],
       j,
     );
   for (const a of g.actors) {
     if (!kickoff) puntAlignment(a);
     else if (a.def) {
-      a.startX = g.spot + s * (a.k === 5 ? 4 : 20);
-      a.startY = a.k === 5 ? 80 : 12 + (a.k > 5 ? a.k - 1 : a.k) * 14;
+      a.startX = g.spot + s * (a.k === kickSlot ? 4 : 20);
+      a.startY = kickLanes[a.k];
     } else {
       a.startX = a.hx - s * (a.k ? 30 + (a.k % 3) * 7 : 14);
       a.startY = a.hy;
@@ -419,7 +403,7 @@ function prepareReturn(style) {
       if (!a.def) {
         a.x =
           g.spot + dir(k) * (a.k === 0 ? 380 : a.k % 2 ? 138 + pick(30) : 224);
-        a.y = a.k === 0 ? 80 : 12 + (a.k - 1) * 15;
+        a.y = a.k === 0 ? 80 : returnLanes[a.k - 1];
       }
       a.reaction = a.def ? pick(9) : 14 + pick(36);
       a.readY = pick(15) - 7 + (a.y - 80 - b.wing * 38) * 0.24;
@@ -532,8 +516,8 @@ function snapPunt(b) {
   b.x = g.spot + s * ((4 - depth) * snap + 14 * step + 5 * drop);
   b.z = 6 * snap - 4 * drop;
   for (const a of g.actors) {
-    const punter = a.def && a.k === 5;
-    const wide = a.def ? a.k === 0 || a.k === 10 : a.k === 1 || a.k === 10;
+    const punter = a.def && a.k === kickSlot;
+    const wide = a.def ? a.k === 0 || a.k === unitSize - 1 : a.k === 1 || a.k === unitSize - 1;
     const distance = punter
       ? 14 * step
       : wide
@@ -730,12 +714,16 @@ function choose(i, n) {
     g.advanceAt = Math.max(g.age, g.lockAt) + 24;
   }
 }
-// Table-driven play model. The importer resolves game offsets into football
-// actions. There is no processor, instruction emulation or cartridge runtime.
+// The first five offensive slots are the QB and four eligible receivers.
+// Linemen are ordered left to right on both sides of the ball.
 const ft = BFL_DATA.football,
-  positions = [0, 2, 3, 6, 7, 10, 12, 13, 14, 15, 16];
-const offPlayers = () => g.actors.slice(0, 11),
-  defenders = () => g.actors.slice(11);
+  positions = [0,2,10,6,7,15,12,16],
+  defensiveSlots = [17,18,19,21,22,24,25,26],
+  lineStart = 5, centerSlot = 6;
+// Old saved highlights retain their original 22-player frame snapshots.
+const splitAt = () => g.actors.length === 22 ? 11 : unitSize;
+const offPlayers = () => g.actors.slice(0, splitAt()),
+  defenders = () => g.actors.slice(splitAt());
 // Positive X is direction zero here. game direction zero faces left.
 function heading(x, y) {
   let dx = Math.abs(x),
@@ -779,7 +767,7 @@ function add(i, r, x, y, offenseSide = g.off) {
     y,
     hx: x,
     hy: y,
-    k: g.actors.length % 11,
+    k: g.actors.length % unitSize,
     def,
     f: dir(i),
     dx: 0,
@@ -856,31 +844,6 @@ function toward(a, x, y, speed) {
   moveAngle(a, heading(dx, dy), speed);
   return false;
 }
-function plan(id, cpu, preview = false) {
-  let steps = [],
-    seen = new Set();
-  while (id != null && !seen.has(id)) {
-    seen.add(id);
-    let row = ft.jobs[id];
-    id = null;
-    for (let entry of row) {
-      let [act, v, w] = entry;
-      if (act === "join" || (act === "cpu" && cpu)) {
-        id = v;
-        break;
-      }
-      if (act === "chance") {
-        if (!preview && pick(16) >= v) {
-          id = w;
-          break;
-        }
-        continue;
-      }
-      if (act !== "cpu") steps.push(entry);
-    }
-  }
-  return steps;
-}
 // Assignments share one coordinate system with the playbook diagrams.
 // Depth is distance beyond the line, lane is measured from the near sideline.
 const rush = (lane, depth = 8) => ({ role: "rush", lane, depth }),
@@ -894,125 +857,60 @@ const rush = (lane, depth = 8) => ({ role: "rush", lane, depth }),
     Array.from({ length: count }, (_, j) =>
       zoneRole(((j + 0.5) * 160) / count, 43, 80 / count),
     ),
-  front = [rush(56), rush(80), rush(104)],
-  singles = [man(55), man(80), man(105), man(12), man(148)],
-  four = [rush(64), rush(88), rush(112), rush(40)],
-  // A defender's initial alignment can differ from his assignment after the snap.
+
   show = (role, lane, depth) => ({ ...role, showLane: lane, showDepth: depth }),
   fit = (role, lane, depth = 23) => ({ ...show(role, lane, depth), fit: true }),
-  edge = (lane) => ({ role: "edge", depth: 12, lane }),
+  edge = lane => ({ role: "edge", depth: 12, lane }),
   spyRole = { role: "spy", lane: 80, depth: 25 },
-  corners = [zoneRole(20, 42, 22), zoneRole(140, 42, 22)],
-  eagle = [...front, edge(36), fit(zoneRole(62, 28, 21), 65),
-    fit(zoneRole(98, 28, 21), 95), edge(124)];
-// Keep call IDs independent of display order for saved CPU choices. Each
-// assignment is in roster order (three linemen, four linebackers, four DBs).
-// Heavier fronts walk linebackers down or rotate a safety into the box.
+  front = [rush(64), rush(80), rush(96)],
+  corners = [zoneRole(21,39,23),zoneRole(139,39,23)],
+  fits = [fit(zoneRole(58,32,23),55),fit(zoneRole(102,32,23),105)],
+  manFour = [man(53),man(107),man(13),man(147)],
+  middle = zoneRole(80,45,28),
+  safety = deep(1)[0];
 const defenseSlots = {
-  run: [1, 10, 11, 12, 6, 13, 14, 15],
-  pass: [3, 5, 8, 2, 0, 4, 9, 7],
+  run: [1,10,11,12,6,13,14,15],
+  pass: [3,5,8,2,0,4,9,7],
 };
+// Ends and nose, two linebackers, two corners and a free safety.
+// A role may show a different alignment before the snap.
+function eightCall(name,tag,tip,roles,flags={}) {
+  if (roles.length !== unitSize) throw Error(name);
+  return {name,tag,tip,roles,...flags};
+}
 const coverages = [
-  {
-    name: "MAN ROBBER", tag: "QB SPY",
-    tip: "Mirror the QB. Corners need to win one on one.",
-    roles: [...four, ...singles, ...deep(1), spyRole],
-  },
-  {
-    name: "4-3 BASE", tag: "BALANCED", loose: true,
-    tip: "Hold both edges. Watch the slot.",
-    roles: [...four, fit(man(55), 56), fit(man(80), 80), fit(man(105), 104),
-      man(12), man(148), ...deep(2)],
-  },
-  {
-    name: "SPIN COVER 2", tag: "ROTATE",
-    tip: "Rotate to the flats. Watch the seam.",
-    roles: [...four, zoneRole(48, 43, 16), zoneRole(80, 43, 16),
-      show(deep(2)[1], 127, 42), ...corners, deep(2)[0],
-      show(zoneRole(112, 43, 16), 103, 74)],
-  },
-  {
-    name: "COVER 3 DROP", tag: "3 DEEP",
-    tip: "Blanket short routes. Slow rush.",
-    roles: [...front, zoneRole(48, 43, 16), zoneRole(80, 43, 16),
-      zoneRole(112, 43, 16), zoneRole(144, 43, 16), zoneRole(16, 43, 16), ...deep(3)],
-  },
-  {
-    name: "QUARTERS", tag: "4 DEEP",
-    tip: "Stop deep shots. Watch the flats.",
-    roles: [...four, ...underneath(3), ...deep(4)],
-  },
-  {
-    name: "COVER 2 HOLE", tag: "SEAMS",
-    tip: "Close the middle. Sidelines are soft.",
-    roles: [...front, zoneRole(54, 39, 20), show(zoneRole(80, 73, 23), 80, 51),
-      zoneRole(106, 39, 20), spyRole, ...corners, ...deep(2)],
-  },
-  {
-    name: "5-2 EAGLE", tag: "CONTAIN", heavy: true,
-    tip: "Force sweeps inside. Watch cutbacks.",
-    roles: [...eagle, ...corners, ...deep(2)],
-  },
-  {
-    name: "ZERO BLITZ", tag: "RUSH 6", heavy: true, blitz: true,
-    tip: "Send six. No deep safety help.",
-    roles: [...front, rush(38, 12), rush(68, 17), man(94),
-      rush(122, 12), man(12), man(148), man(52), man(115)],
-  },
-  {
-    name: "COVER 42", tag: "SPLIT FIELD",
-    tip: "Bracket one side. Watch the other flat.",
-    roles: [...front, zoneRole(43, 40, 15), zoneRole(75, 52, 17),
-      zoneRole(107, 40, 18), zoneRole(142, 41, 18), zoneRole(14, 41, 14),
-      zoneRole(120, 104, 40), zoneRole(20, 104, 20), zoneRole(60, 104, 20)],
-  },
-  {
-    name: "CREEPER", tag: "FAKE BLITZ",
-    tip: "Rush a linebacker. Watch quick throws.",
-    roles: [show(zoneRole(54, 39, 22), 56, 8), rush(80), rush(104),
-      rush(38, 12), rush(68, 17), zoneRole(98, 43, 23),
-      zoneRole(140, 43, 20), zoneRole(17, 43, 18), ...deep(3)],
-  },
-  {
-    name: "3-4 BASE", tag: "PURSUIT",
-    tip: "Keep linebackers free. Light rush.",
-    roles: [...front, fit(zoneRole(20, 38, 21), 40, 17),
-      fit(zoneRole(60, 42, 20), 65), fit(zoneRole(100, 42, 20), 95),
-      fit(zoneRole(140, 38, 21), 120, 17), ...deep(3), show(spyRole, 80, 43)],
-  },
-  {
-    name: "8-MAN BOX", tag: "SAFETY DOWN", heavy: true,
-    tip: "Extra run support. Watch play action.",
-    roles: [...four, fit(zoneRole(47, 36, 20), 50), fit(zoneRole(75, 36, 18), 73),
-      fit(zoneRole(113, 36, 20), 115), ...corners, ...deep(1), fit(spyRole, 94, 22)],
-  },
-  {
-    name: "4-4 HEAVY", tag: "STOP QB", heavy: true,
-    tip: "Seal QB runs. Slots have space.",
-    roles: [...four, fit(zoneRole(36, 32, 27), 42), fit(spyRole, 68),
-      fit(zoneRole(90, 33, 21), 92), ...deep(3), fit(zoneRole(124, 32, 27), 118)],
-  },
-  {
-    name: "5-3 GOAL LINE", tag: "TIGHT GAPS", heavy: true,
-    tip: "Clog inside lanes. Watch wide throws.",
-    roles: [rush(62), rush(80), rush(98), rush(44), fit(zoneRole(52, 24, 23), 57, 18),
-      fit(zoneRole(108, 24, 23), 103, 18), rush(116), ...corners,
-      show(zoneRole(80, 62, 65), 80, 45), fit(spyRole, 80, 17)],
-  },
-  {
-    name: "6-2 WALL", tag: "INCHES", heavy: true,
-    tip: "Stuff the dive. Exposed deep.",
-    roles: [rush(56), rush(73), rush(90), rush(39),
-      fit(zoneRole(59, 26, 26), 63, 19), fit(zoneRole(101, 26, 26), 97, 19),
-      rush(107), ...corners, show(zoneRole(80, 66, 60), 80, 46), rush(124)],
-  },
-  {
-    name: "46 BEAR", tag: "OVERLOAD", heavy: true,
-    tip: "Collapse the middle. Watch quick outs.",
-    roles: [rush(67), rush(80), rush(93), rush(39, 12), fit(spyRole, 78, 23),
-      fit(zoneRole(110, 31, 32), 111), rush(119, 12), ...corners,
-      ...deep(1), fit(zoneRole(50, 31, 32), 49, 19)],
-  },
+  eightCall("MAN FREE","1 DEEP","Match all four receivers with help over the top.",
+    [...front,...manFour,safety]),
+  eightCall("3-2 BASE","BALANCED","Fit the gaps with both linebackers. Corners play off.",
+    [...front,fit(man(53),53),fit(man(107),107),man(13),man(147),safety],{loose:true}),
+  eightCall("SPIN TWO","ROTATE","Rotate the far corner deep and the safety into the flat.",
+    [...front,middle,zoneRole(132,37,30),corners[0],show(deep(2)[1],144,25),show(deep(2)[0],80,70)]),
+  eightCall("COVER 3","3 DEEP","Take away deep thirds. Watch underneath.",
+    [...front,...underneath(2),deep(3)[0],deep(3)[2],deep(3)[1]]),
+  eightCall("QUARTERS","4 DEEP","Drop both linebackers deep. The nose protects the middle.",
+    [rush(64),show(middle,80,8),rush(96),deep(4)[1],deep(4)[2],deep(4)[0],deep(4)[3],spyRole]),
+  eightCall("COVER 2","SEAMS","Two deep halves with a linebacker in the seam.",
+    [...front,zoneRole(29,38,28),zoneRole(80,55,27),deep(2)[0],zoneRole(131,38,28),deep(2)[1]]),
+  eightCall("EDGE LOCK","CONTAIN","Set both edges and force the runner inside.",
+    [...front,edge(40),edge(120),...corners,safety],{heavy:true}),
+  eightCall("ZERO BLITZ","4 RUSH","Send four. Each receiver has one defender and no safety help.",
+    [...front,rush(51,12),man(107),man(13),man(147),man(53)],{blitz:true}),
+  eightCall("SPLIT FIELD","HALF + 2","Cover one deep half and split the opposite side.",
+    [...front,...underneath(2),zoneRole(40,104,40),zoneRole(140,104,20),zoneRole(100,104,20)]),
+  eightCall("CREEPER","DISGUISE","Drop an end into the flat and send a linebacker.",
+    [show(zoneRole(24,34,24),64,8),rush(80),rush(96),rush(48,18),middle,deep(2)[0],corners[1],deep(2)[1]]),
+  eightCall("SAFETY FIT","6 IN BOX","Bring the free safety down to close the middle.",
+    [...front,...fits,...corners,fit(spyRole,80,25)],{heavy:true}),
+  eightCall("WIDE FRONT","SWEEPS","Widen the ends and fill inside with linebackers.",
+    [rush(42),rush(80),rush(118),fit(zoneRole(51,33,26),65),fit(zoneRole(109,33,26),95),...corners,safety]),
+  eightCall("QB SPY","KEEPER","Contain the ends and mirror a mobile quarterback.",
+    [edge(49),rush(80),edge(111),spyRole,fit(zoneRole(100,42,29),105),...corners,safety]),
+  eightCall("GOAL LINE","5 RUSH","Crash the line. Watch for quick throws.",
+    [...front,rush(52,12),rush(108,12),...corners,fit(middle,80,22)],{heavy:true,blitz:true}),
+  eightCall("SHORT YARD","PINCH","Pinch the interior and protect the outside.",
+    [rush(68),rush(80),rush(92),fit(zoneRole(60,28,28),54,16),fit(zoneRole(100,28,28),106,16),edge(30),edge(130),safety],{heavy:true}),
+  eightCall("OVERLOAD","LEFT BLITZ","Attack the left side. Keep one deep safety.",
+    [...front,rush(44,14),fit(zoneRole(101,34,32),107),...corners,safety],{heavy:true}),
 ];
 function roadPlay(need) {
   const hurry = g.q === 4 && g.time <= 3600 && g.score[1] <= g.score[0];
@@ -1042,15 +940,11 @@ function autoCoverage() {
     : goal ? [2, 5, 5, 6] : short ? [2, 3, 6, 7] : [0, 0, 1, 4];
   return slots[pick(100) < 50 + tier * 6 ? favored[pick(favored.length)] : pick(8)];
 }
-// Pick a blocking variant by defensive front, never by matching menu slots.
-function blockingPlan(p, call) {
-  return p.attack[coverages[call].heavy ? 0 : 4];
-}
 function alignCoverage(side, call) {
   const s = dir(side),
     set = coverages[call],
     marks = offPlayers()
-      .slice(1, 6)
+      .slice(1, lineStart)
       .sort((a, b) => a.y - b.y);
   const men = set.roles
     .filter((r) => r.role === "man")
@@ -1065,8 +959,8 @@ function alignCoverage(side, call) {
     const shift = front ? g.hash - 80 : 0;
     const a = add(
       1 - side,
-      17 + k,
-      g.spot + s * (r.showDepth ?? depth),
+      defensiveSlots[k],
+      g.spot + s * ((r.showDepth ?? depth) + (front ? 4 : 0)),
       clamp((r.showLane ?? lane) + shift, 5, 155),
     );
 
@@ -1145,7 +1039,7 @@ function playCoverage(a) {
   }
   if (r.role === "edge") {
     const sign = r.lane < 80 ? -1 : 1;
-    if ((c.y - g.hash) * sign > 28 || g.live > 85) chase(a, true);
+    if ((c.y - g.hash) * sign > 28 || g.live > (g.pass ? 160 : 85)) chase(a, true);
     else toward(a, g.snapX - s * 12, g.hash + sign * 44);
     return;
   }
@@ -1182,8 +1076,7 @@ function lineup() {
     s = dir(i),
     id = club(i).book[g.calls[i]],
     p = plays[id],
-    d = g.calls[1 - i],
-    attack = blockingPlan(p, d);
+    d = g.calls[1 - i];
   Object.assign(g, {
     play: p,
     playID: id,
@@ -1191,7 +1084,6 @@ function lineup() {
     snapAt: 90,
     runPlan: null,
     coverage: d,
-    execution: attack,
     blitz: !!coverages[d].blitz,
     pass: id >= 32,
     snapX: g.spot,
@@ -1216,37 +1108,19 @@ function lineup() {
     cpuTime: 0,
   });
   g.hash = clamp(g.hash ?? 80, 72, 88);
-  ft.attack[attack].forEach((job, k) => {
-    let [x, y, hash] = ft.alignment[p.form][k],
-      a = add(
-        i,
-        positions[k],
-        g.spot + x * s,
-        clamp((hash ? g.hash : 80) + y, 4, 156),
-      );
-    a.route = plan(job, !playing(i));
-    if (g.pass && BFL_DATA.modern) {
-      if (k === 0)
-        a.playAction = a.route.some(([cmd]) =>
-          ["fake", "give", "pitch"].includes(cmd),
-        );
-      if (k >= 6) a.preferred = a.route.find(([cmd]) => cmd === "block")?.[1];
-    }
-    a.shift = ft.shifts[p.form]?.[k]?.slice(1);
+  p.formation.forEach(([x,y], k) => {
+    const a = add(i,positions[k],g.spot+x*s,clamp(g.hash+y,4,156));
+    a.route = p.routes[k] || [["block",k-lineStart]];
+    if (k === 0 && g.pass) a.playAction = a.route.some(([cmd]) => cmd === "fake");
+    if (k >= lineStart) a.preferred = k-lineStart;
     let target = a.route.find((t) => t[0] === "target");
     if (target) a.order = target[1];
   });
   alignCoverage(i, d);
   g.carrier = g.qb = g.actors[0];
-  g.runner = g.pass ? g.qb : offPlayers().find((a) => a.r === p.runner) || g.qb;
-  g.targets = offPlayers()
-    .filter((a) => a.order != null)
-    .sort((a, b) => a.order - b.order);
-  if (!g.targets.length) g.targets = g.actors.slice(1, 6);
-  g.snapTo =
-    offPlayers()
-      .slice(0, 6)
-      .find((a) => a.route.some((t) => t[0] === "snap")) || g.qb;
+  g.runner = g.pass ? g.qb : g.actors[1];
+  g.targets = offPlayers().filter(a => a.order != null).sort((a,b) => a.order-b.order);
+  g.snapTo = g.qb;
   g.shotgun = g.snapTo.route.some((t) => t[0] === "snap" && t[1] === 1);
   g.carrier = g.snapTo;
   g.cam = clamp(g.spot - (i ? 168 : 88), -136, 680);
@@ -1441,7 +1315,10 @@ function scrambleDrill(a) {
     drill.read = g.live + 12 + stagger(a);
   }
   const goal = drill.goal;
-  if (goal && !toward(a, goal.x, goal.y, goal.speed)) return;
+  if (goal && dist(a, goal) >= 1.6) {
+    moveAngle(a, heading(goal.x - a.x, goal.y - a.y), goal.speed);
+    return;
+  }
   if (goal) {
     drill.goal = null;
     drill.read = g.live + 26 + stagger(a);
@@ -1523,6 +1400,9 @@ function progress(a) {
           g.open = true;
           if (playing(a.i)) return "user";
         } else if (a === g.runner) return "wait";
+        break;
+      case "receive":
+        if (a !== g.carrier) return "wait";
         break;
       case "give":
       case "pitch":
@@ -1673,8 +1553,8 @@ function cpuPass(a) {
 function findBlock(a, range) {
   let best = range,
     target = null;
-  for (let k = 0; k < 11; k++) {
-    const d = g.actors[11 + k];
+  for (let k = 0; k < unitSize; k++) {
+    const d = g.actors[unitSize + k];
     if (d.fall || d.lock || !(a.seek & (0x8000 >> k))) continue;
     let cost = dist(a, d) + (dir(g.off) * (d.x - a.x) < -6 ? 12 : 0);
     if (cost < best) {
@@ -1698,7 +1578,7 @@ function designRun() {
   const route = g.runner.route.findLast((step) => step[0] === "move");
   const gap = clamp(g.hash + (route?.[2] ?? 0), 8, 152);
   const backs = offPlayers()
-    .slice(1, 6)
+    .slice(1, lineStart)
     .filter(
       (a) =>
         a !== g.runner &&
@@ -1708,7 +1588,7 @@ function designRun() {
   // Use a back if he can get there. On spread sets the play-side wing
   // can reach the second level sooner than a back split out opposite.
   const cost = (a) =>
-    Math.abs(a.y - gap) + (a.k <= 2 ? 0 : a.k === 5 ? 22 : 36);
+    Math.abs(a.y - gap) + (a.k === 2 ? 0 : 80);
   const lead = backs.sort((a, b) => cost(a) - cost(b))[0];
   return { gap, lead, lane: gap };
 }
@@ -1744,7 +1624,7 @@ function moveRunBlockers(off, def) {
         depth(d) >= depth(c) - 5,
     ),
   );
-  for (const a of [...off.slice(6), plan.lead]) {
+  for (const a of [...off.slice(lineStart), plan.lead]) {
     const lead = a === plan.lead;
     if (
       a.lock ||
@@ -1795,6 +1675,14 @@ function moveRunBlockers(off, def) {
 // Match across the field at the catch. The deep safety stays unaccounted
 // for until a blocker wins his matchup or another defender gets past him.
 function planReturn(off, def) {
+  // Match the seven blockers to coverage, leaving the kicker as safety.
+  // The carrier can be any member of the return team on an onside kick.
+  if (g.live === 1) {
+    const blockers = off.filter(a => a !== g.carrier).sort((a,b) => a.y - b.y);
+    const cover = def.filter(d => d.k !== kickSlot).sort((a,b) => a.y - b.y);
+    blockers.forEach((a,index) => a.focus = cover[index]);
+    return;
+  }
   const s = dir(g.off),
     c = g.carrier;
   const available = new Set(
@@ -1811,7 +1699,6 @@ function planReturn(off, def) {
   const free = [];
   for (const a of off) {
     if (a === c) continue;
-    if (g.live === 1) a.focus = def[a.k <= 5 ? a.k - 1 : a.k];
     if (
       !a.lock &&
       !a.fall &&
@@ -1847,15 +1734,14 @@ function leadReturn(a) {
     c = g.carrier;
   if (!d) {
     // Stay ahead of the run on either shoulder, ready for a second block.
-    toward(a, c.x + s * 36, clamp(c.y + (a.k <= 5 ? -16 : 16), 8, 152));
+    toward(a, c.x + s * 36, clamp(c.y + (a.k <= kickSlot ? -16 : 16), 8, 152));
     return;
   }
   // Aim at the inside shoulder where the coverage player will meet us.
   const lead = clamp((s * (d.x - a.x) - 8) / 2, 0, 26);
   meetBlock(a, d, c.y, lead);
 }
-// The 2026 line sets in an arc, with the tackles deeper than the guards.
-// A rollout shifts the set a little, but the QB can run out of protection.
+// The center anchors the pocket while the tackles widen as the QB drops.
 function passPocket() {
   return BFL_DATA.modern && g.pass && !g.thrown;
 }
@@ -1865,10 +1751,8 @@ function setPocket(off, def) {
   const depth = (a) => s * (g.snapX - a.x);
   const middle = g.hash + clamp((q.y - g.hash) * 0.55, -16, 16);
   const drop = clamp(depth(q), 52, 80);
-  // Show run for half a second on fakes. Depths are in native pixels
-  // behind the line, ordered center, guards, tackles.
   const short = q.playAction && g.live < 30;
-  const depths = short ? [0, 4, 10] : [15, drop * 0.25 + 11, drop * 0.55 + 12];
+
   const threats = new Set(
     def.filter(
       (d) =>
@@ -1882,16 +1766,14 @@ function setPocket(off, def) {
         ((d.task !== "tight" && d.task !== "loose") || d.free),
     ),
   );
-  for (const a of off.slice(6)) {
+  for (const a of off.slice(lineStart)) {
     if (a.lock || a.fall) {
       a.focus = null;
       continue;
     }
-    const edge = a.k >= 9,
-      center = a.k === 6;
-    const side = center ? 0 : a.k % 2 ? -1 : 1;
-    const setDepth = depths[center ? 0 : edge ? 2 : 1];
-    const y = middle + side * (edge ? 30 : 15);
+    const side = a.k - centerSlot;
+    const setDepth = short ? 2 : side ? clamp(depth(q) * .48 - 3, 6, 32) : clamp(depth(q)*.22, 4, 13);
+    const y = middle + side * clamp(depth(q) / 3, 15, 22);
     const prefer = a.preferred;
     let best = null,
       cost = 85;
@@ -1903,7 +1785,7 @@ function setPocket(off, def) {
         depth(d) > 4 &&
         (d.task === "rush" ||
           d.free ||
-          d.task === "contain" ||
+          d.task === "edge" ||
           (playing(d.i) && d.k === g.chosen));
       if (lateral > (urgent ? 40 : 24) || behind > 15) continue;
       const score =
@@ -1931,14 +1813,14 @@ function setPocket(off, def) {
       aim += clamp(best.y - y, -38, 38) * (depth(best) > 4 ? 1 : reach);
       aim += clamp(middle - best.y, -2, 2) * reach;
       if (gap < 18 && !short)
-        x = clamp(depth(best) + 5, setDepth - 8, setDepth + 12);
+        x = clamp(depth(best) + 5, Math.max(2,setDepth - 8), setDepth + 6);
     }
     toward(a, g.snapX - s * x, aim);
     a.f = s;
   }
   // Only backs and tight ends whose routes explicitly keep them in
   // protection can help. Leave the QB's targets and exchanges untouched.
-  for (const a of off.slice(1, 6)) {
+  for (const a of off.slice(1, lineStart)) {
     if (
       a.lock ||
       a.fall ||
@@ -2029,7 +1911,7 @@ function screenScramble(off, def, first) {
 }
 function protect(a) {
   if (!a.decision || a.decision <= g.live || a.focus?.fall || a.focus?.lock) {
-    let t = a.assignment != null ? g.actors[11 + a.assignment] : null;
+    let t = a.assignment != null ? g.actors[unitSize + a.assignment] : null;
     a.focus =
       t && !t.lock && !t.fall
         ? t
@@ -2075,7 +1957,7 @@ function offense(a) {
     else moveAngle(a, m.angle, a.max + (m.n <= 8 ? 6 : -4));
     return;
   }
-  if (g.flight?.tip && a.k >= 1 && a.k <= 5) return pursueTip(a);
+  if (g.flight?.tip && a.k >= 1 && a.k < lineStart) return pursueTip(a);
   if (a === g.carrier && g.grab) return;
   if (g.flight && a === g.flight.a) {
     if (a.airRead) return trackPass(a);
@@ -2098,7 +1980,7 @@ function offense(a) {
     return;
   }
   if (a === g.runPlan?.lead) return;
-  if (BFL_DATA.modern && g.pass && a.k >= 6) return;
+  if (BFL_DATA.modern && g.pass && a.k >= lineStart) return;
   const task = a.drill ? "settle" : progress(a);
   a.task = task;
   if (task === "settle") {
@@ -2119,7 +2001,7 @@ function offense(a) {
     if (g.pass && g.open && g.pending && !g.release) startThrow();
     return;
   }
-  if (g.runPlan && a.k >= 6) return;
+  if (g.runPlan && a.k >= lineStart) return;
   if (passPocket() && task === "protect" && a.order == null) return;
   if (task === "block" || task === "protect") protect(a);
 }
@@ -2282,7 +2164,7 @@ function defense(a, k) {
       g.returning &&
       !g.pickReturn &&
       !g.fumbleReturn &&
-      k === 5 &&
+      k === kickSlot &&
       dir(g.off) * (a.x - c.x) > 58
     ) {
       toward(a, a.x, c.y);
@@ -2342,15 +2224,15 @@ function clash(o, d) {
   d.taps = 0;
   d.need = 2;
   o.stage = manual ? "manual" : gap >= 16 || gap < -16 ? "power" : "first";
-  const anchored = passPocket() && o.k >= 6;
+  const anchored = passPocket() && o.k >= lineStart;
   // Set the feet on contact before resolving the rush. A manually
   // controlled defender retains the same two-tap escape window.
-  o.lock = d.lock = manual ? 65 : anchored ? (g.blitz ? 20 : 45) : 9;
+  o.lock = d.lock = manual ? 65 : anchored ? (g.blitz ? 20 : 62) : 9;
   o.partner = d;
   d.partner = o;
   if (anchored) {
     o.passSet = g.live;
-    o.outside = o.k === 6 ? 0 : o.k % 2 ? -1 : 1;
+    o.outside = o.k - centerSlot;
   }
   if (kickReturn() || g.runPlan || g.scramble) {
     const lane = g.runPlan
@@ -2359,7 +2241,7 @@ function clash(o, d) {
         : g.runPlan.gap
       : g.carrier.y;
     o.seal =
-      Math.sign(d.y - lane) || ((g.runPlan ? o.hy < lane : o.k <= 5) ? -1 : 1);
+      Math.sign(d.y - lane) || ((g.runPlan ? o.hy < lane : o.k < lineStart) ? -1 : 1);
     o.driveTicks = 20;
   }
   o.f = o.x < d.x ? 1 : -1;
@@ -2374,9 +2256,11 @@ function stepBlock(o) {
     const age = g.live - o.passSet;
     // Ride the ends around the outside. Stronger rushers compress the
     // pocket as the play develops, with the ordinary shed contest intact.
-    const slide = age <= 28 ? o.outside * (o.k >= 9 ? 0.32 : 0.13) : 0;
-    const push =
-      dir(g.off) * clamp(0.018 + (d.hp - o.hp) / 200 + age / 2000, 0, 0.24);
+    const slide = age <= 28 ? o.outside * 0.24 : 0;
+    // Tackles kick back around the ends while the nose stays in front.
+    const arc = o.outside && age <= 30 ? 0.24 : 0;
+    const push = dir(g.off) *
+      (arc + clamp(0.018 + (d.hp - o.hp) / 200 + age / 2000, 0, 0.24));
     for (const a of [o, d]) {
       a.x = clamp(a.x - push, -73, 873);
       a.y = clamp(a.y + slide, 2, 158);
@@ -2409,9 +2293,8 @@ function stepBlock(o) {
   // Keep the same strength checks and manual escape window.
   const hold = (i) => {
     if (!o.seal) return bump(i);
-    // A reverse has two exchanges before the runner reaches the line.
     const line = g.runPlan && Math.abs(o.x - g.snapX) < 20;
-    const base = line ? (g.runner.k === 3 || g.runner.k === 4 ? 90 : 38) : 16;
+    const base = line ? 38 : 16;
     return base + (bump(i) & 31);
   };
   switch (o.stage) {
@@ -2444,11 +2327,11 @@ function overlap(o, d, w, h) {
   return x >= -w && x < w && y >= -h && y < h;
 }
 function scanContacts(off, def) {
-  const start = (2 * (g.live - 1)) % 11;
-  const near = off[(g.live - 1) % 11];
+  const start = (2 * (g.live - 1)) % unitSize;
+  const near = off[(g.live - 1) % unitSize];
   near.near = def.filter((d) => overlap(near, d, 28, 26)).slice(0, 4);
   for (let i = 0; i < 2; i++) {
-    const o = off[(start + i) % 11];
+    const o = off[(start + i) % unitSize];
     const hits = def.filter(
       (d) => overlap(o, d, 8, 6) && (o === g.carrier || canBlock(o, d)),
     );
@@ -2474,10 +2357,10 @@ function contacts(off, def) {
           o === g.qb ||
           o === g.transfer?.b ||
           o.order != null ||
-          (o.k < 6 && o.task !== "protect"))
+          (o.k < lineStart && o.task !== "protect"))
       )
         continue;
-      if (g.runPlan && o.k < 6 && o !== g.runPlan.lead) continue;
+      if (g.runPlan && o.k < lineStart && o !== g.runPlan.lead) continue;
       const d = o.focus;
       if (
         d &&
@@ -2523,7 +2406,7 @@ function contacts(off, def) {
       if (
         o.task === "block" &&
         o.assignment !== d.k &&
-        !(g.runPlan && o.k >= 6)
+        !(g.runPlan && o.k >= lineStart)
       )
         continue;
       if (
@@ -2645,8 +2528,8 @@ function tackle(defender = g.grab?.a) {
   checkInjury(c);
   endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");
 }
-// Only the six offensive skill starters have a depth-chart replacement.
-const reserves = { 0: 1, 2: 4, 3: 4, 6: 9, 7: 9, 10: 11 };
+// Only the five offensive skill starters have a depth-chart replacement.
+const reserves = { 0: 1, 2: 4, 6: 9, 7: 9, 10: 11 };
 function checkInjury(c) {
   if (
     !g.injuryAt ||
@@ -3050,7 +2933,7 @@ function tipPass(f, label) {
   clearPassReads();
   // Break toward the descending ball, a few frames ahead of its shadow.
   const aim = path[ground - 3];
-  for (const group of [offPlayers().slice(1, 6), defenders()]) {
+  for (const group of [offPlayers().slice(1, lineStart), defenders()]) {
     const free = group.filter((a) => canCover(a) && dist(a, aim) < ground + 9);
     free.sort((a, b) => dist(a, aim) - dist(b, aim));
     for (const a of free.slice(0, 3)) pursuit.add(a);
@@ -3089,7 +2972,7 @@ function advanceTip(f) {
   const candidates = [];
   for (const a of g.actors) {
     if (
-      (!a.def && (a.k < 1 || a.k > 5)) ||
+      (!a.def && (a.k < 1 || a.k >= lineStart)) ||
       !canCover(a) ||
       !inBounds(a) ||
       tried.has(a)

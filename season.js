@@ -7,6 +7,12 @@ const roadLimit = roadTeams.length - 1;
 let roadRecord, roadBoard, exhibitionChoices, roadSave;
 const season = () => roadRecord().road?.current;
 const roadIndex = (id) => roadTeams.indexOf(id);
+// A reused jersey must not inherit another player's stats from an old save.
+const rosterEdition = 1;
+function previousPlayers(lines) {
+  return Object.fromEntries(Object.entries(lines).map(([num, line]) =>
+    [/^\d{1,2}$/.test(num) ? "old-" + num : num, line]));
+}
 function readRoad(value) {
   if (!value || !Array.isArray(value.trophies)) return;
   const s = value.current;
@@ -25,6 +31,10 @@ function readRoad(value) {
     s.losses >= 0 &&
     Number.isInteger(s.number) &&
     s.players;
+  if (valid && !s.rosterEdition) {
+    s.players = previousPlayers(s.players);
+    s.rosterEdition = rosterEdition;
+  }
   return {
     current: valid ? s : null,
     trophies: value.trophies.filter((t) => t && roadTeams.includes(t.team)),
@@ -69,6 +79,7 @@ function startSeason(index, replacing = null) {
     streak: 0,
     best: 0,
     players: {},
+    rosterEdition,
     retry: false,
   };
   storeRecord(record);
@@ -165,7 +176,7 @@ function checkpoint() {
     "frame",
   ])
     data[key] = g[key];
-  roadSave = { game: g.road, phase: mode, data: structuredClone(data) };
+  roadSave = { rosterEdition, game: g.road, phase: mode, data: structuredClone(data) };
   saveSetting("roadCheckpoint", JSON.stringify(roadSave));
 }
 function playRoad() {
@@ -189,6 +200,18 @@ function playRoad() {
   if (saved) {
     const d = saved.data;
     Object.assign(g, structuredClone(d));
+    if (!saved.rosterEdition) {
+      g.playerStats = g.playerStats.map(previousPlayers);
+    }
+    if (g.injury) {
+      // Old fullback and slot-receiver injuries have no active slot now.
+      const { team, slot } = g.injury;
+      if (reserves[slot] == null) g.injury = null;
+      else {
+        g.injury.starter = club(team).players[slot];
+        g.injury.backup = club(team).players[reserves[slot]];
+      }
+    }
     if (saved.phase === "kick") kick(d.kicker, d.kind);
     else {
       call();

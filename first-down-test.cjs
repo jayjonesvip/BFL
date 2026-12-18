@@ -99,8 +99,8 @@ const { chromium } = require("playwright-core"),
         return [
           g.firstDown,
           g.down,
-          sprintCap(person(1, 14), false),
-          sprintCap(person(1, 2), false),
+          sprintCap({ ...person(1, 14), ms: 3 }, false),
+          sprintCap({ ...person(1, 2), ms: 6 }, false),
         ];
       }),
       [null, 2, 22, 27],

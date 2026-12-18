@@ -128,7 +128,7 @@ const playerCategories = [
 function showPlayerLines(panel, team, stats) {
   panel.replaceChildren();
   const players = Object.entries(stats).filter(
-    ([num, line]) => /^\d{1,2}$/.test(num) && typeof line?.pos === "string",
+    ([num, line]) => /^(old-)?\d{1,2}$/.test(num) && typeof line?.pos === "string",
   );
   for (const { title, sort, keys, columns } of playerCategories) {
     const rows = players
@@ -150,7 +150,8 @@ function showPlayerLines(panel, team, stats) {
       const player = document.createElement("th");
       player.scope = "row";
       const jersey = document.createElement("b");
-      jersey.textContent = "#" + num;
+      jersey.textContent = "#" + num.replace(/^old-/, "");
+      if (num.startsWith("old-")) player.append("Prior roster ");
       player.append(jersey, line.pos);
       tr.append(player);
       for (const [, key] of columns)

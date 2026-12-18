@@ -21,7 +21,7 @@ function test() {
   // Change only top speed in a single lane, holding kick, team and timing fixed.
   for (const kind of ["kickoff", "punt"])
     for (const side of [0, 1]) {
-      const player = person(side, 19),
+      const player = person(side, coverageUnit[2]),
         original = player.ms;
       function sample(ms) {
         player.ms = ms;
@@ -111,11 +111,11 @@ function test() {
           const blockers = offPlayers().slice(1);
           if (t === 0) {
             const targets = new Set(blockers.map((a) => a.focus));
-            assert.equal(targets.size, 10);
+            assert.equal(targets.size, 7);
             assert(
               !targets.has(undefined) &&
                 !targets.has(null) &&
-                !targets.has(defenders()[5]),
+                !targets.has(defenders()[kickSlot]),
             );
           }
           const pairs = blockers.filter((a) => a.partner);
@@ -164,14 +164,14 @@ function test() {
         second,
         broken,
       });
-      assert(peak / runs > 6 && moved > runs && broken > 0 && second > 0);
+      assert(peak / runs > 4 && moved > runs && broken > 0 && second > 0);
       if (path === "straight")
         assert(lanes > runs / 2 && gain / runs > 14 && gain / runs < 35);
     }
   // A controlled defender can still fight off a block.
   start(0);
   const o = offPlayers()[5],
-    d = defenders()[4];
+    d = defenders()[5];
   g.chosen = d.k;
   d.x = o.x + dir(g.off) * 6;
   d.y = o.y;

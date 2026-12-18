@@ -78,7 +78,7 @@ const { chromium } = require("playwright-core"),
         lineup();
         snap();
         render();
-        const d = defenders()[9];
+        const d = defenders()[7];
         voices.length = 0;
         interception(d);
         g.live += 7;

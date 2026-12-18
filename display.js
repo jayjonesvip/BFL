@@ -491,9 +491,12 @@ function drawFieldAction(showControls = true) {
     }
     return;
   } else if (c && g.highCatch?.a === c && !g.impact) {
-    const { pose, lift, side } = g.highCatch;
+    const { pose, lift, side, catchX, catchY, age } = g.highCatch;
     const [dx, height] = [[5, 14], [5, 12], [5, 8], [4, 5]][pose - 56];
-    ball(c.x - cam + side * dx, 47 + c.y, lift + height, true);
+    const blend = catchY == null ? 0 : clamp((2 - age) / 3, 0, 1);
+    const x = c.x + side * dx, y = c.y - lift - height;
+    ball(x - cam + ((catchX ?? x) - x) * blend, 47 + c.y,
+      lift + height + (y - (catchY ?? y)) * blend, true);
     if (trackBall) ballPointer(c.x - cam, 47 + c.y - lift - 18, cam);
   } else if (c) {
     let tossing = g.shotgun && g.exchange > 0 && g.live < g.exchange;
@@ -625,23 +628,11 @@ function goalApproach() {
       stance && !moving,
     );
   };
-  // Nine blockers, a holder eight yards deep and a kicker four yards behind him.
-  for (let j = -4; j <= 4; j++) {
-    let wing = Math.abs(j) === 4;
-    player(
-      i,
-      j === 0 ? 14 : 12 + ((j + 4) % 5),
-      (wing ? -36 : j === 0 ? -8 : -16) + rush * 9,
-      j * 15,
-      t > 5 && t < 35,
-    );
-    player(
-      1 - i,
-      17 + j + 4,
-      (wing ? 36 : 12) - rush * (wing ? 32 : 10),
-      j * 15 + (j < 0 ? -5 : 5),
-      t > 5 && t < 35,
-    );
+  // Six blockers, holder and kicker against six rushers and two safeties.
+  for (let j = 0; j < 6; j++) {
+    const lane = [-48,-30,-15,0,15,36][j], wing = j === 0 || j === 5;
+    player(i, [10,15,13,12,14,16][j], (wing ? -28 : j === 3 ? -8 : -16) + rush * 9, lane, t > 5 && t < 35);
+    player(1-i,defensiveSlots[j],(wing ? 36 : 12) - rush * (wing ? 32 : 10), (j - 2.5)*17,t>5 && t<35);
   }
   player(1 - i, 26, 70 - rush * 26, -15, t > 5 && t < 35);
   player(1 - i, 27, 70 - rush * 26, 15, t > 5 && t < 35);
@@ -756,8 +747,10 @@ function kickScreen() {
     drawPlayers(cam, true);
     ball(x, 127, 0, false, 2);
   } else {
-    for (let j = 0; j < 10; j++)
-      sprite({ i, r: 14, f: s, dx: 0, dy: 0 }, x - 20 * s, 59 + 14 * j, true);
+    for (let j = 0; j < unitSize; j++) {
+      if(j === kickSlot) continue;
+      sprite({ i, r: coverageUnit[j], f: s, dx: 0, dy: 0 }, x - 20 * s, 47 + kickLanes[j], true);
+    }
     sprite({ i, r: 28, f: s, dx: 0, dy: 0 }, x - 10 * s, 127, false);
     ball(x, 127, 0, false, BFL_DATA.modern ? 0 : null);
   }
@@ -1011,7 +1004,7 @@ function injuryScreen() {
   const walk = clamp((age - 100) / 142, 0, 1);
   const actors = group.map((a, n) => {
     // Leave an opening on the sideline side for the player to walk through.
-    const theta = ((n + 1) * Math.PI * 2) / 11;
+    const theta = ((n + 1) * Math.PI * 2) / unitSize;
     const gather = clamp((age - n * 2) / 37, 0, 1);
     const radius = 1 + (1 - gather) * 1.2;
     const dx = Math.sin(theta) * 60 * radius;
@@ -1327,7 +1320,7 @@ function press(code) {
       if (i === g.off && A) snap();
       else if (i === g.off && B) cycleReceiver();
       else if (i !== g.off && (A || B)) {
-        g.chosen = (g.chosen + 1) % 11;
+        g.chosen = (g.chosen + 1) % unitSize;
         g.snapAt = g.age + 90;
         tone("tap");
       }

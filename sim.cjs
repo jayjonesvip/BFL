@@ -26,7 +26,7 @@ function test() {
       }
       if (mode === "ready" && playing(g.off)) snap();
       if (mode === "live") {
-        if (g.actors.length !== 22) throw Error("actors");
+        if (g.actors.length !== 16) throw Error("actors");
         if (g.pass && g.live === 49 && playing(g.off)) throwBall();
         if (g.grab && g.live % 6 === 0 && playing(g.off)) g.grab.power++;
         held = new Set(["ArrowRight"]);
