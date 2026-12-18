@@ -123,13 +123,11 @@ const url = require("url").pathToFileURL(
     assert(await ev("g.pending"));
     assert.deepEqual(await actions(), ["", ""]);
     await ev("dead('END',call);proceed();render()");
-    await tap("ArrowLeft");
-    await tap("KeyZ");
+    assert.equal(await p.locator("#cross").isVisible(), false);
     await idle();
     await tick(12);
-    await tap("KeyZ");
-    await tap("ArrowLeft");
-    await tap("KeyX");
+    await clickAt("[viewWidth()/2,100]");
+    await clickAt("[viewWidth()*0.375,80]");
     assert.equal(await ev("g.calls[0]"), 5);
     await p.setViewportSize({ width: 1280, height: 810 });
     await ev("newGame();drive(1,400);render()");

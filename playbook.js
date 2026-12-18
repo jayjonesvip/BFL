@@ -129,11 +129,7 @@ function playHeader(left, width, who) {
   );
   if (g.rival) return rivalStatus(left, width);
   lettering(
-    touchLayout.matches
-      ? g.bookPage === "types" ? "TAP A CATEGORY"
-        : g.bookPage === "special" ? "TAP A KICK" : "TAP A PLAY"
-      : "CLICK OR PRESS 1–" + (g.bookPage === "types" ? (attack ? 3 : 2) :
-        attack && g.bookPage === "special" ? 2 : 8),
+    (touchLayout.matches ? "TAP" : "CLICK") + (g.bookPage === "types" ? " A CATEGORY" : " A KICK"),
     left + width - 8,
     38,
     5.8,
@@ -311,10 +307,7 @@ function kickModal(left, width) {
         "right",
         37,
       );
-    if (!touchLayout.matches) {
-      panel(194, middle - 8, 29, 16, 2, selected ? "#ffdf87" : "#081b30");
-      lettering(["P", "F", "ESC"][j], 208.5, middle, 7, ink, "center");
-    }
+
   }
 }
 const pageTitles = {
@@ -345,7 +338,6 @@ function bookButton(x, label, ink, act) {
   if (label === "BACK") {
     arrow(x + 10, 209, -1, sky, 3);
     lettering(label, x + 18, 209, 7, white);
-    if (!touchLayout.matches) lettering("ESC", x + 63, 209, 5.5, sky, "right");
   } else {
     lettering(label, x + 29, 209, 7, ink, "center");
     bookChevrons(x + 55, 209, ink);
@@ -373,16 +365,17 @@ function playTypes(left, width, enabled) {
   const margin = count === 2 ? Math.round(width / 10) : 8;
   const gap = count === 2 ? 8 : 5;
   const w = (width - margin * 2 - gap * (count - 1)) / count;
+  const cardY = special || hasKickOptions() ? 49 : 59;
   for (let k = 0; k < count; k++) {
     const x = left + margin + k * (w + gap);
-    const hot = enabled && hit(x, 49, w, 146, () => pickCard(k));
+    const hot = enabled && hit(x, cardY, w, 146, () => pickCard(k));
     const type = defense ? k + 5 : special ? k + 3 : k;
     const distance = Math.round(fieldGoalYards(g.off));
     const detail = defense ? (k ? "8 CALLS   /   COVER ROUTES" : "8 CALLS   /   STOP THE RUN") :
       type < 2 ? "8 PLAYS" : type === 2 ? "PUNT  /  FIELD GOAL" :
       type === 3 ? "CHANGE POSSESSION" :
       distance + " YD  /  " + (inKickRange(g.off) ? "IN RANGE" : "OUT OF RANGE");
-    typeCard(x, w, type, k + 1, detail, hot);
+    typeCard(x, cardY, w, type, detail, hot);
   }
   if (!enabled) return;
   if (special) {
@@ -393,25 +386,14 @@ function playTypes(left, width, enabled) {
   } else if (hasKickOptions()) {
     actionButton(kickSituation() === "fourth" ? "4TH DOWN OPTIONS" : "KICK OPTIONS",
       68, 199, 120, 20, () => setKickPrompt(true));
-  } else {
-    const row = defense
-      ? [[-42, "RUN DEFENSE", runInk, "X"], [93, "PASS DEFENSE", passInk, "Z"]]
-      : [[-92, "RUN", runInk, "X"], [-18, "PASS", passInk, "Z"], [92, "SPECIAL TEAMS", kickInk]];
-    for (const [offset, label, ink, key] of row) {
-      const x = 128 + offset;
-      lettering(label, x - 10, 210, 6.4, ink, "right");
-      panel(x - 6, 204, 13, 12, 2, "#193447");
-      if (key) lettering(key, x, 210, 7, white, "center");
-      else arrow(x - 1, 210, 1, white, 4);
-    }
   }
 }
-function typeCard(x, width, type, number, detail, hot) {
+function typeCard(x, y, width, type, detail, hot) {
   const title = ["RUN", "PASS", "SPECIAL TEAMS", "PUNT", "FIELD GOAL", "RUN DEFENSE", "PASS DEFENSE"][type];
   const ink = [runInk, passInk, kickInk, kickInk, yellow, runInk, passInk][type];
   const mid = width / 2;
   ctx.save();
-  ctx.translate(x, 49);
+  ctx.translate(x, y);
   panel(0, 2, width, 146, 4, "#020912");
   panel(0, 0, width, 146, 4, "#102b41", hot ? white : ink + "c0");
   ctx.beginPath();
@@ -435,8 +417,7 @@ function typeCard(x, width, type, number, detail, hot) {
     ctx.lineTo(p - 8, 15);
     ctx.fill();
   }
-  panel(6, 7, 14, 14, 2, ink);
-  lettering(number, 13, 14, 9, navy, "center");
+
   ctx.save();
   ctx.translate(mid, 81);
   const scale = Math.min(1, width / (type === 3 ? 155 : 124));
@@ -579,9 +560,7 @@ function motionCard(p, i, d, pass, pick, step, hot) {
     hot ? white : pick ? gold : "#40607a",
     hot || pick ? 4 : 1.5,
   );
-  box(7, 6, 21, 21, accent, 4);
-  txt(i + 1, 17.5, 16, 15, ink, "center");
-  txt(p.name, 34, 16, 16, white, "left", 122);
+  txt(p.name, 80.5, 16, 17, white, "center", 149);
   box(2, 33, 157, 98, pick ? "#172d32" : "#0a202e");
   for (let x = 10; x < 158; x += 16) {
     box(x, 33, 1, 98, "#ffffff0d");
@@ -716,33 +695,19 @@ function motionCard(p, i, d, pass, pick, step, hot) {
     13,
     accent,
     "left",
-    59,
+    85,
   );
   txt(
     d
       ? p.roles.filter((r) => ["rush", "edge"].includes(r.role)).length +
           " RUSH"
       : (pass ? "TO " : "RB ") + "#" + p.num,
-    111,
+    153,
     145,
     13,
     white,
     "right",
   );
-  c.save();
-  c.translate(127, 145);
-  c.rotate([-Math.PI / 2, Math.PI, 0, Math.PI / 2][i % 4]);
-  line(
-    [
-      [-7, 0],
-      [5, 0],
-    ],
-    white,
-    2.5,
-    true,
-  );
-  c.restore();
-  txt(i < 4 ? "X" : "Z", 147, 145, 14, white, "center");
   c.restore();
 }
 // Recommendations use only the visible game situation, never the CPU's call.

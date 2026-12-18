@@ -846,6 +846,9 @@ function render() {
   soundtrack.sync();
   mobileField = useMobileField();
   main.classList.toggle("field-view", mobileField);
+  const calling = !!g && mode === "call";
+  if (calling && !main.classList.contains("calling")) clearTouchPad();
+  main.classList.toggle("calling", calling);
   if (mobileField) showFieldInfo();
   if (g && mobile.matches) showActions();
   if (g && overlay !== "replay") showStats();
@@ -882,15 +885,8 @@ function render() {
         : "Click a helmet to pick a team  ·  Enter to kick off",
       matching: "Local simulation  ·  Esc to cancel",
       list: "Arrow keys to browse  ·  Enter to select",
-      call: g?.waiting
-        ? "Waiting for play selection"
-        : mode === "call" && g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
-          ? "Release the controls or click a play"
-          : g?.bookPage === "types"
-            ? g.off ? "X Run Defense  ·  Z Pass Defense" : "X Run  ·  Z Pass  ·  Right Special Teams"
-            : g?.off === 0 && g.bookPage === "special"
-              ? "P Punt  ·  F Field Goal  ·  Esc Back"
-              : "Click a play or press 1–8",
+      call: g?.waiting ? "Waiting for play selection" :
+        (touchLayout.matches ? "Tap" : "Click") + (g?.bookPage === "types" ? " a category" : " a play"),
       ready:
         game && playing(g.off)
           ? g.pass
@@ -948,7 +944,7 @@ function render() {
       : "Live tip · Arrows to pursue";
   if (mode === "live" && g.loose)
     hint = "Loose ball · Hold arrows to run if your team recovers";
-  if (kickPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
+  if (kickPrompt()) hint = touchLayout.matches ? "Tap an option" : "Click an option";
   if (overlay) hint = "Esc to go back";
   if ($("#hint").textContent !== hint) $("#hint").textContent = hint;
 }
@@ -1494,19 +1490,7 @@ function showActions() {
   let x = "",
     z = "";
   if (overlay) x = "CLOSE";
-  else if (kickPrompt()) {
-    x = "SELECT";
-    z = "GO FOR IT";
-  } else if (mode === "call" && g.bookPage === "types") {
-    x = g.off ? "RUN D" : "RUN";
-    z = g.off ? "PASS D" : "PASS";
-  } else if (mode === "call" && playing(g.off) && g.bookPage === "special") {
-    x = "PUNT";
-    z = "FIELD GOAL";
-  } else if (mode === "call") {
-    x = "TOP";
-    z = "BOTTOM";
-  } else if (mode === "ready") {
+  else if (mode === "ready") {
     x = g.off ? "SWITCH" : "SNAP";
     if (g.off) z = "SWITCH";
     else if (g.pass) z = "TARGET";

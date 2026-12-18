@@ -169,12 +169,12 @@ const { chromium } = require("playwright-core"),
     assert(replayBox.y >= replayField.y + replayField.height);
     assert(replayBox.y + replayBox.height <= 390);
     await page.tap("#replay-exit");
-    // A diagonal that opens Special Teams must release both axes immediately.
+    // No controller targets compete with playbook taps.
     await ev("drive(0,320);render()");
-    const right = await center('[data-key="ArrowRight"]', 1);
-    const down = await center('[data-key="ArrowDown"]', 1);
-    await touch("touchStart", { ...right, y: down.y });
-    await touch("touchEnd");
+    assert.equal(await page.locator("#cross").isVisible(), false);
+    assert.equal(await page.locator("#fire").isVisible(), false);
+    await tapMenu(244, 100);
+    assert.equal(await page.locator("#fire").isVisible(), false);
     assert.deepEqual(await ev("[g.bookPage,held.size]"), ["special", 0]);
     await ev(`
       newGame();
@@ -194,6 +194,9 @@ const { chromium } = require("playwright-core"),
       await rotate(width, height);
       const bounds = (selector) => page.locator(selector).boundingBox();
       const field = await bounds("canvas");
+      assert.equal(await bounds("#cross"), null);
+      assert.equal(await bounds("#fire button:first-child"), null);
+      await ev("drive(1,400);g.calls=[1,5];lineup();render()");
       const pad = await bounds("#cross");
       const gear = await bounds("#pause");
       const top = await bounds('#fire [data-key="KeyX"]');
@@ -216,25 +219,31 @@ const { chromium } = require("playwright-core"),
       assert(await ev("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight"));
       // Calls use the classic canvas. The shorter field keeps both sidelines
       // and moves the selected player number out of the playing area.
-      await ev("drive(1,400);g.calls=[1,5];lineup();render()");
       const live = await bounds("canvas");
       const cross = await bounds("#cross");
       const info = await bounds("#fieldInfo");
       const fire = await bounds('#fire [data-key="KeyX"]');
       assert.equal(await ev("viewHeight()"), 191);
       assert(Math.abs(live.width / live.height - 298 / 191) < 0.002);
-      assert(live.width >= field.width && live.y >= -1);
+      assert.equal(live.width, field.width);
+      assert(live.y >= -1);
       assert(live.y + live.height <= height + 1);
       assert(cross.x >= 0 && cross.x + cross.width < live.x);
       assert(info.y + info.height < cross.y && cross.y + cross.height <= height - 12);
       assert(cross.y + cross.height / 2 > height * 0.7);
       assert(info.x + info.width < live.x && fire.x > live.x + live.width);
       assert.equal(await page.locator("#fieldInfo").textContent(), await ev("last(defenders()[g.chosen].p)"));
+      await ev("snap();render()");
+      assert.deepEqual(await bounds("#cross"), pad);
       await ev("drive(0,320);render()");
     }
     await rotate(858,396);
     await ev("drive(1,400);g.calls=[2,5];lineup();render()");
-    assert((await page.locator("canvas").boundingBox()).width > 615);
+    const socket = await page.locator("#cross").boundingBox();
+    assert(socket.width > 130);
+    await touch("touchStart", {x: socket.x + socket.width/2, y:socket.y - 12, id:1});
+    assert.deepEqual(await ev("vector(0)"), [0,-1]);
+    await touch("touchEnd");
     const defender = await ev("defenders()[5].k");
     const coords = await ev("[defenders()[5].x-fieldCam()+fieldPad(),47+defenders()[5].y-7-20]");
     await tapMenu(...coords);

@@ -1331,39 +1331,29 @@ summary:hover .match-line {
  html:has(main.live),body:has(main.live){overscroll-behavior:none}
  body:has(main.live){overflow:hidden}
  main.live.classic{
-  --inset:max(env(safe-area-inset-left),env(safe-area-inset-right));
-  --wing:min(18.8vw, clamp(128px,37dvh,210px));
-  --play:min(calc(100dvh * 4 / 3),calc(100vw - 2 * max(var(--wing),calc(103px + var(--inset)))),1200px);
-  --rail:calc((100vw - var(--play)) / 2);
-  --room:calc(var(--rail) - var(--inset));
+  /* Reserve the same control space on every screen, including cutaways. */
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --inset:max(var(--safe-left),var(--safe-right));
+  --usable:calc(100vw - var(--safe-left) - var(--safe-right));
+  --wing:min(18.8vw,clamp(128px,37dvh,210px));
+  --play:min(calc(100dvh * 4 / 3),calc(var(--usable) - 2 * var(--wing)),1200px);
+  --room:calc((var(--usable) - var(--play)) / 2);
+  --left-mid:calc(var(--room) / 2 + var(--safe-left));
   --safe-bottom:env(safe-area-inset-bottom,0px);
   --control-bottom:calc(var(--safe-bottom) + clamp(12px,5dvh,32px));
   --action-label:clamp(11px,3.65dvh,16px);
   --pad-size:min(calc(var(--room) - clamp(15px,2.9vw,25px)),44dvh,212px);
   --key-size:min(calc(var(--room) - 27px),21dvh,100px);
-  --mid:calc(var(--room) / 2 + var(--inset));
+  --mid:calc(var(--room) / 2 + var(--safe-right));
   width:100vw;height:100dvh;min-width:0;min-height:0;position:relative;
-  display:grid;place-items:center;margin:0;padding:0;
+  display:grid;place-items:center;margin:0;padding:0 var(--safe-right) 0 var(--safe-left);
   background:repeating-linear-gradient(-57deg,#6cafd406 0 2px,transparent 2px 13px),
    radial-gradient(ellipse at top,#294966,#12283e 56%,#071423);
   isolation:isolate;touch-action:none;
  }
  main.live.classic #console{width:var(--play);margin:0;z-index:2;grid-area:1/1}
  main.live.classic canvas{aspect-ratio:4/3;width:100%;height:auto;outline:1px solid #436078;box-shadow:0 0 0 5px #030c17,0 0 0 6px #335069,0 0 30px #010817a6}
- /* Reserve thumb space first. Only the on-field camera uses the shorter frame. */
- main.live.classic.field-view{
-  --safe-left:env(safe-area-inset-left,0px);
-  --safe-right:env(safe-area-inset-right,0px);
-  --usable:calc(100vw - var(--safe-left) - var(--safe-right));
-  --wing:min(18.8vw,clamp(98px,27dvh,210px));
-  --play:min(calc(100dvh * 298 / 191),calc(var(--usable) - 2 * var(--wing)),1200px);
-  --room:calc((var(--usable) - var(--play)) / 2);
-  --mid:calc(var(--room) / 2 + var(--safe-right));
-  --left-mid:calc(var(--room) / 2 + var(--safe-left));
-  padding-left:var(--safe-left);padding-right:var(--safe-right);
-  --pad-size:min(calc(var(--room) - 16px),44dvh,212px);
-  --key-size:min(calc(var(--room) - 22px),21dvh,100px);
- }
  main.live.classic.field-view canvas{aspect-ratio:298/191}
  main.live.classic.field-view #fieldInfo:not(:empty){
   position:absolute;left:var(--left-mid);transform:translate(-50%,-50%);
@@ -1384,7 +1374,14 @@ summary:hover .match-line {
  main.live.classic nav{flex-wrap:nowrap;gap:6px;position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
  main.live.classic :is(#pause,#full){width:min(calc(var(--room) / 2 - 5px),clamp(38px,11dvh,48px));height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
  main.live.classic :is(#pause,#full) svg{color:#68e4d0;width:55%;height:55%}
- main.live.classic:not(.reviewing) #pad{display:contents}
+ main.live.classic:not(.reviewing,.calling) #pad{display:contents}
+ main.live.classic.calling #pad{display:none}
+ /* Capture off-center thumb starts across the lower rail, below the field. */
+ main.live.classic #cross:before{
+  content:"";position:absolute;z-index:-1;left:calc((100% - var(--room)) / 2 + 3px);
+  width:var(--room);top:-8dvh;bottom:calc(-1 * var(--control-bottom));
+  touch-action:none
+ }
  main.live.classic #cross{
   /* Inset the art inside the touch area and account for the 6px field frame. */
   padding:clamp(3px,.55vw,5px);background-origin:content-box;background-repeat:no-repeat;
@@ -1400,7 +1397,7 @@ summary:hover .match-line {
  main.live.classic #pad #fire button{margin:0;padding:0;min-height:0;min-width:0;border:2px solid #ffffff59;font-family:var(--type)}
  main.live.classic #fire button:after{top:calc(100% + 11px);font:400 var(--action-label) var(--type);line-height:1.1;white-space:nowrap;letter-spacing:.085em}
  main.live #railBrand{display:block;width:min(calc(var(--room) * .66),28dvh,138px);position:absolute;left:var(--mid);top:10%;transform:translate(-50%,-50%);filter:drop-shadow(0 3px #040e1d);pointer-events:none}
- main.live.field-view #railBrand{left:var(--left-mid)}
+ main.live.classic #railBrand{left:var(--left-mid)}
  main.live.classic.reviewing{
   --bar:calc(104px + env(safe-area-inset-bottom));
   --play:min(calc((100dvh - var(--bar)) * 4 / 3),100vw);
@@ -1791,7 +1788,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.2+a988378247</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.2+a68c61c442</span><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -9449,11 +9446,7 @@ function playHeader(left, width, who) {
   );
   if (g.rival) return rivalStatus(left, width);
   lettering(
-    touchLayout.matches
-      ? g.bookPage === "types" ? "TAP A CATEGORY"
-        : g.bookPage === "special" ? "TAP A KICK" : "TAP A PLAY"
-      : "CLICK OR PRESS 1–" + (g.bookPage === "types" ? (attack ? 3 : 2) :
-        attack && g.bookPage === "special" ? 2 : 8),
+    (touchLayout.matches ? "TAP" : "CLICK") + (g.bookPage === "types" ? " A CATEGORY" : " A KICK"),
     left + width - 8,
     38,
     5.8,
@@ -9631,10 +9624,7 @@ function kickModal(left, width) {
         "right",
         37,
       );
-    if (!touchLayout.matches) {
-      panel(194, middle - 8, 29, 16, 2, selected ? "#ffdf87" : "#081b30");
-      lettering(["P", "F", "ESC"][j], 208.5, middle, 7, ink, "center");
-    }
+
   }
 }
 const pageTitles = {
@@ -9665,7 +9655,6 @@ function bookButton(x, label, ink, act) {
   if (label === "BACK") {
     arrow(x + 10, 209, -1, sky, 3);
     lettering(label, x + 18, 209, 7, white);
-    if (!touchLayout.matches) lettering("ESC", x + 63, 209, 5.5, sky, "right");
   } else {
     lettering(label, x + 29, 209, 7, ink, "center");
     bookChevrons(x + 55, 209, ink);
@@ -9693,16 +9682,17 @@ function playTypes(left, width, enabled) {
   const margin = count === 2 ? Math.round(width / 10) : 8;
   const gap = count === 2 ? 8 : 5;
   const w = (width - margin * 2 - gap * (count - 1)) / count;
+  const cardY = special || hasKickOptions() ? 49 : 59;
   for (let k = 0; k < count; k++) {
     const x = left + margin + k * (w + gap);
-    const hot = enabled && hit(x, 49, w, 146, () => pickCard(k));
+    const hot = enabled && hit(x, cardY, w, 146, () => pickCard(k));
     const type = defense ? k + 5 : special ? k + 3 : k;
     const distance = Math.round(fieldGoalYards(g.off));
     const detail = defense ? (k ? "8 CALLS   /   COVER ROUTES" : "8 CALLS   /   STOP THE RUN") :
       type < 2 ? "8 PLAYS" : type === 2 ? "PUNT  /  FIELD GOAL" :
       type === 3 ? "CHANGE POSSESSION" :
       distance + " YD  /  " + (inKickRange(g.off) ? "IN RANGE" : "OUT OF RANGE");
-    typeCard(x, w, type, k + 1, detail, hot);
+    typeCard(x, cardY, w, type, detail, hot);
   }
   if (!enabled) return;
   if (special) {
@@ -9713,25 +9703,14 @@ function playTypes(left, width, enabled) {
   } else if (hasKickOptions()) {
     actionButton(kickSituation() === "fourth" ? "4TH DOWN OPTIONS" : "KICK OPTIONS",
       68, 199, 120, 20, () => setKickPrompt(true));
-  } else {
-    const row = defense
-      ? [[-42, "RUN DEFENSE", runInk, "X"], [93, "PASS DEFENSE", passInk, "Z"]]
-      : [[-92, "RUN", runInk, "X"], [-18, "PASS", passInk, "Z"], [92, "SPECIAL TEAMS", kickInk]];
-    for (const [offset, label, ink, key] of row) {
-      const x = 128 + offset;
-      lettering(label, x - 10, 210, 6.4, ink, "right");
-      panel(x - 6, 204, 13, 12, 2, "#193447");
-      if (key) lettering(key, x, 210, 7, white, "center");
-      else arrow(x - 1, 210, 1, white, 4);
-    }
   }
 }
-function typeCard(x, width, type, number, detail, hot) {
+function typeCard(x, y, width, type, detail, hot) {
   const title = ["RUN", "PASS", "SPECIAL TEAMS", "PUNT", "FIELD GOAL", "RUN DEFENSE", "PASS DEFENSE"][type];
   const ink = [runInk, passInk, kickInk, kickInk, yellow, runInk, passInk][type];
   const mid = width / 2;
   ctx.save();
-  ctx.translate(x, 49);
+  ctx.translate(x, y);
   panel(0, 2, width, 146, 4, "#020912");
   panel(0, 0, width, 146, 4, "#102b41", hot ? white : ink + "c0");
   ctx.beginPath();
@@ -9755,8 +9734,7 @@ function typeCard(x, width, type, number, detail, hot) {
     ctx.lineTo(p - 8, 15);
     ctx.fill();
   }
-  panel(6, 7, 14, 14, 2, ink);
-  lettering(number, 13, 14, 9, navy, "center");
+
   ctx.save();
   ctx.translate(mid, 81);
   const scale = Math.min(1, width / (type === 3 ? 155 : 124));
@@ -9899,9 +9877,7 @@ function motionCard(p, i, d, pass, pick, step, hot) {
     hot ? white : pick ? gold : "#40607a",
     hot || pick ? 4 : 1.5,
   );
-  box(7, 6, 21, 21, accent, 4);
-  txt(i + 1, 17.5, 16, 15, ink, "center");
-  txt(p.name, 34, 16, 16, white, "left", 122);
+  txt(p.name, 80.5, 16, 17, white, "center", 149);
   box(2, 33, 157, 98, pick ? "#172d32" : "#0a202e");
   for (let x = 10; x < 158; x += 16) {
     box(x, 33, 1, 98, "#ffffff0d");
@@ -10036,33 +10012,19 @@ function motionCard(p, i, d, pass, pick, step, hot) {
     13,
     accent,
     "left",
-    59,
+    85,
   );
   txt(
     d
       ? p.roles.filter((r) => ["rush", "edge"].includes(r.role)).length +
           " RUSH"
       : (pass ? "TO " : "RB ") + "#" + p.num,
-    111,
+    153,
     145,
     13,
     white,
     "right",
   );
-  c.save();
-  c.translate(127, 145);
-  c.rotate([-Math.PI / 2, Math.PI, 0, Math.PI / 2][i % 4]);
-  line(
-    [
-      [-7, 0],
-      [5, 0],
-    ],
-    white,
-    2.5,
-    true,
-  );
-  c.restore();
-  txt(i < 4 ? "X" : "Z", 147, 145, 14, white, "center");
   c.restore();
 }
 // Recommendations use only the visible game situation, never the CPU's call.
@@ -14857,6 +14819,9 @@ function render() {
   soundtrack.sync();
   mobileField = useMobileField();
   main.classList.toggle("field-view", mobileField);
+  const calling = !!g && mode === "call";
+  if (calling && !main.classList.contains("calling")) clearTouchPad();
+  main.classList.toggle("calling", calling);
   if (mobileField) showFieldInfo();
   if (g && mobile.matches) showActions();
   if (g && overlay !== "replay") showStats();
@@ -14893,15 +14858,8 @@ function render() {
         : "Click a helmet to pick a team  ·  Enter to kick off",
       matching: "Local simulation  ·  Esc to cancel",
       list: "Arrow keys to browse  ·  Enter to select",
-      call: g?.waiting
-        ? "Waiting for play selection"
-        : mode === "call" && g.callWait[g.calls[g.off] < 0 ? g.off : 1 - g.off]
-          ? "Release the controls or click a play"
-          : g?.bookPage === "types"
-            ? g.off ? "X Run Defense  ·  Z Pass Defense" : "X Run  ·  Z Pass  ·  Right Special Teams"
-            : g?.off === 0 && g.bookPage === "special"
-              ? "P Punt  ·  F Field Goal  ·  Esc Back"
-              : "Click a play or press 1–8",
+      call: g?.waiting ? "Waiting for play selection" :
+        (touchLayout.matches ? "Tap" : "Click") + (g?.bookPage === "types" ? " a category" : " a play"),
       ready:
         game && playing(g.off)
           ? g.pass
@@ -14959,7 +14917,7 @@ function render() {
       : "Live tip · Arrows to pursue";
   if (mode === "live" && g.loose)
     hint = "Loose ball · Hold arrows to run if your team recovers";
-  if (kickPrompt()) hint = "Arrows to choose  ·  Enter to select  ·  Esc to go for it";
+  if (kickPrompt()) hint = touchLayout.matches ? "Tap an option" : "Click an option";
   if (overlay) hint = "Esc to go back";
   if ($("#hint").textContent !== hint) $("#hint").textContent = hint;
 }
@@ -15505,19 +15463,7 @@ function showActions() {
   let x = "",
     z = "";
   if (overlay) x = "CLOSE";
-  else if (kickPrompt()) {
-    x = "SELECT";
-    z = "GO FOR IT";
-  } else if (mode === "call" && g.bookPage === "types") {
-    x = g.off ? "RUN D" : "RUN";
-    z = g.off ? "PASS D" : "PASS";
-  } else if (mode === "call" && playing(g.off) && g.bookPage === "special") {
-    x = "PUNT";
-    z = "FIELD GOAL";
-  } else if (mode === "call") {
-    x = "TOP";
-    z = "BOTTOM";
-  } else if (mode === "ready") {
+  else if (mode === "ready") {
     x = g.off ? "SWITCH" : "SNAP";
     if (g.off) z = "SWITCH";
     else if (g.pass) z = "TARGET";
