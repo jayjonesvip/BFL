@@ -33,9 +33,9 @@ const { chromium } = require("playwright-core"),
       g.line = g.spot + 48;
       render();
     });
-    await p.click("#pause");
+    await p.click("#playGuide");
     assert.equal(await p.locator("#font-choice").count(), 0);
-    await p.click("#pause");
+    await p.click("#closeGuide");
     await p.evaluate(() => {
       render();
       if (!fontAt(20).includes("Anton") || !document.fonts.check(fontAt(20)))

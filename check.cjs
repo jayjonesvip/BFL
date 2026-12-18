@@ -73,7 +73,11 @@ const { chromium } = require("playwright-core"),
     );
     console.log("BFL roster, colors, branding, scores and cutaways passed");
     await ev("goMenu();render()");
-    await p.click("#aspect");
+    await p.click("#homeBtn");
+    await p.click("#prefBtn");
+    await p.selectOption("#viewtype","classic");
+    await p.click("#music-close");
+    await p.click("#startBtn");
     await p.keyboard.press("Enter");
     await p.evaluate(() => {
       drive(0, 200);

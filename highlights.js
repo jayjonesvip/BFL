@@ -1,5 +1,7 @@
 function confirmAction(title, message, label, action) {
   const dialog = $("#confirmAction");
+  dialog.classList.toggle("gameExit", !!g && mode === "call" && !overlay);
+  dialog.querySelector("[value=cancel]").textContent = dialog.classList.contains("gameExit") ? "Keep playing" : "Cancel";
   $("#confirmTitle").textContent = title;
   $("#confirmText").textContent = message;
   $("#confirmYes").textContent = label;

@@ -115,10 +115,6 @@ nav button:hover,nav button:focus-visible,#review button:hover{border-color:#60d
 nav svg{color:#67decf}#hint{color:#b7cfdf}
 #music-panel{background:#0a1c2e;border-color:#497991;border-radius:6px}
 main.live nav > :is(#audio,#help),main.live:not(.options) nav > :is(#music,#full,#aspect){display:none}
-main.live #pause{order:1}
-#pause{width:44px;height:44px;border-radius:50%;padding:0}
-#pause svg{width:24px;height:24px}
-#pause[aria-expanded=true]{background:#224e61;border-color:#68e6d1}
 @media (pointer:coarse),(max-width:720px){
  #aspect,#full,#hint{display:none}
  main:not(.live) nav button{font-size:16px;min-height:44px;min-width:27%;padding-inline:6px}
@@ -1220,6 +1216,47 @@ summary:hover .match-line {
 .league-score.user-game{box-shadow:inset 3px 0 var(--amber);background:#49371e;color:white}
 .league-score.user-game .league-winner{color:var(--amber)}
 
+/* Keep play decisions and game actions together. */
+#titleActions .tools.extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#titleActions .extras :is(#reelBtn,#trophyBtn,#filmBtn){
+  flex-direction:column;gap:5px;min-height:clamp(55px,8.5dvh,80px);
+  padding:6px 1px;font-size:clamp(13px,min(4vw,2dvh),19px);
+  line-height:1.15;white-space:nowrap;background:linear-gradient(#19384f,#0c2539);
+  color:var(--paper);border-color:#40657e
+}
+#titleActions .extras svg{color:var(--mint);width:1.3em;height:1.3em}
+#titleActions #trophyBtn svg{color:var(--amber)}
+#titleActions .extras button:is(:hover,:focus-visible){outline:2px solid var(--mint)}
+#titleActions .tools:not(.extras) button{min-height:40px;font-size:clamp(15px,2dvh,19px);color:#c1d8e6}
+#music-panel h3{color:var(--mint);text-transform:uppercase;font-size:16px;letter-spacing:.07em;margin:12px 0 6px}
+#music-panel .row[hidden],#playTools[hidden],main.live nav,nav #full{display:none!important}
+#music-panel .row:not(:first-child){padding:3px 0}
+#tracks{border-block:1px solid #32506a;padding:10px 0;margin:10px 0}
+#tracks summary{cursor:pointer;color:var(--mint);text-transform:uppercase}
+#playTools{display:flex;gap:clamp(5px,1vw,10px);padding:9px 10px;background:#0c2031;margin-top:4px;border:1px solid #2f4f65;border-radius:0 0 6px 6px}
+#playTools button{min-height:40px;gap:8px;font-size:clamp(14px,1.6vw,19px);padding:5px clamp(7px,2vw,26px);text-transform:uppercase;color:var(--paper);background:linear-gradient(#1b3a51,#10283e);border-color:#43637b}
+#playTools svg{display:block;width:1.25em;height:1.25em;color:var(--mint)}
+#playTools #lastPlay{color:var(--amber);border-color:#806b42;background:#262d33}
+#playTools #exitGame{margin-left:auto;color:#ffae98;border-color:#75464a;background:#2c2029}
+#playTools :is(#lastPlay,#exitGame) svg{color:inherit}
+#playTools button:disabled{opacity:.45;cursor:default}
+#playTools button:enabled:is(:hover,:focus-visible){outline:2px solid var(--mint);filter:brightness(1.12)}
+#confirmAction.gameExit form button{flex:1;text-transform:uppercase}
+#confirmAction.gameExit [value=cancel]{background:var(--amber);color:var(--ink)}
+#confirmAction.gameExit #confirmYes{background:#282637;color:#ffae98}
+@media(pointer:fine) and (min-width:721px){
+ main.live:not(.reviewing){width:min(96vw,calc((100dvh - var(--bar-height,0px) - 96px)*var(--ratio)),var(--cap))}
+ main.live:not(.reviewing):has(#playTools[hidden]){width:min(96vw,calc((100dvh - var(--bar-height,0px) - 38px)*var(--ratio)),var(--cap))}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ main.live.classic.can-expand:not(.reviewing) nav{display:flex!important}
+ main.live.classic.can-expand:not(.reviewing) nav #full{display:inline-flex!important}
+ main.live.classic #playTools{position:absolute;right:var(--mid);transform:translate(50%,-50%);top:55%;width:min(164px,calc(var(--room) - 16px));flex-direction:column;gap:2dvh;background:none;border:none;margin:0;padding:0;z-index:3}
+ main.live.classic #playTools button{width:100%;padding:4px 0;gap:5px;font-size:clamp(13px,3.7dvh,18px);min-height:clamp(40px,12dvh,54px)}
+ #playTools #exitGame{margin-top:3dvh}
+}
+@media(max-width:580px){#playTools button{padding:4px;gap:3px;font-size:13px}#playTools svg{display:none}}
+
 #titleActions .extras { margin-top: 0; container-type: inline-size }
 #titleActions .extras #trophyBtn {
   padding-inline: 3px;
@@ -1411,11 +1448,11 @@ summary:hover .match-line {
  }
  main.live.classic.field-view #fieldInfo:is([data-role="carry"],[data-role="notice"]){color:#ffce53}
  main.live.classic.field-view #fieldInfo[data-role="target"]{color:#ff91d4}
- main.live.classic #game-stats,main.live.classic nav>:not(#pause,#full){display:none!important}
+ main.live.classic #game-stats,main.live.classic nav>:not(#full){display:none!important}
  main.live.classic.can-expand nav #full{display:inline-flex;padding:0}
  main.live.classic nav{flex-wrap:nowrap;gap:6px;position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
- main.live.classic :is(#pause,#full){width:min(calc(var(--room) / 2 - 5px),clamp(38px,11dvh,48px));height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
- main.live.classic :is(#pause,#full) svg{color:#68e4d0;width:55%;height:55%}
+ main.live.classic #full{width:min(calc(var(--room) / 2 - 5px),clamp(38px,11dvh,48px));height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
+ main.live.classic #full svg{color:#68e4d0;width:55%;height:55%}
  main.live.classic:not(.reviewing,.calling) #pad{display:contents}
  main.live.classic.calling #pad{display:none}
  /* Capture off-center thumb starts across the lower rail, below the field. */
@@ -1693,12 +1730,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
     <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
-    <button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
-    <div class="tools extras">
+    <div class="tools extras"><button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
       <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
       <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
     </div>
-    <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
+    <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg>Settings</button></div>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
@@ -1709,7 +1745,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <section id="reelEmpty" hidden>
     <ol>
       <li>Finish a play in <b>Exhibition</b> or <b>Road to Glory</b>.</li>
-      <li>Before the next snap, tap the <b>gear</b> and choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
+      <li>At play selection, choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
       <li>Choose <b>Save highlight</b> in Instant Replay.</li>
     </ol>
     <small>Highlights stay in this browser on this device.</small>
@@ -1777,6 +1813,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <p class="game-intro">For a single game, choose Exhibition and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
 <main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
+<div id="playTools" role="group" aria-label="Between plays" hidden>
+<button id="lastPlay" disabled><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/><path fill="currentColor" stroke="none" d="M10 8l6 4-6 4z"/></svg>Replay</button>
+<button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
+<button id="playGuide" aria-haspopup="dialog">Controls</button>
+<button id="exitGame" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M11 4H4v16h7M9 12h12m-5-5 5 5-5 5"/></svg><span>Exit game</span></button>
+</div>
 <div id="game-stats">
 <table aria-label="Game stats">
 <thead><tr><th scope="col">TEAM</th><th scope="col">RUSH YDS</th><th scope="col">PASS YDS</th><th scope="col">TURNOVERS</th></tr></thead>
@@ -1788,12 +1830,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </div>
 <nav>
 <button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><button id="navRecord" aria-haspopup="dialog" title="View game history"></button>
-<div id="hint"></div>
-<button id="pause" hidden aria-label="Game options" title="Pause and game options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
-<button id="aspect" hidden title="Change field view">16:9</button>
+
+
+
 <button id="help" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
-<button id="music" aria-haspopup="dialog">Settings</button>
-<button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
+
+
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
 <svg id="railBrand" viewBox="0 0 610 195" aria-hidden="true"><use href="#brandArt"/></svg>
@@ -1833,24 +1875,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.9+d7281506b4</span><button id="music-close" autofocus>Done</button></div>
-<div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.10+9214ab987b</span><button id="music-close" autofocus>Done</button></div>
+<h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
-<div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
-<label for="track">Soundtrack</label>
-<select id="track"></select>
-<div class="row"><button id="track-prev">Previous</button><button id="listen">Play</button><button id="track-next">Next</button></div>
-<div id="music-state" role="status"></div>
-<hr>
+<div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
 <div class="row"><label for="music-level">Music volume</label><output id="level-label" for="music-level"></output></div>
 <input id="music-level" type="range" min="0" max="100" value="42">
 <div class="row"><label for="effects-level">Game effects</label><output id="effects-label" for="effects-level"></output></div>
 <input id="effects-level" type="range" min="0" max="100" value="62">
 <div class="row"><label for="crowd-level">Stadium crowd</label><output id="crowd-label" for="crowd-level"></output></div>
 <input id="crowd-level" type="range" min="0" max="100" value="52">
+<details id="tracks"><summary>Soundtrack &amp; themes</summary><label for="track">Soundtrack</label>
+<select id="track"></select>
+<div class="row"><button id="track-prev">Previous</button><button id="listen">Play</button><button id="track-next">Next</button></div>
+<div id="music-state" role="status"></div>
+<hr>
 <label for="field-mode">On-field themes</label>
 <select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
-<label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
+</details><label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
 </dialog>
 <dialog id="rotate" aria-labelledby="rotate-title">
 <svg viewBox="0 0 80 80" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -6213,7 +6255,7 @@ function createMusicPlayer() {
     sync();
     updatePanel();
   }
-  $("#prefBtn").onclick = $("#music").onclick = () => {
+  $("#prefBtn").onclick = () => {
     held.clear();
     unlock();
     testing = false;
@@ -11372,7 +11414,7 @@ function modal() {
     );
     lettering(
       touch
-        ? "TAP THE GEAR TO PAUSE OR WATCH A REPLAY"
+        ? "REPLAY AND SOUND ARE ON THE PLAY SCREEN"
         : "ESC   PAUSE       R   REPLAY       H   HELP",
       x,
       y + 65,
@@ -11391,44 +11433,9 @@ function modal() {
       true,
     );
   } else {
-    const exit = overlay === "end",
-      saved = replay.available();
-    const height = exit ? 130 : saved ? 180 : 147,
-      top = y - height / 2;
-    panel(x - 103, top, 206, height, 5, navy, "#39647c");
-    ribbon(x - 100, top + 3, 200, 31, "#14354c");
-    badge(ctx, x - 76, top + 18, 33);
-    lettering(
-      exit ? (g.road ? "EXIT TO SEASON?" : "END THIS GAME?") : "GAME PAUSED",
-      x + 12,
-      top + 18,
-      10,
-      white,
-      "center",
-    );
-    actionButton("RESUME", x - 92, top + 41, 184, 32, pause, true);
-    if (exit) {
-      actionButton("CONFIRM EXIT", x - 92, top + 81, 184, 32, g.road ? () => leaveRoad(false) : goMenu);
-      return;
-    }
-    actionButton("CONTROLS", x - 92, top + 79, 89, 28, help);
-    actionButton(
-      sound ? "SOUND ON" : "SOUND OFF",
-      x + 3,
-      top + 79,
-      89,
-      28,
-      toggleSound,
-    );
-    if (saved) actionButton("REPLAY", x - 92, top + 113, 184, 27, replay.open);
-    actionButton(
-      g.road ? "SAVE & EXIT" : "TEAM SELECT",
-      x - 92,
-      top + (saved ? 146 : 113),
-      184,
-      27,
-      () => (overlay = "end"),
-    );
+    panel(x - 93, y - 34, 186, 68, 5, navy, "#39647c");
+    lettering("GAME PAUSED", x, y - 17, 10, white, "center");
+    actionButton("RESUME", x - 81, y - 2, 162, 27, pause, true);
   }
 }
 function matchReport(final) {
@@ -15020,6 +15027,8 @@ function installFilmRoom() {
 
 function confirmAction(title, message, label, action) {
   const dialog = $("#confirmAction");
+  dialog.classList.toggle("gameExit", !!g && mode === "call" && !overlay);
+  dialog.querySelector("[value=cancel]").textContent = dialog.classList.contains("gameExit") ? "Keep playing" : "Cancel";
   $("#confirmTitle").textContent = title;
   $("#confirmText").textContent = message;
   $("#confirmYes").textContent = label;
@@ -15208,8 +15217,8 @@ function openGuide() {
     ["Kick in air", "X cycle / Z nearest"],
     ["Defender dive / hit stick", "Z / X"],
     ["Escape / shed / tackle", "Tap X"],
-    ["Pause", touch ? "Gear" : "Esc"],
-    ["Replay", touch ? "Gear → Replay" : "R"],
+    ["Game options", "Between plays"],
+    ["Replay", touch ? "Playbook → Replay" : "R"],
   ]) {
     const row = document.createElement("p"),
       value = document.createElement("span");
@@ -15247,7 +15256,7 @@ function installTutorial() {
       ["Move the chains", (touch ? "Tap" : "Click") + " Run, then a play. Press [X] to snap. Run past the gold line for a first down. Use [X] to truck or [Z] to dive."],
       ["Find a receiver", "Choose Pass. Press [Z] to cycle the pink route, then [X] to snap. You can still change targets with [Z]. Press [X] again to throw."],
       ["Make the stop", "Pick a defense. Use [X] or [Z] to switch before the snap. Stay with your defender and chase the red marker. [X] hits hard. [Z] dives."],
-      ["Save a big play", "After the whistle, " + (touch ? "open the gear and tap Replay" : "press R for Replay") + ". Choose Save highlight to keep the play in Highlight Reel on this device."],
+      ["Save a big play", "After the whistle, " + (touch ? "tap Replay at play selection" : "press R for Replay") + ". Choose Save highlight to keep the play in Highlight Reel on this device."],
     ];
     const [title, body] = lessons[page];
     $("#lessonTitle").textContent = "First game  ·  " + (page + 1) + "/" + lessons.length + "    /    " + title;
@@ -15297,8 +15306,8 @@ function installShell() {
   installRecord();
   installHighlights(installFilmRoom());
   $("#guideBtn").prepend($("#help svg").cloneNode(true));
-  for (const btn of ["#prefBtn", "#music"])
-    $(btn).prepend($("#pause svg").cloneNode(true));
+  $("#playGuide").prepend($("#help svg").cloneNode(true));
+  $("#playGuide").onclick = openGuide;
   $("#guideBtn").onclick = $("#help").onclick = openGuide;
   $("#guide").onclose = () => {
     if (!atTitle) canvas.focus({ preventScroll: true });
@@ -15307,9 +15316,6 @@ function installShell() {
   $("#startBtn").onclick = launchMatchup;
   $("#homeBtn").onclick = showTitle;
   $("#qtime").onchange = (e) => setQuarterLength(Number(e.target.value));
-  $("#viewtype").onchange = (e) => {
-    if ((e.target.value === "wide") !== wideField) $("#aspect").click();
-  };
   // Share the stadium across menus and redraw only when its size changes.
   let lastSize = "";
   new ResizeObserver(([entry]) => {
@@ -16080,24 +16086,18 @@ function needsRotation() {
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
 if (BFL_DATA.modern) {
-  const toggle = $("#aspect");
+  const toggle = $("#viewtype");
   let preferredWide = readSetting("field") !== "4:3";
   function showAspect() {
     wideField = preferredWide && !compactField.matches;
-    toggle.hidden = false;
-    toggle.textContent = wideField ? "16:9" : "4:3";
-    toggle.title = "Switch gameplay to " + (wideField ? "4:3" : "16:9");
-    toggle.setAttribute(
-      "aria-label",
-      "Field view " + toggle.textContent + ". " + toggle.title,
-    );
+    toggle.value = wideField ? "wide" : "classic";
     main.classList.toggle("wide", wideField);
     main.classList.toggle("classic", !wideField);
   }
   compactField.addEventListener("change", showAspect);
   showAspect();
-  toggle.onclick = () => {
-    preferredWide = !preferredWide;
+  toggle.onchange = () => {
+    preferredWide = toggle.value === "wide";
     showAspect();
     saveSetting("field", preferredWide ? "16:9" : "4:3");
   };
@@ -16147,18 +16147,21 @@ function render() {
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
   main.classList.toggle("live", game);
-  main.classList.toggle("options", overlay === "pause" && !touchLayout.matches);
   main.classList.toggle("wide", wideField);
   main.classList.toggle("classic", !wideField);
   const tallList = mode === "list" && cityPortrait.matches;
   main.classList.toggle("city-list", tallList);
   fitDisplay(w, mobileField ? 215 : wideStands ? 240 : game ? 224 : tallList ? 540 : 256);
-  $("#pause").hidden = !game || mode === "final";
-  const expanded = String(!!overlay && overlay !== "replay");
-  if ($("#pause").getAttribute("aria-expanded") !== expanded)
-    $("#pause").setAttribute("aria-expanded", expanded);
   hits = [];
   replay.update();
+  const tools = $("#playTools");
+  const showTools = game && mode === "call" && !overlay && !g.waiting;
+  if (tools.hidden === showTools) tools.hidden = !showTools;
+  if (showTools) {
+    const label = g.road ? "Save & exit" : "Exit game";
+    if ($("#exitGame span").textContent !== label) $("#exitGame span").textContent = label;
+    if ($("#lastPlay").disabled === replay.available()) $("#lastPlay").disabled = !replay.available();
+  }
   if (overlay === "replay") {
     replay.draw();
     canvas.style.cursor = "default";
@@ -16170,77 +16173,7 @@ function render() {
   canvas.style.cursor = hits.some((r) => inside(r.x, r.y, r.w, r.h))
     ? "pointer"
     : "default";
-  let hint =
-    {
-      menu: BFL_DATA.modern
-        ? onlineSimEnabled
-          ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
-          : "Click a team to change it  ·  Enter Kick Off"
-        : "Click a helmet to pick a team  ·  Enter to kick off",
-      matching: "Local simulation  ·  Esc to cancel",
-      list: "Arrow keys to browse  ·  Enter to select",
-      call: g?.waiting ? "Waiting for play selection" :
-        (touchLayout.matches ? "Tap" : "Click") + (g?.bookPage === "types" ? " a category" : " a play"),
-      ready:
-        game && playing(g.off)
-          ? g.pass
-            ? "X to snap  ·  Z to cycle receivers"
-            : "X to snap  ·  Arrows to move"
-          : "X or Z to switch before the snap",
-      live:
-        game && playing(g.off)
-          ? g.grab
-            ? "Tap X to break free"
-            : g.flight
-              ? "Hold arrows to run after the catch"
-              : g.pending || g.release
-                ? "Throw queued  ·  " + last(g.targets[g.target].p)
-                : g.pass
-                  ? "X to throw  ·  Z to cycle receivers"
-                  : !g.open && !g.returning && !g.completed
-                    ? "Hold arrows to run after the exchange"
-                    : "Arrows to run  ·  X truck  ·  Z dive"
-          : "Arrows to pursue",
-      kick:
-        game && playing(g.kicker)
-          ? goalKick()
-            ? "Press X or click when the meter reaches center"
-            : "Press X or click to kick"
-          : game && goalKick()
-            ? "Opponent kicking"
-            : "Get ready to return",
-      airKick:
-        game && goalKick()
-          ? "Kick in flight"
-          : game && g.kicker
-            ? "Hold arrows to steer the return"
-            : "Cover the return",
-      break:
-        g?.q === 3
-          ? "Tap the screen or press a game key to skip halftime"
-          : "Enter to continue",
-      dead: "Play complete",
-      final: g?.road ? "Enter season board  ·  Esc home" : BFL_DATA.modern
-        ? "Enter rematch  ·  N next rival  ·  Esc menu"
-        : "Enter for a new match",
-    }[mode] || "H for controls   ·   Esc to pause";
-  if (coveringKick() || defendingPlay()) {
-    const [x, z] = defenseActions(defenders()[g.chosen]);
-    if (x === "SWITCH") hint = "X to cycle  ·  Z for nearest to the landing spot";
-    else if (x === "TACKLE") hint = "Tap X to tackle";
-    else if (x === "SHED") hint = "Tap X to shed the block";
-    else if (z === "DIVE") hint = (x ? "X for hit stick  ·  " : "") + "Z to dive";
-    else if (g.grab) hint = "Tackle in progress";
-  }
-  if (mode === "live" && g.flight?.tip)
-    hint = playing(g.off)
-      ? "Live tip · Hold arrows to run after the catch"
-      : "Live tip · Arrows to pursue";
-  if (mode === "live" && g.loose)
-    hint = "Loose ball · Hold arrows to run if your team recovers";
-  if (kickPrompt()) hint = touchLayout.matches ? "Tap an option" : "Click an option";
-  if (overlay) hint = "Esc to go back";
-  if ($("#hint").textContent !== hint) $("#hint").textContent = hint;
+
 }
 
 function drawGame(reviewing) {
@@ -16550,6 +16483,7 @@ function press(code) {
   if (kickPrompt() && esc) return setKickPrompt(false);
   if (esc && mode === "call" && !g.waiting && g.bookPage !== "types")
     return openBook("types");
+  if (mode === "call" && (esc || code === "Space" || (start && !kickPrompt()))) return;
   if (esc || code === "Space") {
     pause();
     return;
@@ -16657,6 +16591,7 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
+  if (e.target.closest?.("#playTools") && ["Enter","Space"].includes(e.code)) return;
   if (atTitle) {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     if (e.target.tagName === "BUTTON" && ["Enter", "Space"].includes(e.code))
@@ -16900,7 +16835,22 @@ for (let b of document.querySelectorAll("#pad button")) {
         b.classList.remove("held");
       };
 }
-$("#pause").onclick = pause;
+$("#lastPlay").onclick = () => { replay.open(); render(); };
+$("#exitGame").onclick = () => {
+  if (!g || mode !== "call") return;
+  held.clear();
+  const match = g;
+  const road = !!g.road;
+  confirmAction(road ? "Save and exit?" : "Exit game?",
+    road ? "Return to the season board? You can resume from this down." :
+      "Leave this exhibition and return to the main menu? Your progress in this game will be lost.",
+    road ? "Save and exit" : "Exit game", () => {
+      if (g !== match) return;
+      if (road) { checkpoint(); leaveRoad(false); }
+      else { goMenu(); showTitle(); }
+      render();
+    });
+};
 function showSound() {
   $("#master").checked = sound;
   $("#audio span").textContent = sound ? "Sound on" : "Sound off";
@@ -16933,6 +16883,8 @@ function updateFullscreen() {
   sizeDirty = true;
   if (!fullElement()) mobileFullscreen = false;
   main.classList.toggle("can-expand", canExpand());
+  $("#screenToggle").textContent = fullElement() ? "Exit fullscreen" : "Enter fullscreen";
+  $("#screenRow").hidden = !fullElement() && !canExpand();
 }
 function leaveGameFullscreen() {
   if (!mobileFullscreen || !fullElement()) return;
@@ -16956,10 +16908,10 @@ async function expandGame() {
 document.addEventListener("fullscreenchange", updateFullscreen);
 document.addEventListener("webkitfullscreenchange", updateFullscreen);
 updateFullscreen();
-$("#full").onclick = () => {
+$("#screenToggle").onclick = $("#full").onclick = () => {
   if (mobile.matches && g) return expandGame();
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
+  if (fullElement()) exitScreen?.call(document);
+  else enterScreen?.call(rootScreen);
 };
 document.querySelector("nav").addEventListener("click", () => {
   if (!atTitle && !soundtrack.open() && !$("#guide").open && !$("#history").open) canvas.focus();
@@ -16967,7 +16919,7 @@ document.querySelector("nav").addEventListener("click", () => {
 });
 window.addEventListener("blur", () => {
   held.clear();
-  if (g && !rotationNotice.open && !overlay && mode !== "final") overlay = "pause";
+  if (g && !rotationNotice.open && !overlay && mode !== "call" && mode !== "final") overlay = "pause";
 });
 const soundtrack = createMusicPlayer(),
   replay = createReplay();
@@ -16989,7 +16941,7 @@ let previous = 0,
 function frame(t) {
   lag += Math.min(100, t - previous);
   previous = t;
-  if (needsRotation() || rotationNotice.open || atTitle) lag = 0;
+  if (needsRotation() || rotationNotice.open || atTitle || $("#guide").open || $("#confirmAction").open) lag = 0;
   while (lag >= 1000 / 60) {
     if (overlay === "replay") replay.tick();
     else if (!soundtrack.open()) step();
@@ -17017,7 +16969,7 @@ function syncRotation() {
   lag = 0;
   if (blocked) {
     const starting = g && gameOnScreen !== g && !overlay;
-    if (g && !starting && !overlay && mode !== "final") overlay = "pause";
+    if (g && !starting && !overlay && mode !== "call" && mode !== "final") overlay = "pause";
     rotationNotice.classList.toggle("landscape", !!g);
     $("#rotate-title").textContent = g ? "ROTATE TO LANDSCAPE" : "ROTATE TO PORTRAIT";
     $("#rotate-detail").textContent = !g

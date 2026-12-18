@@ -24,7 +24,7 @@ const { chromium } = require("playwright-core"),
       page
         .locator("nav button:visible,nav select:visible")
         .evaluateAll((elements) => elements.map((el) => el.id));
-    assert.deepEqual(await visibleNav(), ["homeBtn", "help", "music"]);
+    assert.deepEqual(await visibleNav(), ["homeBtn", "help"]);
     const tapMenu = async (x, y) => {
       const field = await page.locator("canvas").boundingBox();
       const [w, h] = await ev("[viewWidth(),viewHeight()]");
@@ -90,24 +90,20 @@ const { chromium } = require("playwright-core"),
     assert(await ev("mode==='kick' && !overlay && !rotationNotice.open"));
     await ev("drive(0,320);g.calls=[1,6];lineup();render()");
     assert.equal(await art.isVisible(), false);
-    assert.deepEqual(await visibleNav(), ["pause"]);
+    assert.deepEqual(await visibleNav(), []);
     const totals = () => ev(
       "Array.from(document.querySelectorAll('#game-stats tbody tr'), row => Array.from(row.cells, c => c.textContent))",
     );
     assert.deepEqual(await totals(), [["RNO", "0", "0", "0"], ["ABQ", "0", "0", "0"]]);
-    const frame = await ev("g.frame");
-    await page.tap("#pause");
-    assert.deepEqual(await ev("step();[overlay,g.frame]"), ["pause", frame]);
-    assert.deepEqual(await visibleNav(), ["pause"]);
+    assert(!(await page.isVisible("#playTools")));
+    await ev("drive(0,320);render()");
     const soundOn = await ev("sound");
-    await tapMenu(195, 133);
+    await page.tap("#audio");
     assert.equal(await ev("sound"), !soundOn);
-    await tapMenu(100, 133);
-    assert.equal(await ev("overlay"), "help");
-    await tapMenu(149, 199);
-    assert.equal(await ev("overlay"), "pause");
-    await tapMenu(149, 95);
-    assert.equal(await ev("overlay"), "");
+    await page.tap("#playGuide");
+    assert(await page.isVisible("#guide"));
+    await page.tap("#closeGuide");
+    await ev("g.calls=[1,6];lineup();render()");
     const client = await page.context().newCDPSession(page);
     const touch = (type, ...touchPoints) =>
       client.send("Input.dispatchTouchEvent", { type, touchPoints });
@@ -160,8 +156,7 @@ const { chromium } = require("playwright-core"),
       "for(let i=0;i<20;i++)step();endOfPlay(340,'');for(let i=0;i<134&&mode==='dead';i++)step();render()",
     );
     assert.equal(await ev("replay.available()"), true);
-    await page.tap("#pause");
-    await tapMenu(149, 148);
+    await page.tap("#lastPlay");
     assert.equal(await ev("overlay"), "replay");
     assert.equal(await page.locator("#game-stats").isVisible(), false);
     const replayBox = await page.locator("#review").boundingBox();
@@ -198,7 +193,7 @@ const { chromium } = require("playwright-core"),
       assert.equal(await bounds("#fire button:first-child"), null);
       await ev("drive(1,400);g.calls=[1,5];lineup();render()");
       const pad = await bounds("#cross");
-      const gear = await bounds("#pause");
+      assert.equal(await bounds("#playTools"), null);
       const top = await bounds('#fire [data-key="KeyX"]');
       const bottom = await bounds('#fire [data-key="KeyZ"]');
       assert(!(await page.locator("#game-stats").isVisible()));
@@ -213,7 +208,7 @@ const { chromium } = require("playwright-core"),
       assert(gap >= 8 && Math.abs(gap - left.x) < 1);
       assert(right.x + right.width <= pad.x + pad.width - 3);
       assert(top.x > field.x + field.width && top.x === bottom.x);
-      assert(gear.y + gear.height < top.y && top.y + top.height < bottom.y);
+      assert(top.y + top.height < bottom.y);
       assert(bottom.y + bottom.height + 24 < height && bottom.y + bottom.height > height * 0.83);
       assert.equal(await ev("viewWidth()"), 298);
       assert(await ev("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight"));
@@ -287,7 +282,7 @@ const { chromium } = require("playwright-core"),
     await rotate(844, 390);
     assert(!(await notice.isVisible()));
     assert.equal(await ev("overlay"), "pause");
-    await tapMenu(149, 95);
+    await tapMenu(149, 122);
     assert.deepEqual(await ev("step();[overlay,g.frame]"), ["", at + 1]);
     assert.equal(await ev("viewWidth()"), 298);
     await ev("goMenu();render()");

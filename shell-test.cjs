@@ -31,6 +31,7 @@ const url =
     await p.click("#prefBtn");
     await p.selectOption("#qtime", "2");
     await p.selectOption("#viewtype", "classic");
+    await p.click("#tracks summary");
     await p.selectOption("#field-mode", "62");
     await p.click("#music-enabled");
     await p.click("#master");
@@ -53,7 +54,8 @@ const url =
     assert(await ev("!!exhibitionStadium && getComputedStyle($('#skyline')).filter.includes('blur')"));
     await p.click("#help");
     await key("Escape");
-    await p.click("#music");
+    await p.click("#homeBtn");
+    await p.click("#prefBtn");
     assert.deepEqual(
       await ev(
         `[quarters,wideField,sound,$('#field-mode').value,$('#music-enabled').checked,$('#music-level').value,$('#effects-level').value]`,
@@ -61,6 +63,7 @@ const url =
       [2, false, false, "62", false, "28", "75"],
     );
     await p.click("#music-close");
+    await p.click("#startBtn");
     await key("u");
     await key("Enter");
     assert.equal(await ev("g.period"), 7200);

@@ -67,10 +67,10 @@ const url =
       7200,
     ]);
     await ev(
-      "drive(0,320);g.q=3;g.time=1234;g.score=[10,14];g.down=3;g.stats[0].rushing=19;call();pause();render()",
+      "drive(0,320);g.q=3;g.time=1234;g.score=[10,14];g.down=3;g.stats[0].rushing=19;call();render()",
     );
-    // Exit via the actual pause actions.
-    await ev("hits.at(-1).act();render();hits.at(-1).act();render()");
+    await click("exitGame");
+    await click("confirmYes");
     await portrait();
     await p.waitForFunction("!document.fullscreenElement");
     await click("roadHome");

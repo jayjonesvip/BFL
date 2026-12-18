@@ -11,8 +11,8 @@ const { chromium } = require("playwright-core"),
         require("path").resolve("BFL - Bigtime Football League.html"),
       ).href,
     );
-    await p.click("#startBtn");
-    await p.click("#music");
+    await p.click("#prefBtn");
+    await p.click("#tracks summary");
     await p.click("#listen");
     const audio = await p.evaluate(() => {
       const all = [];
@@ -49,6 +49,7 @@ const { chromium } = require("playwright-core"),
         audio.playing.startsWith("Playing"),
     );
     await p.click("#music-close");
+    await p.click("#startBtn");
     assert.equal(await p.locator("#lineups, #lineup-panel").count(), 0);
     await p.keyboard.press("Enter");
     await p.evaluate(() => {

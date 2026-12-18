@@ -500,7 +500,7 @@ function modal() {
     );
     lettering(
       touch
-        ? "TAP THE GEAR TO PAUSE OR WATCH A REPLAY"
+        ? "REPLAY AND SOUND ARE ON THE PLAY SCREEN"
         : "ESC   PAUSE       R   REPLAY       H   HELP",
       x,
       y + 65,
@@ -519,44 +519,9 @@ function modal() {
       true,
     );
   } else {
-    const exit = overlay === "end",
-      saved = replay.available();
-    const height = exit ? 130 : saved ? 180 : 147,
-      top = y - height / 2;
-    panel(x - 103, top, 206, height, 5, navy, "#39647c");
-    ribbon(x - 100, top + 3, 200, 31, "#14354c");
-    badge(ctx, x - 76, top + 18, 33);
-    lettering(
-      exit ? (g.road ? "EXIT TO SEASON?" : "END THIS GAME?") : "GAME PAUSED",
-      x + 12,
-      top + 18,
-      10,
-      white,
-      "center",
-    );
-    actionButton("RESUME", x - 92, top + 41, 184, 32, pause, true);
-    if (exit) {
-      actionButton("CONFIRM EXIT", x - 92, top + 81, 184, 32, g.road ? () => leaveRoad(false) : goMenu);
-      return;
-    }
-    actionButton("CONTROLS", x - 92, top + 79, 89, 28, help);
-    actionButton(
-      sound ? "SOUND ON" : "SOUND OFF",
-      x + 3,
-      top + 79,
-      89,
-      28,
-      toggleSound,
-    );
-    if (saved) actionButton("REPLAY", x - 92, top + 113, 184, 27, replay.open);
-    actionButton(
-      g.road ? "SAVE & EXIT" : "TEAM SELECT",
-      x - 92,
-      top + (saved ? 146 : 113),
-      184,
-      27,
-      () => (overlay = "end"),
-    );
+    panel(x - 93, y - 34, 186, 68, 5, navy, "#39647c");
+    lettering("GAME PAUSED", x, y - 17, 10, white, "center");
+    actionButton("RESUME", x - 81, y - 2, 162, 27, pause, true);
   }
 }
 function matchReport(final) {

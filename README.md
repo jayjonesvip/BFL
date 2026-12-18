@@ -47,7 +47,7 @@ Each finished Road to Glory game advances one week, including losses and retries
 
 Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
 
-- **Save & Exit** in the pause menu returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
+- **Save & Exit** at play selection returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
 - **Restart / Change team** lets you pick your current team or a new one. Confirm **Start over** to replace your active season and saved game. Your lifetime record, completed game history, trophies and highlights carry over.
 - Select a crossed-off helmet to see the final score and team stats from that win. Select either team’s **Players** button to see individual stats for that game.
 - **Season Stats** tracks your players and winning streaks across completed season games. Exhibition results never change these totals or your next opponent.
@@ -106,13 +106,13 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 ## Controls
 
-On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** and turn sideways to play in fullscreen. If the browser bar stays visible, tap the expand icon beside the gear. Some in-app browsers restrict fullscreen. Opening BFL directly in your browser can help. Turning upright during play pauses the game. Turn back and tap **Resume**. Desktop keeps its field options and live stats panel.
+On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** and turn sideways to play in fullscreen. If the browser bar stays visible, tap the expand icon beside the field. Some in-app browsers restrict fullscreen. Opening BFL directly in your browser can help. Turning upright during play pauses the game. Turn back and tap **Resume**. Desktop keeps its field options and live stats panel.
 
 Steer in eight directions with the **thumbstick** at the bottom left. Lift your thumb to center it. Your player or target number appears above it. The bottom right has **X** above **Z**, with the current action under each button.
 
 The mobile camera stays wide before the snap and while the ball is in flight. It eases in by up to 12% as you run or pursue the ball carrier, then pulls back after the whistle. Your device’s reduced motion setting disables the zoom.
 
-On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. During a game, tap the gear to pause, check controls, toggle sound, or return to team selection. Replay appears in this menu when a play is available.
+On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. Between plays, choose **Replay**, **Sound**, **Controls** or **Exit Game**. Road to Glory offers **Save & Exit**. The main menu holds field view, fullscreen and audio settings.
 
 Each play card loops a sample 8-on-8 snap. Gold marks the runner and pink marks the primary receiver. On defense, dashed purple zones belong to linebackers and teal zones belong to defensive backs. The gold **Coach Pick** uses down, distance and field position. Use the tabs to change categories, or select a numbered card to call the play.
 
@@ -147,7 +147,7 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Defense | Choose **Run Defense** with **X** or **1**, or **Pass Defense** with **Z** or **2**. Pick a call, then cycle defenders with **X** or **Z** before the snap. Your choice locks at the snap. **Z** dives and **X** delivers a hit stick. Tap **X** to shed a block or finish a tackle. |
 | Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |
 | Special teams | On any down, open **Special Teams** to punt (**X** or **P**) or attempt a field goal (**Z** or **F**). Check your kicker’s range before choosing. Use **X** for power on punts or aim for the center on field goals and extra points. While covering a kickoff or punt, **X** cycles defenders and **Z** selects the one nearest the landing spot. Your choice locks when the return starts. |
-| Game | **Esc** pauses, **H** opens help and **R** opens replay after a play. |
+| Game | **Esc** pauses live action or returns to play types, **H** opens help and **R** opens replay after a play. |
 
 On offense, the fourth-down prompt highlights **Punt** on your side of midfield, **Field Goal** for attempts within your kicker’s range, and **Go for It** everywhere else, including midfield.
 

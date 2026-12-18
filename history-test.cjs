@@ -51,7 +51,8 @@ const url =
       render();
     });
     assert.deepEqual(await ev("started"), [144000, 96000]);
-    await p.click("#navRecord");
+    assert(!(await p.isVisible("#navRecord")));
+    await ev('$("#navRecord").click()');
     assert.equal(await ev("overlay"), "pause");
     assert.deepEqual(await ev("stopped"), [144000, 96000]);
     await p.keyboard.press("x");
@@ -187,7 +188,7 @@ const url =
     assert(!(await lines.isVisible()));
     await p.click("#older-games");
     assert.equal(await p.locator(".past-game").count(), 11);
-    await p.locator("summary").last().click();
+    await p.locator("#history summary").last().click();
     assert(await p.locator(".past-game table").last().isVisible());
     assert(!(await p.locator(".stat-views").last().isVisible()));
     assert.deepEqual(errors, []);

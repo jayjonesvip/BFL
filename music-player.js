@@ -336,7 +336,7 @@ function createMusicPlayer() {
     sync();
     updatePanel();
   }
-  $("#prefBtn").onclick = $("#music").onclick = () => {
+  $("#prefBtn").onclick = () => {
     held.clear();
     unlock();
     testing = false;

@@ -53,8 +53,8 @@ function openGuide() {
     ["Kick in air", "X cycle / Z nearest"],
     ["Defender dive / hit stick", "Z / X"],
     ["Escape / shed / tackle", "Tap X"],
-    ["Pause", touch ? "Gear" : "Esc"],
-    ["Replay", touch ? "Gear → Replay" : "R"],
+    ["Game options", "Between plays"],
+    ["Replay", touch ? "Playbook → Replay" : "R"],
   ]) {
     const row = document.createElement("p"),
       value = document.createElement("span");
@@ -92,7 +92,7 @@ function installTutorial() {
       ["Move the chains", (touch ? "Tap" : "Click") + " Run, then a play. Press [X] to snap. Run past the gold line for a first down. Use [X] to truck or [Z] to dive."],
       ["Find a receiver", "Choose Pass. Press [Z] to cycle the pink route, then [X] to snap. You can still change targets with [Z]. Press [X] again to throw."],
       ["Make the stop", "Pick a defense. Use [X] or [Z] to switch before the snap. Stay with your defender and chase the red marker. [X] hits hard. [Z] dives."],
-      ["Save a big play", "After the whistle, " + (touch ? "open the gear and tap Replay" : "press R for Replay") + ". Choose Save highlight to keep the play in Highlight Reel on this device."],
+      ["Save a big play", "After the whistle, " + (touch ? "tap Replay at play selection" : "press R for Replay") + ". Choose Save highlight to keep the play in Highlight Reel on this device."],
     ];
     const [title, body] = lessons[page];
     $("#lessonTitle").textContent = "First game  ·  " + (page + 1) + "/" + lessons.length + "    /    " + title;
@@ -142,8 +142,8 @@ function installShell() {
   installRecord();
   installHighlights(installFilmRoom());
   $("#guideBtn").prepend($("#help svg").cloneNode(true));
-  for (const btn of ["#prefBtn", "#music"])
-    $(btn).prepend($("#pause svg").cloneNode(true));
+  $("#playGuide").prepend($("#help svg").cloneNode(true));
+  $("#playGuide").onclick = openGuide;
   $("#guideBtn").onclick = $("#help").onclick = openGuide;
   $("#guide").onclose = () => {
     if (!atTitle) canvas.focus({ preventScroll: true });
@@ -152,9 +152,6 @@ function installShell() {
   $("#startBtn").onclick = launchMatchup;
   $("#homeBtn").onclick = showTitle;
   $("#qtime").onchange = (e) => setQuarterLength(Number(e.target.value));
-  $("#viewtype").onchange = (e) => {
-    if ((e.target.value === "wide") !== wideField) $("#aspect").click();
-  };
   // Share the stadium across menus and redraw only when its size changes.
   let lastSize = "";
   new ResizeObserver(([entry]) => {

@@ -756,24 +756,18 @@ function needsRotation() {
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
 if (BFL_DATA.modern) {
-  const toggle = $("#aspect");
+  const toggle = $("#viewtype");
   let preferredWide = readSetting("field") !== "4:3";
   function showAspect() {
     wideField = preferredWide && !compactField.matches;
-    toggle.hidden = false;
-    toggle.textContent = wideField ? "16:9" : "4:3";
-    toggle.title = "Switch gameplay to " + (wideField ? "4:3" : "16:9");
-    toggle.setAttribute(
-      "aria-label",
-      "Field view " + toggle.textContent + ". " + toggle.title,
-    );
+    toggle.value = wideField ? "wide" : "classic";
     main.classList.toggle("wide", wideField);
     main.classList.toggle("classic", !wideField);
   }
   compactField.addEventListener("change", showAspect);
   showAspect();
-  toggle.onclick = () => {
-    preferredWide = !preferredWide;
+  toggle.onchange = () => {
+    preferredWide = toggle.value === "wide";
     showAspect();
     saveSetting("field", preferredWide ? "16:9" : "4:3");
   };
@@ -823,18 +817,21 @@ function render() {
   let game = !!g,
     w = game ? (BFL_DATA.modern ? (wideField ? 398 : 298) : 256) : 352;
   main.classList.toggle("live", game);
-  main.classList.toggle("options", overlay === "pause" && !touchLayout.matches);
   main.classList.toggle("wide", wideField);
   main.classList.toggle("classic", !wideField);
   const tallList = mode === "list" && cityPortrait.matches;
   main.classList.toggle("city-list", tallList);
   fitDisplay(w, mobileField ? 215 : wideStands ? 240 : game ? 224 : tallList ? 540 : 256);
-  $("#pause").hidden = !game || mode === "final";
-  const expanded = String(!!overlay && overlay !== "replay");
-  if ($("#pause").getAttribute("aria-expanded") !== expanded)
-    $("#pause").setAttribute("aria-expanded", expanded);
   hits = [];
   replay.update();
+  const tools = $("#playTools");
+  const showTools = game && mode === "call" && !overlay && !g.waiting;
+  if (tools.hidden === showTools) tools.hidden = !showTools;
+  if (showTools) {
+    const label = g.road ? "Save & exit" : "Exit game";
+    if ($("#exitGame span").textContent !== label) $("#exitGame span").textContent = label;
+    if ($("#lastPlay").disabled === replay.available()) $("#lastPlay").disabled = !replay.available();
+  }
   if (overlay === "replay") {
     replay.draw();
     canvas.style.cursor = "default";
@@ -846,77 +843,7 @@ function render() {
   canvas.style.cursor = hits.some((r) => inside(r.x, r.y, r.w, r.h))
     ? "pointer"
     : "default";
-  let hint =
-    {
-      menu: BFL_DATA.modern
-        ? onlineSimEnabled
-          ? "Enter VS CPU  ·  O Online Sim  ·  S Shuffle"
-          : "Click a team to change it  ·  Enter Kick Off"
-        : "Click a helmet to pick a team  ·  Enter to kick off",
-      matching: "Local simulation  ·  Esc to cancel",
-      list: "Arrow keys to browse  ·  Enter to select",
-      call: g?.waiting ? "Waiting for play selection" :
-        (touchLayout.matches ? "Tap" : "Click") + (g?.bookPage === "types" ? " a category" : " a play"),
-      ready:
-        game && playing(g.off)
-          ? g.pass
-            ? "X to snap  ·  Z to cycle receivers"
-            : "X to snap  ·  Arrows to move"
-          : "X or Z to switch before the snap",
-      live:
-        game && playing(g.off)
-          ? g.grab
-            ? "Tap X to break free"
-            : g.flight
-              ? "Hold arrows to run after the catch"
-              : g.pending || g.release
-                ? "Throw queued  ·  " + last(g.targets[g.target].p)
-                : g.pass
-                  ? "X to throw  ·  Z to cycle receivers"
-                  : !g.open && !g.returning && !g.completed
-                    ? "Hold arrows to run after the exchange"
-                    : "Arrows to run  ·  X truck  ·  Z dive"
-          : "Arrows to pursue",
-      kick:
-        game && playing(g.kicker)
-          ? goalKick()
-            ? "Press X or click when the meter reaches center"
-            : "Press X or click to kick"
-          : game && goalKick()
-            ? "Opponent kicking"
-            : "Get ready to return",
-      airKick:
-        game && goalKick()
-          ? "Kick in flight"
-          : game && g.kicker
-            ? "Hold arrows to steer the return"
-            : "Cover the return",
-      break:
-        g?.q === 3
-          ? "Tap the screen or press a game key to skip halftime"
-          : "Enter to continue",
-      dead: "Play complete",
-      final: g?.road ? "Enter season board  ·  Esc home" : BFL_DATA.modern
-        ? "Enter rematch  ·  N next rival  ·  Esc menu"
-        : "Enter for a new match",
-    }[mode] || "H for controls   ·   Esc to pause";
-  if (coveringKick() || defendingPlay()) {
-    const [x, z] = defenseActions(defenders()[g.chosen]);
-    if (x === "SWITCH") hint = "X to cycle  ·  Z for nearest to the landing spot";
-    else if (x === "TACKLE") hint = "Tap X to tackle";
-    else if (x === "SHED") hint = "Tap X to shed the block";
-    else if (z === "DIVE") hint = (x ? "X for hit stick  ·  " : "") + "Z to dive";
-    else if (g.grab) hint = "Tackle in progress";
-  }
-  if (mode === "live" && g.flight?.tip)
-    hint = playing(g.off)
-      ? "Live tip · Hold arrows to run after the catch"
-      : "Live tip · Arrows to pursue";
-  if (mode === "live" && g.loose)
-    hint = "Loose ball · Hold arrows to run if your team recovers";
-  if (kickPrompt()) hint = touchLayout.matches ? "Tap an option" : "Click an option";
-  if (overlay) hint = "Esc to go back";
-  if ($("#hint").textContent !== hint) $("#hint").textContent = hint;
+
 }
 
 function drawGame(reviewing) {
@@ -1226,6 +1153,7 @@ function press(code) {
   if (kickPrompt() && esc) return setKickPrompt(false);
   if (esc && mode === "call" && !g.waiting && g.bookPage !== "types")
     return openBook("types");
+  if (mode === "call" && (esc || code === "Space" || (start && !kickPrompt()))) return;
   if (esc || code === "Space") {
     pause();
     return;
@@ -1333,6 +1261,7 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
+  if (e.target.closest?.("#playTools") && ["Enter","Space"].includes(e.code)) return;
   if (atTitle) {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     if (e.target.tagName === "BUTTON" && ["Enter", "Space"].includes(e.code))
@@ -1576,7 +1505,22 @@ for (let b of document.querySelectorAll("#pad button")) {
         b.classList.remove("held");
       };
 }
-$("#pause").onclick = pause;
+$("#lastPlay").onclick = () => { replay.open(); render(); };
+$("#exitGame").onclick = () => {
+  if (!g || mode !== "call") return;
+  held.clear();
+  const match = g;
+  const road = !!g.road;
+  confirmAction(road ? "Save and exit?" : "Exit game?",
+    road ? "Return to the season board? You can resume from this down." :
+      "Leave this exhibition and return to the main menu? Your progress in this game will be lost.",
+    road ? "Save and exit" : "Exit game", () => {
+      if (g !== match) return;
+      if (road) { checkpoint(); leaveRoad(false); }
+      else { goMenu(); showTitle(); }
+      render();
+    });
+};
 function showSound() {
   $("#master").checked = sound;
   $("#audio span").textContent = sound ? "Sound on" : "Sound off";
@@ -1609,6 +1553,8 @@ function updateFullscreen() {
   sizeDirty = true;
   if (!fullElement()) mobileFullscreen = false;
   main.classList.toggle("can-expand", canExpand());
+  $("#screenToggle").textContent = fullElement() ? "Exit fullscreen" : "Enter fullscreen";
+  $("#screenRow").hidden = !fullElement() && !canExpand();
 }
 function leaveGameFullscreen() {
   if (!mobileFullscreen || !fullElement()) return;
@@ -1632,10 +1578,10 @@ async function expandGame() {
 document.addEventListener("fullscreenchange", updateFullscreen);
 document.addEventListener("webkitfullscreenchange", updateFullscreen);
 updateFullscreen();
-$("#full").onclick = () => {
+$("#screenToggle").onclick = $("#full").onclick = () => {
   if (mobile.matches && g) return expandGame();
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
+  if (fullElement()) exitScreen?.call(document);
+  else enterScreen?.call(rootScreen);
 };
 document.querySelector("nav").addEventListener("click", () => {
   if (!atTitle && !soundtrack.open() && !$("#guide").open && !$("#history").open) canvas.focus();
@@ -1643,7 +1589,7 @@ document.querySelector("nav").addEventListener("click", () => {
 });
 window.addEventListener("blur", () => {
   held.clear();
-  if (g && !rotationNotice.open && !overlay && mode !== "final") overlay = "pause";
+  if (g && !rotationNotice.open && !overlay && mode !== "call" && mode !== "final") overlay = "pause";
 });
 const soundtrack = createMusicPlayer(),
   replay = createReplay();
@@ -1665,7 +1611,7 @@ let previous = 0,
 function frame(t) {
   lag += Math.min(100, t - previous);
   previous = t;
-  if (needsRotation() || rotationNotice.open || atTitle) lag = 0;
+  if (needsRotation() || rotationNotice.open || atTitle || $("#guide").open || $("#confirmAction").open) lag = 0;
   while (lag >= 1000 / 60) {
     if (overlay === "replay") replay.tick();
     else if (!soundtrack.open()) step();
@@ -1693,7 +1639,7 @@ function syncRotation() {
   lag = 0;
   if (blocked) {
     const starting = g && gameOnScreen !== g && !overlay;
-    if (g && !starting && !overlay && mode !== "final") overlay = "pause";
+    if (g && !starting && !overlay && mode !== "call" && mode !== "final") overlay = "pause";
     rotationNotice.classList.toggle("landscape", !!g);
     $("#rotate-title").textContent = g ? "ROTATE TO LANDSCAPE" : "ROTATE TO PORTRAIT";
     $("#rotate-detail").textContent = !g

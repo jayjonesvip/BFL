@@ -1029,3 +1029,44 @@ summary:hover .match-line {
 .league-score .league-winner{color:var(--mint)}
 .league-score.user-game{box-shadow:inset 3px 0 var(--amber);background:#49371e;color:white}
 .league-score.user-game .league-winner{color:var(--amber)}
+
+/* Keep play decisions and game actions together. */
+#titleActions .tools.extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#titleActions .extras :is(#reelBtn,#trophyBtn,#filmBtn){
+  flex-direction:column;gap:5px;min-height:clamp(55px,8.5dvh,80px);
+  padding:6px 1px;font-size:clamp(13px,min(4vw,2dvh),19px);
+  line-height:1.15;white-space:nowrap;background:linear-gradient(#19384f,#0c2539);
+  color:var(--paper);border-color:#40657e
+}
+#titleActions .extras svg{color:var(--mint);width:1.3em;height:1.3em}
+#titleActions #trophyBtn svg{color:var(--amber)}
+#titleActions .extras button:is(:hover,:focus-visible){outline:2px solid var(--mint)}
+#titleActions .tools:not(.extras) button{min-height:40px;font-size:clamp(15px,2dvh,19px);color:#c1d8e6}
+#music-panel h3{color:var(--mint);text-transform:uppercase;font-size:16px;letter-spacing:.07em;margin:12px 0 6px}
+#music-panel .row[hidden],#playTools[hidden],main.live nav,nav #full{display:none!important}
+#music-panel .row:not(:first-child){padding:3px 0}
+#tracks{border-block:1px solid #32506a;padding:10px 0;margin:10px 0}
+#tracks summary{cursor:pointer;color:var(--mint);text-transform:uppercase}
+#playTools{display:flex;gap:clamp(5px,1vw,10px);padding:9px 10px;background:#0c2031;margin-top:4px;border:1px solid #2f4f65;border-radius:0 0 6px 6px}
+#playTools button{min-height:40px;gap:8px;font-size:clamp(14px,1.6vw,19px);padding:5px clamp(7px,2vw,26px);text-transform:uppercase;color:var(--paper);background:linear-gradient(#1b3a51,#10283e);border-color:#43637b}
+#playTools svg{display:block;width:1.25em;height:1.25em;color:var(--mint)}
+#playTools #lastPlay{color:var(--amber);border-color:#806b42;background:#262d33}
+#playTools #exitGame{margin-left:auto;color:#ffae98;border-color:#75464a;background:#2c2029}
+#playTools :is(#lastPlay,#exitGame) svg{color:inherit}
+#playTools button:disabled{opacity:.45;cursor:default}
+#playTools button:enabled:is(:hover,:focus-visible){outline:2px solid var(--mint);filter:brightness(1.12)}
+#confirmAction.gameExit form button{flex:1;text-transform:uppercase}
+#confirmAction.gameExit [value=cancel]{background:var(--amber);color:var(--ink)}
+#confirmAction.gameExit #confirmYes{background:#282637;color:#ffae98}
+@media(pointer:fine) and (min-width:721px){
+ main.live:not(.reviewing){width:min(96vw,calc((100dvh - var(--bar-height,0px) - 96px)*var(--ratio)),var(--cap))}
+ main.live:not(.reviewing):has(#playTools[hidden]){width:min(96vw,calc((100dvh - var(--bar-height,0px) - 38px)*var(--ratio)),var(--cap))}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ main.live.classic.can-expand:not(.reviewing) nav{display:flex!important}
+ main.live.classic.can-expand:not(.reviewing) nav #full{display:inline-flex!important}
+ main.live.classic #playTools{position:absolute;right:var(--mid);transform:translate(50%,-50%);top:55%;width:min(164px,calc(var(--room) - 16px));flex-direction:column;gap:2dvh;background:none;border:none;margin:0;padding:0;z-index:3}
+ main.live.classic #playTools button{width:100%;padding:4px 0;gap:5px;font-size:clamp(13px,3.7dvh,18px);min-height:clamp(40px,12dvh,54px)}
+ #playTools #exitGame{margin-top:3dvh}
+}
+@media(max-width:580px){#playTools button{padding:4px;gap:3px;font-size:13px}#playTools svg{display:none}}

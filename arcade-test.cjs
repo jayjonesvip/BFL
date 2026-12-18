@@ -42,14 +42,14 @@ const url = require("url").pathToFileURL(
       [1366, 768, true], [1024, 768, false], [900, 440, false], [1120, 810, true],
     ]) {
       await p.setViewportSize({ width, height });
-      await ev(`if (wideField !== ${wide}) $("#aspect").click();render()`);
+      await ev(`$("#viewtype").value="${wide ? "wide" : "classic"}"; $("#viewtype").onchange();render()`);
       const field = await p.locator("canvas").boundingBox(),
         bar = await stats.boundingBox(),
         controls = await p.locator("nav").boundingBox();
       assert(Math.abs(field.width / field.height - (wide ? 16 / 9 : 4 / 3)) < 0.002);
       assert.equal(bar.width, field.width);
-      assert(bar.y >= field.y + field.height && bar.y + bar.height <= controls.y);
-      assert(controls.y + controls.height <= height);
+      assert(bar.y >= field.y + field.height && bar.y + bar.height <= height);
+      assert.equal(controls,null);
       assert(await stats.evaluate((panel) => {
         const [home, away] = panel.querySelectorAll("tbody tr");
         return home.offsetTop === away.offsetTop &&

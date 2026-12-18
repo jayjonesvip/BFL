@@ -81,10 +81,6 @@ nav button:hover,nav button:focus-visible,#review button:hover{border-color:#60d
 nav svg{color:#67decf}#hint{color:#b7cfdf}
 #music-panel{background:#0a1c2e;border-color:#497991;border-radius:6px}
 main.live nav > :is(#audio,#help),main.live:not(.options) nav > :is(#music,#full,#aspect){display:none}
-main.live #pause{order:1}
-#pause{width:44px;height:44px;border-radius:50%;padding:0}
-#pause svg{width:24px;height:24px}
-#pause[aria-expanded=true]{background:#224e61;border-color:#68e6d1}
 @media (pointer:coarse),(max-width:720px){
  #aspect,#full,#hint{display:none}
  main:not(.live) nav button{font-size:16px;min-height:44px;min-width:27%;padding-inline:6px}
@@ -223,11 +219,11 @@ __SHELL__
  }
  main.live.classic.field-view #fieldInfo:is([data-role="carry"],[data-role="notice"]){color:#ffce53}
  main.live.classic.field-view #fieldInfo[data-role="target"]{color:#ff91d4}
- main.live.classic #game-stats,main.live.classic nav>:not(#pause,#full){display:none!important}
+ main.live.classic #game-stats,main.live.classic nav>:not(#full){display:none!important}
  main.live.classic.can-expand nav #full{display:inline-flex;padding:0}
  main.live.classic nav{flex-wrap:nowrap;gap:6px;position:absolute;top:4dvh;right:var(--mid);margin:0;transform:translateX(50%);z-index:4;width:auto}
- main.live.classic :is(#pause,#full){width:min(calc(var(--room) / 2 - 5px),clamp(38px,11dvh,48px));height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
- main.live.classic :is(#pause,#full) svg{color:#68e4d0;width:55%;height:55%}
+ main.live.classic #full{width:min(calc(var(--room) / 2 - 5px),clamp(38px,11dvh,48px));height:clamp(38px,11dvh,48px);border-radius:50%;background:#0c1c2ed9;border:1px solid #477087;box-shadow:inset 0 2px 0 #ffffff0c,0 2px 0 #030a18}
+ main.live.classic #full svg{color:#68e4d0;width:55%;height:55%}
  main.live.classic:not(.reviewing,.calling) #pad{display:contents}
  main.live.classic.calling #pad{display:none}
  /* Capture off-center thumb starts across the lower rail, below the field. */
@@ -316,12 +312,11 @@ main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
     <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
-    <button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
-    <div class="tools extras">
+    <div class="tools extras"><button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
       <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
       <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
     </div>
-    <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog">Settings</button></div>
+    <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg>Settings</button></div>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
@@ -332,7 +327,7 @@ main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
   <section id="reelEmpty" hidden>
     <ol>
       <li>Finish a play in <b>Exhibition</b> or <b>Road to Glory</b>.</li>
-      <li>Before the next snap, tap the <b>gear</b> and choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
+      <li>At play selection, choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
       <li>Choose <b>Save highlight</b> in Instant Replay.</li>
     </ol>
     <small>Highlights stay in this browser on this device.</small>
@@ -400,6 +395,12 @@ main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
     <p class="game-intro">For a single game, choose Exhibition and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
 <main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
+<div id="playTools" role="group" aria-label="Between plays" hidden>
+<button id="lastPlay" disabled><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/><path fill="currentColor" stroke="none" d="M10 8l6 4-6 4z"/></svg>Replay</button>
+<button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
+<button id="playGuide" aria-haspopup="dialog">Controls</button>
+<button id="exitGame" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M11 4H4v16h7M9 12h12m-5-5 5 5-5 5"/></svg><span>Exit game</span></button>
+</div>
 <div id="game-stats">
 <table aria-label="Game stats">
 <thead><tr><th scope="col">TEAM</th><th scope="col">RUSH YDS</th><th scope="col">PASS YDS</th><th scope="col">TURNOVERS</th></tr></thead>
@@ -411,12 +412,12 @@ main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
 </div>
 <nav>
 <button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><button id="navRecord" aria-haspopup="dialog" title="View game history"></button>
-<div id="hint"></div>
-<button id="pause" hidden aria-label="Game options" title="Pause and game options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
-<button id="aspect" hidden title="Change field view">16:9</button>
+
+
+
 <button id="help" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
-<button id="music" aria-haspopup="dialog">Settings</button>
-<button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
+
+
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
 <svg id="railBrand" viewBox="0 0 610 195" aria-hidden="true"><use href="#brandArt"/></svg>
@@ -457,23 +458,23 @@ main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
 <div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v__VERSION__</span><button id="music-close" autofocus>Done</button></div>
-<div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
+<h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
-<div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
-<label for="track">Soundtrack</label>
-<select id="track"></select>
-<div class="row"><button id="track-prev">Previous</button><button id="listen">Play</button><button id="track-next">Next</button></div>
-<div id="music-state" role="status"></div>
-<hr>
+<div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
 <div class="row"><label for="music-level">Music volume</label><output id="level-label" for="music-level"></output></div>
 <input id="music-level" type="range" min="0" max="100" value="42">
 <div class="row"><label for="effects-level">Game effects</label><output id="effects-label" for="effects-level"></output></div>
 <input id="effects-level" type="range" min="0" max="100" value="62">
 <div class="row"><label for="crowd-level">Stadium crowd</label><output id="crowd-label" for="crowd-level"></output></div>
 <input id="crowd-level" type="range" min="0" max="100" value="52">
+<details id="tracks"><summary>Soundtrack &amp; themes</summary><label for="track">Soundtrack</label>
+<select id="track"></select>
+<div class="row"><button id="track-prev">Previous</button><button id="listen">Play</button><button id="track-next">Next</button></div>
+<div id="music-state" role="status"></div>
+<hr>
 <label for="field-mode">On-field themes</label>
 <select id="field-mode"><option value="auto">Adaptive</option><option value="66">Breakaway</option><option value="64">Red Zone</option><option value="62">Overtime</option><option value="60">Floodlights</option></select>
-<label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
+</details><label><input type="checkbox" id="music-enabled" checked> Play music during games and menus</label>
 </dialog>
 <dialog id="rotate" aria-labelledby="rotate-title">
 <svg viewBox="0 0 80 80" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
