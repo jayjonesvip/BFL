@@ -338,7 +338,7 @@ const quietMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 // Visual offsets only. Keep the tackle spot, collision state and replay actors intact.
 function celebrateStop(a, hit, age) {
   const sack = hit.celebration === "sack", monster = hit.celebration === "monster";
-  const n = age - 20, reduced = quietMotion.matches;
+  const n = (age - 20) * 90 / defenseCelebrationFrames, reduced = quietMotion.matches;
   const rise = clamp(n / 12, 0, 1);
   const side = Math.abs(hit.x) > 0.2 ? -Math.sign(hit.x) : -a.f;
   const hop = (start, duration) => {
@@ -390,13 +390,32 @@ function tacklePose(a) {
     pose: carrier ? (n < 2 ? 36 : n < 7 ? 46 : 47) : n < 9 ? 46 : 47,
   };
 }
-function drawAthlete(a, x, y, stance, moving, frame) {
+// Derive roles from the frozen play so seeking a highlight repeats every gesture.
+function disappointedPlayers() {
+  const c = g.carrier;
+  if (!c) return [];
+  const team = g.offenseCelebration ? 1 - c.i : c.i;
+  const distance = a => Math.hypot(a.x - c.x, a.y - c.y);
+  return g.actors.filter(a => a.i === team && a !== c && a !== g.actors[g.impact?.defender] &&
+    !a.fall && !a.dive && !a.reach && !a.jump && distance(a) <= 64)
+    .sort((a,b) => distance(a)-distance(b)).slice(0,3);
+}
+function disappointedPose(rank) {
+  const n = g.age - (g.impact ? 20 : 10) - 6 * rank;
+  if (n < 0) return null;
+  if (quietMotion.matches) return 84;
+  const gesture = (rank + Math.floor(g.carrier.x) + g.carrier.r) % 3;
+  if (gesture === 0) return n < 6 ? 82 : n < 13 ? 83 : 84;
+  if (gesture === 1) return n < 5 ? 82 : n < 12 ? 85 : n < 18 ? 86 : n < 23 ? 85 : n < 30 ? 83 : 84;
+  return n < 6 ? 82 : n < 14 ? 87 : n < 17 ? 88 : n < 25 ? 89 : n < 32 ? 83 : 84;
+}
+function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
   const react = tacklePose(a);
   if (react) {
     x += react.x;
     y += react.y;
   }
-  const id = react?.pose ?? poseIndex(a, stance, moving, frame),
+  const id = react?.pose ?? (reaction >= 0 ? disappointedPose(reaction) : null) ?? poseIndex(a, stance, moving, frame),
     left = (id >= 54 && id <= 59 ? g.highCatch.side ?? g.highCatch.face : a.f) < 0;
   ctx.save();
   ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
@@ -405,6 +424,11 @@ function drawAthlete(a, x, y, stance, moving, frame) {
   rect(-4, 0, 9, 4, "#03243150");
   rect(-5, 1, 11, 1.5, "#042c3380");
   rect(-3, 2, 7, 1, "#06262570");
+  if (id === 89) {
+    const t = (g.age - (g.impact ? 20 : 10) - 6 * reaction - 17) / 8;
+    for (let j = 0; j < 6; j++)
+      rect(3 + t * (5+j*1.5), 2 - t*(1-t)*(8+j*3), 1, 0.8, j%2 ? "#b6cf69" : "#b78d51");
+  }
   // Keep the shadow at the feet's field position throughout the jump.
   ctx.translate(0, -playerLift(a));
   if (g.hitStick?.player === a || (a === g.carrier && g.carryMove)) {

@@ -211,6 +211,7 @@ const goalKick = () => g.kind === "fg" || g.kind === "pat";
 // Each broadcast shot gets another half second at 60 Hz, independent of the game clock.
 const extraFrames = 30,
   celebrationFrames = 90,
+  defenseCelebrationFrames = 69,
   resultFrames = 104 + extraFrames,
   injuryFrames = 254 + extraFrames,
   halfShots = [120, 108, 120, 252],
@@ -3436,7 +3437,7 @@ function halftimeLine() {
   ];
 }
 function celebrationHold() {
-  return g.offenseCelebration || g.impact?.celebration ? celebrationFrames : 0;
+  return g.offenseCelebration ? celebrationFrames : g.impact?.celebration ? defenseCelebrationFrames : 0;
 }
 function proceed() {
   if (g.injury?.pending) {

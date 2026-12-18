@@ -132,7 +132,7 @@ const { chromium } = require("playwright-core"),
         replay.open();
         replay.key("End");
         // Seek to impact frame five, before the optional celebration.
-        const rewind = 18 + (g.impact.celebration ? celebrationFrames : 0);
+        const rewind = 18 + (g.impact.celebration ? defenseCelebrationFrames : 0);
         for (let n = 0; n < rewind; n++) replay.key("ArrowLeft");
         replay.draw();
         const image = read();

@@ -255,11 +255,11 @@ function field() {
   }
   rect(-fieldPad(), 212, viewWidth(), 12, navy);
 }
-function sprite(a, x, y, stance = false) {
+function sprite(a, x, y, stance = false, reaction = -1) {
   let moving = Math.abs(a.dx) + Math.abs(a.dy) > 0.01,
     frame = (((a.anim ?? ticks) / 5) | 0) % 6,
     flip = a.f > 0;
-  drawAthlete(a, x, y, stance, moving, frame);
+  drawAthlete(a, x, y, stance, moving, frame, reaction);
 }
 // Derive rotation from the recorded time since foot contact, including
 // across camera cuts. The uprights and overhead views mirror the whole scene.
@@ -272,11 +272,12 @@ function kickPose(direction = 1) {
 function drawPlayers(cam, stance, celebrating = false) {
   const pad = fieldPad();
   if (BFL_DATA.modern && !stance) turf(cam);
+  const nearby = mode === "dead" && celebrationHold() ? disappointedPlayers() : [];
   const focus = mode === "dead" && g.impact?.celebration && g.age >= 20
     ? g.actors[g.impact.defender] : null;
   for (let a of [...g.actors].sort((a, b) => a === focus ? 1 : b === focus ? -1 : a.y - b.y))
     if ((!celebrating || a !== g.carrier) && a.x - cam > -12 - pad && a.x - cam < 268 + pad)
-      sprite(a, a.x - cam, 47 + a.y, stance);
+      sprite(a, a.x - cam, 47 + a.y, stance, nearby.indexOf(a));
   if (BFL_DATA.modern && !stance) turf(cam, true);
 }
 function coveringKick() {
@@ -1050,7 +1051,7 @@ function drawPlay(reviewing) {
       ctx.restore();
     }
     if (mode === "dead" && !reviewing) {
-      if (g.offenseCelebration || g.firstDown || defenseResult() || (impact?.celebration && g.age < celebrationFrames)) {
+      if (g.offenseCelebration || g.firstDown || defenseResult() || (impact?.celebration && g.age < defenseCelebrationFrames)) {
         return scoreboard();
       }
       {
