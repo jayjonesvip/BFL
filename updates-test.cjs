@@ -1,0 +1,59 @@
+const {chromium} = require("playwright-core");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const {version} = require("./version.json");
+const html = fs.readFileSync("index.html", "utf8");
+const offline = fs.readFileSync("BFL - Bigtime Football League.html", "utf8");
+assert(offline.includes("v" + version) && !offline.includes("./version.json?t="));
+assert(html.includes("v" + version));
+(async () => {
+  const b = await chromium.launch({channel:"chrome"});
+  try {
+    const p = await b.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+    const root = "https://bfl.rocks/";
+    const old = "1.0.0+aaaaaaaaaa";
+    let visits = 0, live = false, checks = 0, advertised = version;
+    const errors = [];
+    p.on("pageerror", e => errors.push(e.message));
+    await p.route(root + "**", route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === "/version.json") {
+        checks++;
+        if (!live) return route.abort();
+        return route.fulfill({json:{version:advertised}});
+      }
+      if (url.pathname !== "/") return route.abort();
+      visits++;
+      return route.fulfill({contentType:"text/html",body:visits === 1 ? html.replace(version,old) : html});
+    });
+    await p.goto(root + "?from=app");
+    await p.waitForLoadState("networkidle");
+    assert(checks > 0);
+    await p.evaluate(() => localStorage.setItem("bfl.sound","false"));
+    await p.click("#startBtn");
+    await p.evaluate(() => startExhibition());
+    live = true;
+    await p.evaluate(() => window.dispatchEvent(new Event("online")));
+    assert.equal(await p.evaluate(() => !!g),true);
+    assert.equal(visits,1);
+    await Promise.all([
+      p.waitForURL(u => u.searchParams.get("bflVersion") === version),
+      p.evaluate(() => { goMenu(); showTitle(); }),
+    ]);
+    await p.waitForLoadState("networkidle");
+    assert.equal(await p.textContent("#buildVersion"),"v"+version);
+    assert.equal(await p.evaluate(() => localStorage.getItem("bfl.sound")),"false");
+    assert.equal(new URL(p.url()).searchParams.get("from"),"app");
+    assert.equal(visits,2);
+    // A second mismatch immediately after reload must not cause a loop.
+    advertised = "1.0.2+bbbbbbbbbb";
+    await Promise.all([
+      p.waitForResponse(r => r.url().includes("version.json")),
+      p.evaluate(() => window.dispatchEvent(new Event("pageshow"))),
+    ]);
+    await p.waitForTimeout(300);
+    assert.equal(visits,2);
+    assert.deepEqual(errors,[]);
+    console.log("Update checks, offline recovery, game deferral and saved preferences passed.");
+  } finally { await b.close(); }
+})();

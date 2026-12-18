@@ -297,6 +297,18 @@ __SHELL__
   </h1>
   <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
   <div id="titleActions">
+    <section id="rookie" hidden aria-label="First game tutorial">
+      <div aria-live="polite">
+        <strong id="lessonTitle"></strong>
+        <div id="lessonText"></div>
+      </div>
+      <footer>
+        <button id="skipLesson">Skip</button>
+        <span id="progressBars" aria-hidden="true"></span>
+        <button id="prevLesson">Back</button>
+        <button id="nextLesson">Next</button>
+      </footer>
+    </section>
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
     <button id="startBtn"><i></i>Exhibition<i></i></button>
     <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
@@ -379,6 +391,7 @@ __SHELL__
 </template>
   <dialog id="guide" aria-label="Controls">
     <header>Controls<button id="closeGuide">Done</button></header>
+    <button id="learn">First game tutorial</button>
     <div id="guideList"></div>
     <p class="game-intro">For a single game, choose Exhibition and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
@@ -439,7 +452,7 @@ __SHELL__
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v__VERSION__</span><button id="music-close" autofocus>Done</button></div>
 <div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>

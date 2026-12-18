@@ -82,8 +82,63 @@ function showTitle() {
   soundtrack.sync();
   $("#startBtn").focus({ preventScroll: true });
 }
+function installTutorial() {
+  const card = $("#rookie"), guide = $("#guide"), next = $("#nextLesson");
+  let page = 0;
+  function draw() {
+    const touch = touchLayout.matches;
+    const lessons = [
+      ["Your first return", "Start with Exhibition. Pick your teams and choose Kick Off. After the catch, follow the mint triangle and run right with " + (touch ? "the left thumbstick." : "the arrow keys.")],
+      ["Move the chains", (touch ? "Tap" : "Click") + " Run, then a play. Press [X] to snap. Run past the gold line for a first down. Use [X] to truck or [Z] to dive."],
+      ["Find a receiver", "Choose Pass. Press [Z] to cycle the pink route, then [X] to snap. You can still change targets with [Z]. Press [X] again to throw."],
+      ["Make the stop", "Pick a defense. Use [X] or [Z] to switch before the snap. Stay with your defender and chase the red marker. [X] hits hard. [Z] dives."],
+      ["Save a big play", "After the whistle, " + (touch ? "open the gear and tap Replay" : "press R for Replay") + ". Choose Save highlight to keep the play in Highlight Reel on this device."],
+    ];
+    const [title, body] = lessons[page];
+    $("#lessonTitle").textContent = "First game  ·  " + (page + 1) + "/" + lessons.length + "    /    " + title;
+    $("#lessonText").replaceChildren(...body.split(/(\[[XZ]\])/).map(s => {
+      if (s !== "[X]" && s !== "[Z]") return s;
+      const key = document.createElement("kbd");
+      key.textContent = s[1];
+      key.className = s[1];
+      return key;
+    }));
+    $("#progressBars").replaceChildren(...lessons.map((_, i) => {
+      const bar = document.createElement("i");
+      if (i <= page) bar.className = "lit";
+      return bar;
+    }));
+    $("#prevLesson").disabled = page === 0;
+    next.textContent = page === lessons.length - 1 ? "Done" : "Next";
+    next.onclick = page === lessons.length - 1 ? finish : () => {
+      page++;
+      draw();
+    };
+    card.hidden = false;
+  }
+  function finish() {
+    card.hidden = true;
+    saveSetting("tutorial", "done");
+    (guide.open ? $("#learn") : $("#startBtn")).focus({preventScroll:true});
+  }
+  $("#skipLesson").onclick = finish;
+  $("#prevLesson").onclick = () => { page--; draw(); if (!page) next.focus(); };
+  $("#learn").onclick = () => {
+    $("#learn").after(card);
+    page = 0;
+    draw();
+    next.focus();
+  };
+  guide.addEventListener("close", () => {
+    if (!guide.contains(card)) return;
+    card.hidden = true;
+    $("#titleActions").prepend(card);
+  });
+  if (!readSetting("tutorial") && !readSetting("homeTeam")) draw();
+}
 function installShell() {
   restoreChoices();
+  installTutorial();
   installRecord();
   installHighlights(installFilmRoom());
   $("#guideBtn").prepend($("#help svg").cloneNode(true));

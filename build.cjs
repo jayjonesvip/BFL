@@ -62,5 +62,12 @@ for (const [id, content] of Object.entries({
   page = page.replace("__" + id + "__", () => content);
 const site = require("./site.cjs");
 site.writeDiscoveryFiles();
-fs.writeFileSync("index.html", page.replace("__HEAD__", () => site.head(false)));
-fs.writeFileSync("BFL - Bigtime Football League.html", page.replace("__HEAD__", () => site.head(true)));
+const web = page.replace("__HEAD__", () => site.head(false))
+  .replace("</body>", () => "<script>\n" + read("updates.js") + "\n</script></body>");
+// The same inputs always produce the same release, including rebuilds in tests.
+const hash = require("node:crypto").createHash("sha256").update(web).digest("hex").slice(0, 10);
+const version = require("./package.json").version + "+" + hash;
+fs.writeFileSync("index.html", web.replace("__VERSION__", version));
+fs.writeFileSync("BFL - Bigtime Football League.html",
+  page.replace("__HEAD__", () => site.head(true)).replace("__VERSION__", version));
+fs.writeFileSync("version.json", JSON.stringify({ version }) + "\n");

@@ -11,6 +11,42 @@ body {
   background: radial-gradient(ellipse at 50% 23%, #142e49, #061324 78%);
   color: var(--paper);
 }
+#buildVersion {color:var(--mint);font:13px/1.2 system-ui,sans-serif;letter-spacing:0}
+#rookie {
+  text-align:left;
+  border:1px solid #4c91a4;
+  border-left:4px solid var(--mint);
+  background:linear-gradient(110deg,#12354b,#06182cef),#081829;
+  border-radius:8px;
+  padding:10px 13px;
+  box-shadow:0 0 0 3px #031226;
+}
+#lessonTitle {display:block;color:var(--mint);font:16px/1.25 var(--type);text-transform:uppercase;letter-spacing:.05em;white-space:pre-wrap}
+#lessonText {margin:6px 0 9px;font:500 15px/1.38 system-ui,sans-serif;letter-spacing:0;color:white;min-height:4.14em}
+#rookie kbd {font:14px var(--type);padding:0 5px;background:var(--mint);color:#041427;border-radius:4px}
+#rookie .X {background:var(--amber)}
+#rookie footer {display:flex;align-items:center;gap:8px}
+body #rookie button {padding:4px 10px;min-height:36px;font-size:15px;box-shadow:none;border:1px solid #406781;color:var(--paper);background:#122e44}
+body #rookie button:hover {filter:brightness(1.2)}
+body #rookie #nextLesson {color:#051529;background:var(--amber);min-width:70px}
+body #rookie #skipLesson {color:#bdd3e2;background:transparent;border-color:transparent}
+#prevLesson:disabled {visibility:hidden}
+#progressBars {display:flex;gap:3px;margin-right:auto}
+#progressBars i {width:clamp(6px,2vw,14px);height:5px;background:#32556b;transform:skew(-14deg)}
+#progressBars .lit {background:var(--mint)}
+#guide #learn {width:100%;margin:0 0 12px}
+#guide:has(#rookie:not([hidden])) #learn {display:none}
+#mast:has(#rookie:not([hidden])) {width:min(92vw,53dvh,510px);gap:14px;padding:2dvh 0}
+#mast:has(#rookie:not([hidden])) #titleActions {gap:10px}
+#mast:has(#rookie:not([hidden])) #brand {width:min(100%,42dvh)}
+#mast:has(#rookie:not([hidden])) h1 span {font-size:clamp(13px,2dvh,19px)}
+@media(max-width:390px) {
+  #mast:has(#rookie:not([hidden])) #titleActions {min-width:0;width:100%}
+  #lessonTitle {font-size:14px}
+  #lessonText {font-size:14px;min-height:5.52em}
+  #rookie footer {gap:4px}
+  body #rookie button {padding-inline:7px}
+}
 #titleScene {
   display: none;
 }

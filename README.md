@@ -4,6 +4,8 @@ Single-player arcade football with 32 city teams, 8-bit graphics and a synthesiz
 
 **[Play BFL in your browser](https://bfl.rocks/)**
 
+New players can step through five quick tips on the home screen or skip straight to a game. Open Controls → First game tutorial to review them anytime from the menus. This browser remembers when you finish or skip the tutorial.
+
 ## Getting started
 
 Choose **Exhibition** or press **Enter** for a standalone game with any two teams. You can play an exhibition at any point in a season, even against a team you already defeated. Use **Home** or **Esc** at team selection to return to the title screen.
@@ -154,7 +156,9 @@ GitHub Pages serves `index.html` from the root of `main`. The build uses `templa
 
 The canonical address is **https://bfl.rocks/**. The web build includes static search metadata, structured data for the site and game, and separate Open Graph and X cards. `site.cjs` sets the public URLs and generates the web app manifest, robots.txt and sitemap. Keep the domain in that file in sync with the public site.
 
-For another static host, publish `index.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` and the root PNG, SVG and ICO files together at the site root. Serve them over HTTPS. The share cards use absolute URLs at bfl.rocks. To refresh the icons and both cards after changing the logo or sprites, run `npm run art` with Chrome installed. The artwork comes from the same code and fonts used by the game.
+For another static host, publish `index.html`, `version.json`, `site.webmanifest`, `robots.txt`, `sitemap.xml` and the root PNG, SVG and ICO files together at the site root. Serve them over HTTPS. The share cards use absolute URLs at bfl.rocks. To refresh the icons and both cards after changing the logo or sprites, run `npm run art` with Chrome installed. The artwork comes from the same code and fonts used by the game.
+
+Settings shows the package version plus a build fingerprint. Run `npm run build` after changes and deploy `version.json` with `index.html`. The fingerprint changes automatically when the game changes. Installed and browser sessions check for updates on launch, resume, reconnect, and every five minutes while the main menu is visible. Returning home after a game also triggers a check. A different build reloads automatically at the main menu. The standalone HTML download stays offline.
 
 A change of domain starts a separate set of browser saves. Records and season progress stay with the address where you played.
 
