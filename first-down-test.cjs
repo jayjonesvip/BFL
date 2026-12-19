@@ -21,11 +21,31 @@ const { chromium } = require("playwright-core"),
       newGame();
       drive(0, 200);
       render();
-      for (let n = 0; n < 32; n += 2) {
-        selected = [n, n + 1];
+      // Compare the same end of the field across games, preserving its orientation.
+      function endZones(host) {
+        g.host = host;
         arena();
-        pitch();
+        const field = pitch().getContext("2d");
+        return [320, 3840].map(x => field.getImageData(x, 12, 320, 640).data);
       }
+      for (let n = 0; n < teams.length; n += 2) {
+        selected = [n, n + 1];
+        const home = endZones(0);
+        const away = endZones(1);
+        for (let side = 0; side < 2; side++) {
+          if (home[side].every((v, i) => v === away[side][i]))
+            throw Error("Changing the host did not repaint end zone " + side);
+        }
+      }
+      selected = [0, 24];
+      const exhibition = endZones(0);
+      selected = [11, 0];
+      const road = endZones(1);
+      for (let side = 0; side < 2; side++) {
+        if (exhibition[side].some((v, i) => v !== road[side][i]))
+          throw Error("Visitor changed home artwork in end zone " + side);
+      }
+      g.host = 0;
       selected = [0, 24];
       arena();
     });
@@ -107,7 +127,7 @@ const { chromium } = require("playwright-core"),
     );
     assert.deepEqual(errors, []);
     console.log(
-      "32 end zones, both directions, goal-to-go, automatic cutaways, normal downs and sprint caps passed",
+      "Both end zones for all 32 hosts, both directions, goal-to-go, automatic cutaways, normal downs and sprint caps passed",
     );
   } finally {
     await b.close();

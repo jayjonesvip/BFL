@@ -1262,10 +1262,10 @@ function pitch() {
         1,
         j % 2 ? "#b9fa8711" : "#032d2c1d",
       );
+    const host = selected[homeSide()];
+    const base = teams[host].uniforms[0][2];
     for (let i = 0; i < 2; i++) {
-      const x = i ? 1600 : -160,
-        cl = club(i),
-        base = cl.uniforms[0][2];
+      const x = i ? 1600 : -160;
       r(x, 0, 160, 320, base);
       for (let k = 0; k < 320; k++)
         for (let j = 0; j < 5; j++)
@@ -1273,7 +1273,7 @@ function pitch() {
       c.save();
       c.translate(x + 80, 160);
       c.rotate(i ? Math.PI / 2 : -Math.PI / 2);
-      zone(c, i);
+      zone(c, host, i === 1);
       c.restore();
       for (const y of [0, 310]) r(x + (i ? 2 : 151), y, 7, 10, "#ff7622");
     }
@@ -1463,8 +1463,8 @@ function throughPosts(age = g.age) {
     white,
   );
 }
-function zone(c, i) {
-  const t = club(i),
+function zone(c, host, right) {
+  const t = teams[host],
     u = t.uniforms[0],
     gold = u[3],
     ink = "#06182a";
@@ -1484,11 +1484,11 @@ function zone(c, i) {
       c.restore();
     }
   }
-  const lid = helmetArt(selected[i]);
+  const lid = helmetArt(host);
   c.save();
   c.translate(0, -34);
-  c.rotate(i ? -Math.PI / 2 : Math.PI / 2);
-  if (i) c.scale(-1, 1);
+  c.rotate(right ? -Math.PI / 2 : Math.PI / 2);
+  if (right) c.scale(-1, 1);
   c.drawImage(lid, -31, -29, 62, 62);
   c.restore();
   c.font = '82px "Jersey 10"';
