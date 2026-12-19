@@ -1848,7 +1848,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.15+afbdce7fbc</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.16+18c03280af</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -16037,13 +16037,43 @@ function runZoom() {
   const t = runCamera.ticks / zoomFrames;
   return 1 + 0.12 * t * t * (3 - 2 * t);
 }
+// Compute the shot from recorded play time, including when scrubbing a highlight.
+function celebrationCamera() {
+  if (mode !== "dead" || quietMotion.matches || !celebrationHold()) return null;
+  const offense = g.offenseCelebration;
+  const player = offense ? g.carrier : g.actors[g.impact.defender];
+  if (!player) return null;
+  const ease = n => {
+    const t = clamp(n, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const start = g.impact ? 9 : 0;
+  const mix = ease((g.age - start) / 33) *
+    (1 - ease((g.age - celebrationHold() - 12) / 42));
+  if (!mix) return null;
+
+  // Leave room downfield for the point and the bouncing football.
+  const lead = offense ? dir(g.off) * (offense === "spike" ? 14 : 4) : 0;
+  const x = player.x - fieldCam() + lead;
+  const y = 47 + player.y;
+  const feet = g.carrier.y > 87 ? 164 : 115;
+  const pad = fieldPad();
+  // At 2x the origin is also the pivot. Keep it inside the painted field.
+  return {
+    mix,
+    x: clamp(2 * x - 128, -pad, 256 + pad),
+    y: clamp(2 * y - feet, 0, 224),
+  };
+}
 function onField() {
-  const zoom = runZoom();
-  if (zoom === 1) return drawFieldAction();
+  const shot = celebrationCamera();
+  const mix = shot?.mix ?? 0;
+  const run = (runZoom() - 1) * (1 - mix);
+  if (!run && !mix) return drawFieldAction();
   ctx.save();
-  ctx.translate(runCamera.x, runCamera.y);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-runCamera.x, -runCamera.y);
+  ctx.translate(-run * runCamera.x - mix * (shot?.x ?? 0),
+                -run * runCamera.y - mix * (shot?.y ?? 0));
+  ctx.scale(1 + run + mix, 1 + run + mix);
   drawFieldAction();
   ctx.restore();
 }

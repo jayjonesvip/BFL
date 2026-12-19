@@ -356,13 +356,43 @@ function runZoom() {
   const t = runCamera.ticks / zoomFrames;
   return 1 + 0.12 * t * t * (3 - 2 * t);
 }
+// Compute the shot from recorded play time, including when scrubbing a highlight.
+function celebrationCamera() {
+  if (mode !== "dead" || quietMotion.matches || !celebrationHold()) return null;
+  const offense = g.offenseCelebration;
+  const player = offense ? g.carrier : g.actors[g.impact.defender];
+  if (!player) return null;
+  const ease = n => {
+    const t = clamp(n, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const start = g.impact ? 9 : 0;
+  const mix = ease((g.age - start) / 33) *
+    (1 - ease((g.age - celebrationHold() - 12) / 42));
+  if (!mix) return null;
+
+  // Leave room downfield for the point and the bouncing football.
+  const lead = offense ? dir(g.off) * (offense === "spike" ? 14 : 4) : 0;
+  const x = player.x - fieldCam() + lead;
+  const y = 47 + player.y;
+  const feet = g.carrier.y > 87 ? 164 : 115;
+  const pad = fieldPad();
+  // At 2x the origin is also the pivot. Keep it inside the painted field.
+  return {
+    mix,
+    x: clamp(2 * x - 128, -pad, 256 + pad),
+    y: clamp(2 * y - feet, 0, 224),
+  };
+}
 function onField() {
-  const zoom = runZoom();
-  if (zoom === 1) return drawFieldAction();
+  const shot = celebrationCamera();
+  const mix = shot?.mix ?? 0;
+  const run = (runZoom() - 1) * (1 - mix);
+  if (!run && !mix) return drawFieldAction();
   ctx.save();
-  ctx.translate(runCamera.x, runCamera.y);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-runCamera.x, -runCamera.y);
+  ctx.translate(-run * runCamera.x - mix * (shot?.x ?? 0),
+                -run * runCamera.y - mix * (shot?.y ?? 0));
+  ctx.scale(1 + run + mix, 1 + run + mix);
   drawFieldAction();
   ctx.restore();
 }

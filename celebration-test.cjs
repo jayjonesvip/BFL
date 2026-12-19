@@ -25,6 +25,7 @@ await p.evaluate(async ()=>{
   const length=kind==="normal"?60:resultFrames+(celebrating?69:kind==="first"?90:0);
   for(let i=0;i<length;i++){
    if(mode!=="dead"||g.time!==clock||g.spot!==spot)throw Error("timing "+kind);
+   if(i===45 && !!celebrationCamera()!==(celebrating||kind==="first"))throw Error("defensive zoom "+kind);
    if(kind==="sack"&&fieldResult()?.[0]!=="SACK!")throw Error("sack overlay");
    if(i%5===0)render();
    step();
@@ -38,12 +39,13 @@ await p.evaluate(async ()=>{
   endOfPlay(g.carrier.x,"");observePlay(false);
   const clock=g.time,delay=spike?90:99;
   if(g.offenseCelebration!==(spike?"spike":"point"))throw Error("result "+g.msg);
+  if(celebrationCamera())throw Error("early zoom");
   const original=drawOffenseCelebration;
   let last;
-  drawOffenseCelebration=(...args)=>{last=[g.offenseCelebration,g.age];original(...args)};
+  drawOffenseCelebration=(...args)=>{last=[g.offenseCelebration,g.age,celebrationCamera()?.mix];original(...args)};
   replay.open();replay.key("End");replay.draw();
   drawOffenseCelebration=original;
-  if(last?.[0]!==g.offenseCelebration||last[1]!==delay-1)throw Error("missing replay celebration");
+  if(last?.[0]!==g.offenseCelebration||last[1]!==delay-1||last[2]!==1)throw Error("missing replay celebration");
   if(+$("#timeline").max<delay-1)throw Error("short replay");
   const bar=$("#timeline"),poses=new Map(),getPose=disappointedPose;
   disappointedPose=rank=>{
@@ -61,6 +63,8 @@ await p.evaluate(async ()=>{
   if(group.length!==3||group.some(a=>a.fall||a.i===off))throw Error("reaction group");
   for(let i=0;i<resultFrames+90;i++){
    if(mode!=="dead"||g.time!==clock||fieldResult()?.[0]!==(spike?"TOUCHDOWN!":"FIRST DOWN"))throw Error("timing "+i);
+   if(i===45 && celebrationCamera()?.mix!==1)throw Error("missing zoom");
+   if(i===150 && celebrationCamera())throw Error("camera did not settle");
    if(i>=10&&i<=50)group.forEach((a,j)=>{
     if(disappointedPose(j)!==poses.get(i+":"+j))throw Error("replay mismatch");
    });
