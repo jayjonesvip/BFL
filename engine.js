@@ -991,15 +991,70 @@ function alignCoverage(side, call) {
     a.task = r.role === "man" ? "tight" : r.role;
   });
 }
+function readDeepRoutes() {
+  const s = dir(g.off);
+  const defense = defenders();
+  const backs = defense.filter(d => d.duty?.role === "zone" && d.duty.depth > 80);
+  const options = [];
+  for (const d of backs) {
+    if (!d.lock && !d.fall && !d.free && !d.dive) {
+      for (const r of g.targets) {
+        const depth = (r.x - g.snapX) * s;
+        const offset = Math.abs(r.y + r.dy * 6 - d.duty.lane);
+        if (r.fall || depth < 14 || offset > d.duty.width + 14) continue;
+        // Favor vertical threats and receivers getting behind their man.
+        const marker = defense.find(m => m.duty?.role === "man" && g.actors[m.mark] === r);
+        const beaten = marker ? clamp((r.x - marker.x) * s, -8, 20) : 0;
+        const score = depth + r.dx * s * 20 + beaten - offset * 0.42 -
+          Math.abs(d.y - r.y) * 0.22 + (d.deepMark === r ? 12 : 0);
+        options.push({ d, r, score });
+      }
+    }
+    d.deepMark = null;
+  }
+  const taken = new Set();
+  for (const { d, r } of options.sort((a, b) => b.score - a.score)) {
+    if (d.deepMark || taken.has(r)) continue;
+    d.deepMark = r;
+    taken.add(r);
+  }
+}
+
+function carryRoute(a, r, depth) {
+  const receiver = a.zoneThreat;
+  if (!receiver || receiver.fall || dist(a, receiver) > 32) return false;
+  const s = dir(g.off), dx = (receiver.x - g.snapX) * s;
+  // Inside underneath defenders protect the checkdown after carrying the seam.
+  if (r.lane > 40 && r.lane < 120 && dx > depth + 26) return false;
+  if (dx < depth - 12 || receiver.dx * s < -0.2) return false;
+  if (dx < depth && Math.abs(receiver.y - r.lane) < r.width) return false;
+  // Stay underneath until another defender has leverage over the top.
+  return !defenders().some(d => {
+    if (d === a || d.fall || d.lock || d.free || d.dive) return false;
+    if (d.duty?.depth > 80 ? d.deepMark !== receiver : d.zoneThreat !== receiver) return false;
+    const lead = (d.x - receiver.x) * s;
+    return lead >= 0 && lead <= 26 && Math.abs(d.y - receiver.y) <= 13;
+  });
+}
+
 function patrol(a, r) {
   const s = dir(g.off),
     deep = r.depth > 80;
   const depth = Math.min(r.depth, (100 - yard(g.snapX, g.off)) * 8 + 22);
   const home = g.snapX + s * depth;
+  const passing = g.pass || !!g.flight;
+  if (passing && !g.flight && !(g.deepRead > g.live)) {
+    readDeepRoutes();
+    g.deepRead = g.live + 6;
+  }
   if (!a.zoneAim || a.zoneRead <= g.live) {
+    const carry = passing && !deep && carryRoute(a, r, depth);
     let best = null,
       cost = Infinity;
-    for (const receiver of g.targets) {
+    if (passing && deep) best = a.deepMark;
+    else if (carry) best = a.zoneThreat;
+    else for (const receiver of g.targets) {
+      if (passing && receiver.fall) continue;
       const dy = Math.abs(receiver.y - r.lane),
         dx = (receiver.x - g.snapX) * s;
       if (
@@ -1015,23 +1070,27 @@ function patrol(a, r) {
         cost = rank;
       }
     }
+    a.carrying = carry;
     a.zoneThreat = best;
     let x = home,
       y = r.lane;
     if (best) {
-      y = clamp(best.y + best.dy * 4, r.lane - r.width, r.lane + r.width);
+      y = carry || (passing && deep) ? best.y + best.dy * 5 :
+        clamp(best.y + best.dy * 4, r.lane - r.width, r.lane + r.width);
       const lead = (best.x - g.snapX) * s + best.dx * s * 5;
       x =
         g.snapX +
         s *
           (deep
             ? Math.max(depth * 0.72, lead + 18)
-            : clamp(lead + 11, 8, depth + 16));
+            : carry ? lead + 4 : clamp(lead + 11, 8, depth + 16));
     }
     a.zoneAim = [clamp(x, -60, 860), clamp(y, 4, 156)];
-    a.zoneRead = g.live + 14 + stagger(a);
+    a.zoneRead = g.live + (passing ? 7 : 14) + stagger(a);
   }
-  if (toward(a, ...a.zoneAim)) a.f = -s;
+  // Match route speed on extensions, saving pursuit speed for the throw.
+  const pace = a.carrying && !g.flight ? Math.min(a.v, sprintCap(a.p, false)) : undefined;
+  if (toward(a, ...a.zoneAim, pace)) a.f = -s;
 }
 function playCoverage(a) {
   const r = a.duty,
@@ -1105,6 +1164,7 @@ function lineup() {
     snapAt: 90,
     runPlan: null,
     coverage: d,
+    deepRead: 0,
     blitz: !!coverages[d].blitz,
     pass: id >= 8,
     snapX: g.spot,
@@ -1531,12 +1591,89 @@ function cpuRun(a) {
   a.decision = g.live + 6 + pick(5) - (g.road?.tier || 0);
   moveAngle(a, a.choice);
 }
+function pressureTarget(a, def, gap) {
+  let best = -Infinity, target = -1;
+  g.targets.forEach((r, i) => {
+    if (r.lock || r.fall || (r.x - a.x) * dir(g.off) < 4) return;
+    const room = Math.min(42, ...def.map(d => dist(d, r)));
+    if (room < gap) return;
+    const sticks = g.down >= 3 && (r.x - g.line) * dir(g.off) >= 0;
+    const score = room - dist(a, r) * 0.12 + (sticks ? 12 : 0);
+    if (score > best) {
+      best = score;
+      target = i;
+    }
+  });
+  return target;
+}
+
+function escapeAngle(a, def) {
+  let best = -Infinity, angle = null;
+  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
+    const aim = (dir(g.off) > 0 ? turn * 16 : 128 - turn * 16) & 255;
+    const [vx, vy] = unit(aim);
+    const x = a.x + vx / 96, y = a.y + vy / 96;
+    if (y < 8 || y > 152) continue;
+    let space = 30;
+    for (const d of def) {
+      const dx = d.x + (d.dx || 0) * 6, dy = d.y + (d.dy || 0) * 6;
+      space = Math.min(space, Math.hypot(dx - x, dy - y),
+        Math.hypot(dx - (x + a.x) / 2, dy - (y + a.y) / 2) + 3);
+    }
+    const score = space - Math.abs(turn) * 3;
+    if (space > 10 && score > best) {
+      best = score;
+      angle = aim;
+    }
+  }
+  return angle;
+}
+
+function cpuPressure(a) {
+  if (a.pressureRead && !a.rollout) return false;
+  const def = defenders().filter(d => !d.fall && !d.lock && !d.wind);
+  if (!a.rollout) {
+    const rush = Math.min(...def.map(d => dist(a, d)));
+    if (rush >= 36 || (a.reactToRush === false && !a.reads)) return false;
+    // One decision per dropback so slower QBs can't reroll every frame.
+    a.pressureRead = true;
+    if (rush < 12) return false;
+    const target = pressureTarget(a, def, 27);
+    if (target >= 0) {
+      g.target = target;
+      throwBall();
+      return true;
+    }
+    if (pick(100) >= clamp(16 + (a.p.ms - 2) * 11, 10, 88)) return false;
+    const angle = escapeAngle(a, def);
+    if (angle == null) return false;
+    a.rollout = { start: g.live, angle };
+  }
+  const roll = a.rollout, elapsed = g.live - roll.start;
+  if (elapsed && elapsed % 8 === 0) {
+    const angle = escapeAngle(a, def);
+    const urgent = angle == null || elapsed >= 120;
+    if (urgent || (elapsed >= 16 && Math.abs(a.x - g.snapX) > 12)) {
+      const target = pressureTarget(a, def, urgent ? 0 : 32);
+      if (target >= 0 || urgent) {
+        if (target >= 0) g.target = target;
+        throwBall();
+        return true;
+      }
+    }
+    roll.angle = angle;
+  }
+  moveAngle(a, roll.angle);
+  return true;
+}
+
 function cpuPass(a) {
   if (!g.open || g.pending || g.release || g.flight) return;
   if (a.task === "run") {
     cpuRun(a);
     return;
   }
+  if (g.carrier === a && cpuPressure(a)) return;
   if (!a.reads && g.live < 380) return;
   // The high nibble contributes probability, the low nibble selects a position.
   let draw = pick(16) * 16;

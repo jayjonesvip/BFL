@@ -150,7 +150,7 @@ const { chromium } = require("playwright-core"),
         ball = drawBall;
         return { poses: [...poses], early, gap, completed: g.completed };
       }
-      return [play(27, 13, 1, 1, 87, 4), play(170, 11, 4, 0, 92, 14), play(26, 11, 0, 0, 74, 3)];
+      return [play(27, 13, 1, 1, 87, 4), play(170, 11, 4, 0, 92, 14), play(26, 11, 0, 0, 81, 3)];
     });
     assert(catches.every((c) => c.completed), JSON.stringify(catches));
     assert.deepEqual(catches[0].poses, [54, 55, 56, 57, 58, 59]);
