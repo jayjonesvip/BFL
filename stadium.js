@@ -33,12 +33,21 @@ function seedStream(n) {
   return () =>
     ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) >>> 8) / 16777216;
 }
-function badge(c, x, y, w) {
+function blimpRocks() {
+  return !quietMotion.matches && ticks % 240 >= 120;
+}
+function badge(c, x, y, w, rocks = false) {
   c.save();
   c.translate(x, y);
   c.scale(w / 100, w / 100);
   c.transform(1, 0, -0.19, 1, 0, 0);
-  const glyph = [
+  const glyph = rocks ? [
+    "111001111011110100101111",
+    "100101001010000101001000",
+    "111001001010000110001111",
+    "101001001010000101000001",
+    "100101111011110100101111",
+  ] : [
     "11111011111011000",
     "11001011000011000",
     "11110011110011000",
@@ -47,14 +56,14 @@ function badge(c, x, y, w) {
   ];
   for (const [h, col] of [
     [4, "#031424"],
-    [2, "#13b9ae"],
-    [0, "#fffbe6"],
+    [2, rocks ? "#ed6434" : "#13b9ae"],
+    [0, rocks ? "#ffce50" : "#fffbe6"],
   ]) {
     c.fillStyle = col;
     c.beginPath();
     glyph.forEach((row, j) =>
       [...row].forEach((v, i) => {
-        if (v === "1") c.rect(-42 + i * 5, -12 + j * 5 + h, 5, 5);
+        if (v === "1") c.rect((rocks ? -60 : -42) + i * 5, -12 + j * 5 + h, 5, 5);
       }),
     );
     c.fill();

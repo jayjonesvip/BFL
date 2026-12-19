@@ -953,12 +953,21 @@ function seedStream(n) {
   return () =>
     ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) >>> 8) / 16777216;
 }
-function badge(c, x, y, w) {
+function blimpRocks() {
+  return !quietMotion.matches && ticks % 240 >= 120;
+}
+function badge(c, x, y, w, rocks = false) {
   c.save();
   c.translate(x, y);
   c.scale(w / 100, w / 100);
   c.transform(1, 0, -0.19, 1, 0, 0);
-  const glyph = [
+  const glyph = rocks ? [
+    "111001111011110100101111",
+    "100101001010000101001000",
+    "111001001010000110001111",
+    "101001001010000101000001",
+    "100101111011110100101111",
+  ] : [
     "11111011111011000",
     "11001011000011000",
     "11110011110011000",
@@ -967,14 +976,14 @@ function badge(c, x, y, w) {
   ];
   for (const [h, col] of [
     [4, "#031424"],
-    [2, "#13b9ae"],
-    [0, "#fffbe6"],
+    [2, rocks ? "#ed6434" : "#13b9ae"],
+    [0, rocks ? "#ffce50" : "#fffbe6"],
   ]) {
     c.fillStyle = col;
     c.beginPath();
     glyph.forEach((row, j) =>
       [...row].forEach((v, i) => {
-        if (v === "1") c.rect(-42 + i * 5, -12 + j * 5 + h, 5, 5);
+        if (v === "1") c.rect((rocks ? -60 : -42) + i * 5, -12 + j * 5 + h, 5, 5);
       }),
     );
     c.fill();
@@ -1552,6 +1561,7 @@ const parkSkies = [
 // Paint once per venue. Three seamless planes scroll at independent speeds.
 function parkLayer(team, layer, compact) {
   const [, palette, terrain, landmark, front] = parks[team.abbr];
+  const rocks = layer === 2 && landmark === "blimp" && blimpRocks();
   const [top, mid, base] = parkSkies[palette];
   const dark = "#101832",
     light = "#ffedb2",
@@ -1559,7 +1569,7 @@ function parkLayer(team, layer, compact) {
     night = palette === 3 || palette === 4;
   const rand = seedStream(team.order * 541 + 991 + layer);
   return surface(
-    "park-" + team.abbr + "-" + layer + "-" + compact,
+    "park-" + team.abbr + "-" + layer + "-" + compact + (rocks ? "-rocks" : ""),
     400,
     104,
     (c) => {
@@ -1797,7 +1807,7 @@ function parkLayer(team, layer, compact) {
             }
             r(20, 23, 9, 20, dark);
             r(-7, 46, 14, 4, dark);
-            badge(c, 0, 35, 19);
+            badge(c, 0, 35, 19, rocks);
             break;
           case "biplane":
             r(-23, 43, 48, 5, dark);
@@ -2068,13 +2078,15 @@ function stadiumIntro() {
   });
 }
 
-// The portrait menu uses the available height below its controls. Render only
-// when the matchup or the available space changes, outside the game canvas.
+// Cache the two blimp messages for the current portrait matchup.
+function matchupRoof(h) {
+  return Math.round(Math.round(h * 0.71) - Math.min(h * 0.19, 44));
+}
 const updateMatchupArt = (() => {
   const host = document.getElementById("matchup-art"),
     image = host.querySelector("img");
   let height = 0,
-    previous = "";
+    previous = "", images = [], shown = -1;
   new ResizeObserver(
     ([
       {
@@ -2089,13 +2101,19 @@ const updateMatchupArt = (() => {
   function update() {
     if ((mode !== "menu" && mode !== "list") || !height) return;
     const key = [...selected, reverseKits, height].join("/");
-    if (previous === key) return;
-    image.src = paintMatchup(height);
-    previous = key;
+    if (previous !== key) {
+      previous = key;
+      images = [];
+      shown = -1;
+    }
+    const frame = matchupRoof(height) > 64 && blimpRocks() ? 1 : 0;
+    if (frame === shown) return;
+    image.src = images[frame] ??= paintMatchup(height, frame === 1);
+    shown = frame;
   }
   return update;
 })();
-function paintMatchup(h) {
+function paintMatchup(h, rocks = false) {
   const sheet = document.createElement("canvas");
   sheet.width = 256;
   sheet.height = h;
@@ -2128,7 +2146,7 @@ function paintMatchup(h) {
     }
   }
   const turf = R(h * 0.71),
-    roof = R(turf - Math.min(h * 0.19, 44)),
+    roof = matchupRoof(h),
     sun = R(Math.min(44, h * 0.16)),
     cx = 155;
   // Banded dusk with broken cloud edges above the stadium.
@@ -2263,7 +2281,7 @@ function paintMatchup(h) {
     oval(2, -5, 24, 6, white);
     r(-24, -5, 49, 12, dark);
     r(-20, -6, 40, 1, "#426985");
-    badge(c, 0, 0, 34);
+    badge(c, 0, 0, 34, rocks);
     r(0, -14, 2, 2, "#ff684a");
     c.restore();
   }

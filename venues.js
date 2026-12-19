@@ -48,6 +48,7 @@ const parkSkies = [
 // Paint once per venue. Three seamless planes scroll at independent speeds.
 function parkLayer(team, layer, compact) {
   const [, palette, terrain, landmark, front] = parks[team.abbr];
+  const rocks = layer === 2 && landmark === "blimp" && blimpRocks();
   const [top, mid, base] = parkSkies[palette];
   const dark = "#101832",
     light = "#ffedb2",
@@ -55,7 +56,7 @@ function parkLayer(team, layer, compact) {
     night = palette === 3 || palette === 4;
   const rand = seedStream(team.order * 541 + 991 + layer);
   return surface(
-    "park-" + team.abbr + "-" + layer + "-" + compact,
+    "park-" + team.abbr + "-" + layer + "-" + compact + (rocks ? "-rocks" : ""),
     400,
     104,
     (c) => {
@@ -293,7 +294,7 @@ function parkLayer(team, layer, compact) {
             }
             r(20, 23, 9, 20, dark);
             r(-7, 46, 14, 4, dark);
-            badge(c, 0, 35, 19);
+            badge(c, 0, 35, 19, rocks);
             break;
           case "biplane":
             r(-23, 43, 48, 5, dark);
