@@ -56,8 +56,8 @@ const url = require("url").pathToFileURL(
     await key("z");
     await key("Enter");
     await p.locator("canvas").tap();
-    await tick(93);
-    assert.deepEqual(await ev("[mode,g.age]"), ["dead", 133]);
+    await tick(19);
+    assert.deepEqual(await ev("[mode,g.age]"), ["dead", 59]);
     await tick(1);
     await key("3");
     await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),80]");

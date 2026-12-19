@@ -37,7 +37,7 @@ const url =
     };
     const finish = async (win, yds) =>
       ev(
-        `g.playerStats[0]={12:{pos:"QB",passYards:${yds},attempts:1,completions:1}};g.q=5;g.time=0;g.score=${win ? "[20,17]" : "[17,20]"};dead('END',call);proceed();onGameFinished(g);render()`,
+        `g.playerStats[0]={12:{pos:"QB",passYards:${yds},attempts:1,completions:1}};g.q=5;g.time=0;g.score=${win ? "[20,17]" : "[17,20]"};dead('END',call);proceed();onGameFinished(g);render();press('Enter');render()`,
       );
     await p.goto(url);
     await ev("setQuarterLength(2)");

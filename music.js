@@ -16,7 +16,7 @@ function song(id, name, bpm, roots, lead, loop = true) {
 }
 // Suspense cues share a D minor motif. Each row of absolute MIDI notes
 // follows one bar of bass, with a raised C# over the dominant.
-song(59, "Opening Drive", 120, [38, 41, 34, 36, 38, 39, 34, 33], [
+song(59, "Opening Drive", 120, [38, 34, 29, 36, 38, 34, 29, 36], [
   69, 74, 72, 69, 65, 69, 72, 77,
   65, 69, 70, 69, 67, 64, 62, 60,
   69, 74, 77, 76, 75, 74, 70, 67,
@@ -27,16 +27,16 @@ song(
   45,
   "Halftime Lights",
   120,
-  [38, 43, 40, 45, 38],
+  [38, 34, 38, 34, 29, 36, 38, 34, 29],
   [12, 19, 24, 12, 19, 24, 28, 19],
   false,
 );
 song(
   47,
   "The Final Whistle",
-  125,
-  [41, 43, 36, 36],
-  [12, 16, 19, 24, 21, 19, 16, 14],
+  120,
+  [34, 36, 38, 29],
+  [12, 16, 19, 24, 21, 19, 16, 14], false,
 );
 song(60, "Floodlights I", 94, [38, 38, 34, 33], [
   69, 74, 64, 65, 65, 69, 70, 69,
@@ -212,30 +212,35 @@ function suspenseScore(pcm, song, id) {
 function renderSong(score, id) {
   const { step, roots, lead, loop } = score.songs[id],
     pcm = new Float32Array(roots.length * 16 * step);
-  if (id === 59 || (id >= 60 && id <= 67)) {
+  if (id >= 60 && id <= 67) {
     suspenseScore(pcm, score.songs[id], id);
     return { pcm, loop };
   }
-  if (id === 45) {
-    // Eight eighth notes per bar, five bars for the ten-second broadcast.
-    for (let i = 0; i < 40; i++) {
-      const bar = Math.floor(i / 8);
-      const offset = Math.round((i * musicRate) / 4);
-      const pitch = (m) => 440 * 2 ** ((m - 69) / 12);
-      synth(pcm, offset, musicRate * 0.24, pitch(roots[bar]), 0.29, 1);
-      if (i % 2 === 0) synth(pcm, offset, musicRate * 0.17, 144, 0.26, 0, 39);
-      if (i % 4 === 2) synth(pcm, offset, musicRate * 0.1, 370, 0.1, 1, 110);
-      if (i % 8 !== 3)
-        synth(
-          pcm,
-          offset,
-          musicRate * 0.21,
-          pitch(roots[bar] + 12 + lead[i % 8]),
-          0.109,
-          2,
-        );
-    }
-    return { pcm, loop };
+  if (id === 45 || id === 47 || id === 59) {
+    const victory = id === 47;
+    const melody = victory ? [[70,74,77,82,81],[72,76,79,84,82],[74,77,81,86,84],[81,79,77,72,77]]
+      : [[69,72,74,77,74],[70,74,77,79,77],[69,72,77,81,79],[76,74,72,67,72]];
+    roots.forEach((root, bar) => {
+      const b = bar * 16, drone = id === 45 && bar >= 1 && bar < 6;
+      const chord = [root+24,root+(root===38?27:28),root+31,root+38];
+      for(const n of chord) note(b,16,n,0.06,3);
+      for(const i of [0,3,6,8,11,14]) note(b+i,2.65,root+(i===11?12:0),0.22,1);
+      for(const i of drone?[0,8]:[0,6,8,11]) synth(pcm,(b+i)*step,step*1.45,145,.38,0,38);
+      for(const i of [4,12]) synth(pcm,(b+i)*step,step*1.25,0,.14,4);
+      for(let i=1;i<16;i+=2) synth(pcm,(b+i)*step,step*.51,0,.047,5);
+      if(drone){
+        for(let i=0;i<16;i++)note(b+i,1.3,chord[[0,2,1,3,2,1,3,1][i%8]]+12,.07+.012*bar,2);
+      } else {
+        melody[bar%4].forEach((n,i)=>{
+          const t=b+[0,3,6,10,12][i];
+          note(t,[2.5,2.5,3.5,1.6,4][i],n,.14,2);
+          if(victory)note(t,2.8,n-12,.1,3);
+          note(t+3,1.8,n,.025,1);
+        });
+      }
+    });
+    for(let i=0;i<pcm.length;i++) pcm[i]=Math.tanh(pcm[i]);
+    return {pcm,loop};
   }
   function note(t, d, m, v, w) {
     synth(pcm, t * step, d * step, 440 * 2 ** ((m - 69) / 12), v, w);

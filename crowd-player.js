@@ -66,7 +66,7 @@ function createStadiumCrowd() {
       blocked ||
       overlay ||
       document.hidden ||
-      mode === "final"
+      (mode === "final" && g.age >= 240)
     )
       return stop();
     if (!murmur) {
@@ -89,6 +89,7 @@ function createStadiumCrowd() {
 
 // g.off switches to the recovering team as soon as a turnover return begins.
 function homeCheer(game, phase, home, surge = 0) {
+  if (phase === "final") return game.age < 240 && game.score[home] > game.score[1-home] ? 0.8 : 0;
   const offense = game.off === home;
   const gain = game.carrier ? (game.carrier.x - game.snapX) * dir(game.off) : 0;
   if (phase === "live") {

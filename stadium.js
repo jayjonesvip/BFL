@@ -248,6 +248,7 @@ function crowdFrame(phase) {
 }
 function crowdPhase(game, state, frame, home) {
   const idle = (frame >> 3) & 3;
+  if (game && state === "final" && homeCheer(game,state,home)) return 4 + ((frame >> 2) & 7);
   if (!game || (state !== "live" && state !== "dead")) return idle;
   // Use simulation time so muted games and replays get the same response.
   const score = state === "dead" && ["TOUCHDOWN!", "FIELD GOAL GOOD", "EXTRA POINT GOOD"].includes(game.msg);

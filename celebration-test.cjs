@@ -22,7 +22,7 @@ await p.evaluate(async ()=>{
   const celebrating=!["normal","first"].includes(kind);
   if((g.impact?.celebration||null)!==(celebrating?kind:null))throw Error(kind+" "+g.msg);
   const clock=g.time,spot=g.spot;
-  const length=resultFrames+(celebrating?69:kind==="first"?90:0);
+  const length=kind==="normal"?60:resultFrames+(celebrating?69:kind==="first"?90:0);
   for(let i=0;i<length;i++){
    if(mode!=="dead"||g.time!==clock||g.spot!==spot)throw Error("timing "+kind);
    if(kind==="sack"&&fieldResult()?.[0]!=="SACK!")throw Error("sack overlay");
@@ -92,7 +92,7 @@ await p.evaluate(async ()=>{
   seen=null;dead("RETURN  0 YDS",()=>{});g.age=5;render();
   if(seen!==title)throw Error("quick tackle lost the turnover banner");
   seen=null;g.age=130;render();
-  if(seen)throw Error("return overlay stuck");
+  if(seen===title)throw Error("return overlay stuck");
  }
  resultRibbon=draw;
 });

@@ -1,5 +1,7 @@
 // Render at the broadcast's native aspect ratio in both field layouts.
 function drawHalftime(game) {
+  const droneAge=game.age-halfShots[0]-extraFrames;
+  if(droneAge>=0 && droneAge<halfShots[1]+extraFrames)return broadcastScene("drone",droneAge/60);
   const paint = ctx,
     home = club(0),
     away = club(1);
@@ -177,41 +179,6 @@ function drawHalftime(game) {
     jet(x, 139 - x * 0.115, 1.21, W, t);
     jet(x - 151, 171 - x * 0.115, 1.31, "#4daaff", t);
   }
-  function blimp(t) {
-    sky(t + 3);
-    let x = 165 + t * 76,
-      y = 98 + 5 * S(3 * t);
-    g.save();
-    g.translate(F(x), F(y));
-    for (let d of [-1, 1]) {
-      p(N, -99, 0, -150, d * 69, -109, d * 69, -53, 0);
-      p(R, -100, 0, -144, d * 65, -112, d * 65, -57, 0);
-      r(-125, 51 * d - 4, 14, 6, W);
-    }
-    frame(-29, 46, 69, 26, "#909cb4");
-    for (let i = 0; i < 6; i++) r(-23 + i * 10, 55, 7, 8, N);
-    e(0, 0, 135, 57, N);
-    e(0, 0, 131, 54, "#637cb0");
-    e(0, -8, 129, 44, "#d5e0ed");
-    e(0, -23, 111, 26, W);
-    e(0, 0, 131, 26, B);
-    frame(-98, -25, 196, 51, N);
-    for (let j = -90; j <= 90; j += 6) {
-      let a = (j + F(t * 14) * 6) % 24 === 0 ? W : "#51748a";
-      r(j, -23, 3, 2, a);
-      r(-j, 22, 3, 2, a);
-    }
-    txt(home.abbr, -72, 1, 25, L, 45);
-    txt(game.score[0], -28, 1, 34, W, 40);
-    txt(game.score[1], 28, 1, 34, W, 40);
-    txt(away.abbr, 71, 1, 25, "#ff8973", 45);
-    r(-2, -4, 5, 6, Y);
-    logo(0, -37, 0.72, N);
-    if (F(t * 6) % 2) e(0, -59, 3, 2, R);
-    g.restore();
-    stands(t);
-  }
-
   function face(x, y, skin, hair, t, talk, fan = false) {
     g.save();
     g.translate(F(x), F(y));
@@ -417,7 +384,7 @@ function drawHalftime(game) {
     const frames = halfShots[shot];
     const u = (age * frames) / ((frames + extraFrames) * 60);
     g.save();
-    [fly, blimp, fan, studio][shot](u);
+    [fly, null, fan, studio][shot](u);
     if (shot !== 3) {
       let x = 15;
       frame(x, 222, 196, 34, N);

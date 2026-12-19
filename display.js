@@ -449,10 +449,7 @@ function drawFieldAction(showControls = true) {
     ball(b.x - cam, 47 + b.y, b.z, false, b.pose);
     if (trackBall && b.hops === 4) ballPointer(b.x - cam, 47 + b.y - 6, cam);
     if (mode === "live") {
-      const x = clamp(b.x - cam, 26 - pad, 230 + pad),
-        y = b.y < 44 ? 47 + b.y + 18 : 47 + b.y - (trackBall ? 40 : 31);
-      panel(x - 24, y - 6, 48, 12, 2, black, yellow);
-      yardText("FUMBLE!", x, y + 1, 13, yellow, 43);
+      resultRibbon("FUMBLE!", "LOOSE BALL", "#ff765f", b.n + 4, 999, b.y < 80 ? 173 : 75, true);
       lettering(
         "LOOSE BALL   /   BOTH TEAMS CAN RECOVER",
         128,
@@ -865,34 +862,11 @@ function drawGame(reviewing) {
     ctx.save();
     ctx.translate(pad, fieldInset());
     rect(-pad, 0, viewWidth(), 224, navy);
-    if (BFL_DATA.modern && mode === "final") matchReport(true);
+    if (BFL_DATA.modern && mode === "final") showFinal();
     else drawPlay(reviewing);
     ctx.restore();
   }
 }
-function monsterTag(x, y, n) {
-  const duration = 53 + extraFrames;
-  if (n >= duration) return;
-  ctx.save();
-  ctx.translate(x, y);
-  if (!quietMotion.matches) {
-    const size = 1 + 0.16 * Math.max(0, 1 - n / 8);
-    ctx.scale(size, size);
-  }
-  ctx.globalAlpha = Math.min(1, (duration - n) / 8);
-  ctx.transform(1, 0, -0.12, 1, 0, 0);
-  rect(-49, -9, 98, 19, black);
-  rect(-47, -8, 94, 16, "#cd371c");
-  rect(-47, -8, 94, 1, yellow);
-  for (const d of [-1, 1]) {
-    for (let j = 0; j < 3; j++)
-      rect(d * (41 + 5 * j) - 1, -5, 3, 10, j === 0 ? white : yellow);
-  }
-  yardText("MONSTER HIT!", 0, 2, 16, black, 74);
-  yardText("MONSTER HIT!", 0, 1, 16, white, 74);
-  ctx.restore();
-}
-// A close field camera keeps the sideline and the whole huddle in view.
 function injuryScreen() {
   const { team, starter, backup } = g.injury,
     age = (g.age * 254) / injuryFrames,
@@ -1018,28 +992,10 @@ function drawPlay(reviewing) {
       showResult(result);
       return scoreboard();
     }
-    if (impact?.monster) monsterTag(128, g.carrier.y > 80 ? (mobileField ? 49 : 34) : 195, n);
-    if (mode === "live" || (mode === "dead" && !impact?.monster)) returnRibbon();
-    if (mode === "dead" && !reviewing) {
-      if (impact?.celebration && g.age < defenseCelebrationFrames) return scoreboard();
-      {
-        const y = g.pickReturn || g.recoveredAt != null ? 100 : g.passBounce
-          ? g.passBounce[0].y > 95
-            ? 45
-            : 165
-          : g.msg === "TOUCHBACK"
-            ? 155
-            : BFL_DATA.modern && g.hitAt != null
-              ? g.carrier.y > 80
-                ? 49
-                : 157
-              : 93;
-        const big = g.returning && (g.carrier.x - g.snapX) * dir(g.off) >= 200;
-        const color = big ? yellow : sky;
-        panel(52, y + 5, 152, 24, 3, navy, color);
-        yardText(g.msg, 128, y + 18, 20, white, 139);
-        if (big) burstLabel(128, y - 4);
-      }
+    if (mode === "live") returnRibbon();
+    if (mode === "dead") {
+      if (!impact?.monster) returnRibbon();
+      if (!reviewing || impact?.monster) playSummary();
     }
   }
   if (!(mode === "airKick" && goalKick() && g.age >= postStart))
@@ -1113,6 +1069,7 @@ function press(code) {
     return;
   }
   if (BFL_DATA.modern && mode === "final") {
+    if(g.age<480){if(start||a||b||esc)g.age=480;return;}
     if (g.road) {
       if (start || a || b || esc) leaveRoad(esc);
       return;
@@ -1391,8 +1348,8 @@ function showActions() {
     }
   } else if (mode === "break") x = "NEXT";
   else if (mode === "final") {
-    x = g.road ? "SEASON" : "REMATCH";
-    z = "MENU";
+    x = g.age < 480 ? "STATS" : g.road ? "SEASON" : "REMATCH";
+    z = g.age < 480 ? "STATS" : "MENU";
   }
   if (fireButtons[0].dataset.action !== z) fireButtons[0].dataset.action = z;
   if (fireButtons[1].dataset.action !== x) fireButtons[1].dataset.action = x;

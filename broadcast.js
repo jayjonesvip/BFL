@@ -660,17 +660,3 @@ function matchReport(final) {
       true,
     );
 }
-
-function burstLabel(x, y) {
-  panel(x - 39, y - 8, 78, 16, 2, yellow, black);
-  yardText("BIG PLAY", x, y + 1, 17, black, 57);
-  for (let s of [-1, 1])
-    for (let j = 0; j < 3; j++)
-      rect(
-        x + s * (45 + j * 6) - 1,
-        y - 3,
-        3,
-        6,
-        (Math.floor(g.age / 4) + j) % 3 ? white : yellow,
-      );
-}

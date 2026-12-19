@@ -84,12 +84,12 @@ const { chromium } = require("playwright-core"),
     await ev("while(mode==='call'&&g.age<350)step()");
     assert.equal(await ev("mode"), "kick");
     const handle = await ev("g.rival.handle");
-    await ev("g.score=[7,0];g.q=4;g.time=0;dead('END',call);proceed()");
+    await ev("g.score=[7,0];g.q=4;g.time=0;dead('END',call);proceed();press('Enter')");
     await pic("final");
     assert.deepEqual(await ev("simRecord"), [1, 0]);
     await key("Enter");
     assert.equal(await ev("g.rival.handle"), handle);
-    await ev("g.score=[0,7];g.q=4;g.time=0;dead('END',call);proceed()");
+    await ev("g.score=[0,7];g.q=4;g.time=0;dead('END',call);proceed();press('Enter')");
     await key("n");
     assert.equal(await ev("mode"), "matching");
     await key("Escape");

@@ -96,7 +96,7 @@ const url = require("url").pathToFileURL(
           a +
           "," +
           b +
-          "];dead('END',call);proceed();render()",
+          "];dead('END',call);proceed();if(mode==='final')press('Enter');render()",
       );
     await finish(21, 7);
     await snap("result");

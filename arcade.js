@@ -67,7 +67,7 @@ function arcadeMenu() {
   arrow(330, 240, 1, yellow, 3);
 }
 // The result stays in screen space while the field camera settles underneath.
-function resultRibbon(title, detail, accent, age, duration, y, compact = false) {
+function resultRibbon(title, detail, accent, age, duration, y, compact = false, size = 1) {
   if (age < 0 || age >= duration) return;
   const u = quietMotion.matches ? 1 : Math.min(1, age / 14);
   ctx.save();
@@ -76,7 +76,7 @@ function resultRibbon(title, detail, accent, age, duration, y, compact = false) 
   ctx.textBaseline = "alphabetic";
   ctx.lineJoin = "round";
   const w = ctx.measureText(title).width / 2;
-  const scale = Math.min(compact ? 0.51 : 1, (viewWidth() - 22) / (2 * w + 84)) *
+  const scale = Math.min(compact ? 0.51 : size, (viewWidth() - 22) / (2 * w + 84)) *
     (1 + (u - 1) ** 2 * (2.5 * u - 1));
   ctx.translate(128, y);
   ctx.scale(scale, scale);
@@ -117,6 +117,7 @@ function fieldResult() {
     return g.good ? ["KICK IS GOOD!", kick, teal] : ["NO GOOD!", miss, coral];
   }
   if (g.msg === "TOUCHDOWN!") return ["TOUCHDOWN!", "+6  PTS", gold];
+  if (g.firstDown?.gain >= 25) return ["BIG PLAY!", g.firstDown.gain + " YD GAIN  /  FIRST DOWN", gold];
   if (g.firstDown) return ["FIRST DOWN", g.firstDown.gain + " YD GAIN", teal];
   if (g.msg === "SAFETY!") return ["SAFETY!", club(1 - g.off).abbr + "  +2 PTS", gold];
   if (g.msg === "SACK!") {
@@ -141,4 +142,36 @@ function returnRibbon() {
   const detail = club(g.off).abbr + "  " + last(g.carrier.p) + (dir(g.off) > 0 ? "  ▶" : "  ◀");
   resultRibbon(title, detail, recovered && !g.fumbleReturn ? "#56f2d8" : "#ffce52",
     age, duration, g.carrier.y < 60 ? 180 : 53, true);
+}
+
+function playSummary() {
+  const gain = Math.round((g.carrier.x - g.snapX) * dir(g.off) / 8);
+  const next = ["", "1ST", "2ND", "3RD", "4TH"][g.down] +
+    " & " + (yard(g.line, g.off) >= 100 ? "GOAL" : Math.max(1, Math.round(Math.abs(g.line - g.spot) / 8)));
+  const turnover = g.pickReturn || g.recoveredAt != null;
+  if (turnover && g.age < 36 && g.live - (g.recoveredAt ?? g.returnAt) < 70) return;
+  const y = turnover ? 118 : (g.passBounce?.[0]?.y ?? g.carrier.y) > 86 ? 74 : 174;
+  let title = g.msg, detail = next, color = "#56f2d8", size = 0.65;
+  if (g.msg.endsWith("ONSIDE RECOVERY")) {
+    detail = "FIRST DOWN";
+  } else if (g.impact?.monster) {
+    title = "MONSTER HIT!";
+    detail = club(1-g.off).abbr + "  #" + (g.actors[g.impact.defender]?.p?.num ?? "") + "   /   " + g.msg;
+    color = yellow;
+    size = 0.94;
+  } else if (g.msg === "TOUCHBACK") {
+    detail = "OWN 20";
+  } else if (g.msg === "PASS TIPPED!" || g.msg === "PASS BLOCKED!") {
+    title = "PASS DEFLECTED!";
+    color = "#ff765f";
+  } else if (g.msg === "INCOMPLETE") color = white;
+  else if (g.returning) {
+    detail = club(g.off).abbr + " BALL";
+    if (gain >= 25) {
+      title = "BIG PLAY!";
+      detail = gain + " YD RETURN";
+      size = 0.94;
+    }
+  }
+  resultRibbon(title, detail, color, g.age+2, resultDuration()+2, y, false, size);
 }

@@ -214,7 +214,7 @@ const extraFrames = 30,
   defenseCelebrationFrames = 69,
   resultFrames = 104 + extraFrames,
   injuryFrames = 254 + extraFrames,
-  halfShots = [120, 108, 120, 252],
+  halfShots = [120, 450, 120, 252],
   halfFrames = halfShots.reduce((sum, frames) => sum + frames + extraFrames, 0),
   fanCue = halfShots[0] + halfShots[1] + 2 * extraFrames +
     Math.round(0.2 * (halfShots[2] + extraFrames));
@@ -599,7 +599,10 @@ function land(receiver = g.actors[0]) {
     j = 1 - i;
   if (g.kind === "fg" || g.kind === "pat") {
     let pat = g.kind === "pat";
-    if (g.good) g.score[i] += pat ? 1 : 3;
+    if (g.good) {
+      g.score[i] += pat ? 1 : 3;
+      credit({i,p:person(i,28)}, pat ? "extraPoints" : "fieldGoals");
+    }
     if (g.good || pat)
       dead(
         g.good ? (pat ? "EXTRA POINT GOOD" : "FIELD GOAL GOOD") : "NO GOOD",
@@ -2543,6 +2546,7 @@ function tackle(defender = g.grab?.a) {
   if (!g.returning && !g.pass && gameRandom() < fumbleChance(c.p.v, g.impact)) {
     return startFumble(defender);
   }
+  if (defender && g.pass && c === g.qb) credit(defender,"sacks");
   checkInjury(c);
   endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");
 }
@@ -3436,6 +3440,14 @@ function halftimeLine() {
       : ["TIME TO DUST OFF", "THE TRICK PLAYS."]),
   ];
 }
+function resultDuration() {
+  if (celebrationHold() || g.firstDown || !g.carrier || g.injury?.pending ||
+      ["TOUCHDOWN!", "SAFETY!", "SACK!", "TURNOVER ON DOWNS"].includes(g.msg))
+    return resultFrames + celebrationHold();
+  if (g.pickReturn || g.recoveredAt != null || Math.abs(g.carrier.x-g.snapX) >= 200)
+    return 105;
+  return Math.max(60, g.passBounce?.length || 0);
+}
 function celebrationHold() {
   return g.offenseCelebration ? celebrationFrames : g.impact?.celebration ? defenseCelebrationFrames : 0;
 }
@@ -3531,7 +3543,7 @@ function step() {
       }
       if (g.passBounce?.[g.age]?.touch === 1) tone("ground");
       if (g.passBounce?.[g.age]?.touch === 2) tone("bounce");
-      if (g.age >= resultFrames + celebrationHold()) proceed();
+      if (g.age >= resultDuration()) proceed();
       break;
     case "injury":
       if (g.age >= injuryFrames) proceed();
