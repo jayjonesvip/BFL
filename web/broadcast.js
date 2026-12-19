@@ -677,7 +677,7 @@ function playHeader(left, width, who) {
     "center",
     102,
   );
-  if (g.bookPage === "run" || g.bookPage === "pass") return;
+  if (["run", "pass", "trick"].includes(g.bookPage)) return;
   badge(ctx, left + 19, 38, 26);
   lettering(
     attack ? pageTitles[g.bookPage] : g.bookPage === "types"
@@ -716,9 +716,9 @@ function schemeFor(p, pass) {
     const route = p.routes[k];
     if (pass) {
       const target = route.find((step) => step[0] === "target");
-      if (!target) continue;
-      if (target[1] === 0) primary = k;
-    } else if (k !== primary) continue;
+      if (!target && !(p.hint && k === 1)) continue;
+      if (target?.[1] === 0) primary = k;
+    } else if (k !== primary && !(k === 1 && primary === 4)) continue;
     const path = [players[k]];
     let [x, y] = p.formation[k];
     for (const [act, u, v, ref] of route) {
@@ -726,7 +726,7 @@ function schemeFor(p, pass) {
         path.push([205, y]);
         break;
       }
-      if (act !== "move") continue;
+      if (act !== "move" && act !== "drop") continue;
       x = ref === "relative" ? x + u : u;
       y = ref === "relative" ? y + v : v;
       if (pass && x > 225) {
@@ -735,7 +735,7 @@ function schemeFor(p, pass) {
       }
       path.push([clamp(x, -80, 225), clamp(y, -72, 72)]);
     }
-    if (!pass) path.push([runEndpoint(x), clamp(y, -72, 72)]);
+    if (!pass && k === primary) path.push([runEndpoint(x), clamp(y, -72, 72)]);
     routes[k] = path;
   }
   return { players, primary, routes };
@@ -879,6 +879,7 @@ const pageTitles = {
   special: "SPECIAL TEAMS",
 };
 function openBook(page) {
+  if (page === "trick" && (!playing(g.off) || !g.trickUses)) return;
   g.bookPage = page;
   g.bookStart = ticks;
   g.hover = -1;
@@ -889,7 +890,9 @@ function openBook(page) {
 function pickCard(k) {
   if (mode !== "call" || g.waiting || kickPrompt()) return;
   if (g.bookPage === "types") {
-    if (k < (playing(g.off) ? 3 : 2)) openBook(["run", "pass", "special"][k]);
+    if (k < (playing(g.off) ? 4 : 2)) openBook(["run", "pass", "trick", "special"][k]);
+  } else if (g.bookPage === "trick") {
+    if (trickPlays[k]) choose(0, trickStart + k);
   } else if (g.bookPage === "special") {
     if (k < 2) specialCall(0, k ? "fg" : "punt");
   } else choose(0, (playing(g.off) ? playSlots : defenseSlots)[g.bookPage][k]);
@@ -923,23 +926,30 @@ const kickInk = "#a7b8ff";
 function playTypes(left, width, enabled) {
   const special = g.bookPage === "special";
   const defense = !playing(g.off);
-  const count = special || defense ? 2 : 3;
+  const count = special || defense ? 2 : 4;
   const margin = count === 2 ? Math.round(width / 10) : 8;
   const gap = count === 2 ? 8 : 5;
   const w = (width - margin * 2 - gap * (count - 1)) / count;
   const cardY = special || hasKickOptions() ? 49 : 59;
   for (let k = 0; k < count; k++) {
     const x = left + margin + k * (w + gap);
-    const hot = enabled && hit(x, cardY, w, 146, () => pickCard(k));
-    const type = defense ? k + 5 : special ? k + 3 : k;
+    const type = defense ? k + 5 : special ? k + 3 : [0, 1, 7, 2][k];
+    const locked = type === 7 && !g.trickUses;
+    const hot = enabled && !locked && hit(x, cardY, w, 146, () => pickCard(k));
     const distance = Math.round(fieldGoalYards(g.off));
     const detail = defense ? (k ? "8 CALLS   /   COVER ROUTES" : "8 CALLS   /   STOP THE RUN") :
-      type < 2 ? "8 PLAYS" : type === 2 ? "PUNT  /  FIELD GOAL" :
+      type < 2 ? "8 PLAYS" : type === 7 ? (locked ? "LOCKED" : "4 PLAYS") : type === 2 ? "PUNT  /  FG" :
       type === 3 ? "CHANGE POSSESSION" :
       distance + " YD  /  " + (inKickRange(g.off) ? "IN RANGE" : "OUT OF RANGE");
-    typeCard(x, cardY, w, type, detail, hot);
+    typeCard(x, cardY, w, type, detail, hot, locked);
   }
   if (!enabled) return;
+  if (count === 4 && !hasKickOptions()) {
+    const ready = g.trickUses;
+    lettering(ready ? "TRICK PLAYS   /   " + ready + " SAVED   /   USE ONE NOW OR SAVE FOR LATER" :
+      "UNLOCK TRICK PLAYS   /   SACK, INTERCEPTION, FUMBLE TAKEAWAY OR RETURN TD",
+      128, 215, 5.8, ready ? trickInk : "#aac6d8", "center", width - 18);
+  }
   if (special) {
     bookBack(left);
     const kicker = last(person(g.off, 28)), range = Math.floor(kickRange(g.off));
@@ -950,9 +960,10 @@ function playTypes(left, width, enabled) {
       68, 199, 120, 20, () => setKickPrompt(true));
   }
 }
-function typeCard(x, y, width, type, detail, hot) {
-  const title = ["RUN", "PASS", "SPECIAL TEAMS", "PUNT", "FIELD GOAL", "RUN DEFENSE", "PASS DEFENSE"][type];
-  const ink = [runInk, passInk, kickInk, kickInk, yellow, runInk, passInk][type];
+const trickInk = "#f69dff";
+function typeCard(x, y, width, type, detail, hot, locked) {
+  const title = ["RUN", "PASS", "SPECIAL TEAMS", "PUNT", "FIELD GOAL", "RUN DEFENSE", "PASS DEFENSE", "TRICK PLAYS"][type];
+  const ink = locked ? "#95aabb" : [runInk, passInk, kickInk, kickInk, yellow, runInk, passInk, trickInk][type];
   const mid = width / 2;
   ctx.save();
   ctx.translate(x, y);
@@ -982,21 +993,48 @@ function typeCard(x, y, width, type, detail, hot) {
 
   ctx.save();
   ctx.translate(mid, 81);
-  const scale = Math.min(1, width / (type === 3 ? 155 : 124));
+  const scale = Math.min(1, width / (type === 3 ? 155 : type === 2 ? 120 : 96));
   ctx.scale(scale, scale);
   ctx.translate(-mid, -81);
   typeArtwork(type, mid, ink);
   ctx.restore();
+  if (type === 7 && !locked) {
+    panel(mid - 13, 7, 26, 14, 3, ink, white);
+    lettering("×" + g.trickUses, mid, 14, 9, navy, "center", 22);
+  }
   ribbon(0, 93, width, 33, hot ? ink : "#142f45");
   rect(0, 93, width, 1, ink);
   rect(0, 126, width, 20, "#0b1e2e");
-  if (!hot) lettering(title, mid, 111, 15, "#03101d", "center", width - 14);
-  lettering(title, mid, 109, 15, hot ? navy : white, "center", width - 14);
-  lettering(detail, 9, 136, 6.8, ink, "left", width - 32);
-  bookChevrons(width - 17, 136, ink);
+  const size = width < 72 ? 11 : 15;
+  if (!hot) lettering(title, mid, 111, size, "#03101d", "center", width - 8);
+  lettering(title, mid, 109, size, hot ? navy : white, "center", width - 8);
+  if (locked) {
+    rect(0, 2, width, 124, "#05132188");
+    panel(mid - 7, 32, 14, 15, 6, ink);
+    panel(mid - 4, 35, 8, 10, 4, navy);
+    panel(mid - 10, 40, 20, 14, 2, ink);
+    rect(mid - 1.5, 44, 3, 6, navy);
+    lettering(detail, mid, 136, 7, ink, "center");
+  } else {
+    lettering(detail, 5, 136, 6.8, ink, "left", width - 21);
+    bookChevrons(width - 13, 136, ink);
+  }
   ctx.restore();
 }
 function typeArtwork(type, mid, ink) {
+  if (type === 7) {
+    ctx.translate(mid, 0);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      for (let n = 0; n < 6; n++) rect(n * 6, 29 - n * 3, 4, 2, ink);
+      arrow(38, 12, 1, ink, 5);
+      ctx.drawImage(uniformSprite(side < 0 ? 61 : 60, 0, person(0, side < 0 ? 0 : 2).num, false, true),
+        -20, 25, 72, 60);
+      ctx.restore();
+    }
+    return;
+  }
   if (type === 5 || type === 6) {
     const run = type === 5;
     ctx.translate(mid, 0);
@@ -1231,7 +1269,7 @@ function motionCard(p, i, d, pass, step, hot) {
           ? "ALL MAN"
           : "INSIDE"
         : p.tag
-      : (pass
+      : p.tag || (pass
           ? [
               "SCREEN",
               "QUICK",
@@ -1263,7 +1301,7 @@ function motionCard(p, i, d, pass, step, hot) {
     d
       ? p.roles.filter((r) => ["rush", "edge"].includes(r.role)).length +
           " RUSH"
-      : (pass ? "TO " : "RB ") + "#" + p.num,
+      : (pass ? "TO " : p.primary === 4 ? "WR " : "RB ") + "#" + p.num,
     153,
     145,
     13,
@@ -1285,38 +1323,46 @@ function callScreen() {
     else if (g.waiting) waitScreen();
     return;
   }
+  const trick = g.bookPage === "trick";
   const pass = g.bookPage === "pass",
     w = (width - 22) / 4;
   const frame = (ticks - (g.bookStart || 0)) % 240;
   const step = Math.max(0, Math.floor((frame - 36) / 6));
   const calls = defending
     ? defenseSlots[g.bookPage].map((id) => coverages[id])
-    : playSlots[g.bookPage].map((slot) => {
-        const id = club(0).book[slot],
-          scheme = diagrams[id];
+    : (trick ? trickPlays : playSlots[g.bookPage]).map((slot) => {
+        const id = trick ? null : club(0).book[slot],
+          scheme = trick ? schemeFor(slot, slot.pass) : diagrams[id];
         return {
           ...scheme,
-          name: plays[id].name,
+          name: trick ? slot.name : plays[id].name,
+          tag: trick ? slot.pass ? "PASS" : "RUN" : null,
           num: person(0, positions[scheme.primary]).num,
         };
       });
-  for (let k = 0; k < 8; k++) {
+  if (trick) {
+    lettering("TRICK PLAYS", 128, 61, 11, trickInk, "center");
+    lettering(g.trickUses + " SAVED   /   FAKES AND HANDOFFS ARE AUTOMATIC", 128, 75, 6, sky, "center");
+  }
+  for (let k = 0; k < calls.length; k++) {
     const x = left + 5 + (k % 4) * (w + 4),
-      y = k < 4 ? 51 : 129;
-    const over = !g.waiting && hit(x, y, w, 75, () => pickCard(k));
+      y = trick ? 86 : k < 4 ? 51 : 129;
+    const height = trick ? 94 : 75;
+    const over = !g.waiting && hit(x, y, w, trick ? height + 17 : height, () => pickCard(k));
     if (over) hoverPlay = k;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(w / 161, 75 / 159);
+    ctx.scale(w / 161, height / 159);
     motionCard(
       calls[k],
       k,
       defending,
-      pass,
+      trick ? trickPlays[k].pass : pass,
       step,
       !mobile.matches && over,
     );
     ctx.restore();
+    if (trick) lettering(trickPlays[k].hint.toUpperCase(), x + w/2, 190, 6, white, "center", w - 2);
   }
   if (g.waiting) return waitScreen();
   const tab = (x, size, label, page) => {
@@ -1341,9 +1387,11 @@ function callScreen() {
       size - 6,
     );
   };
-  const span = (width - 46) / (defending ? 2 : 3);
+  const unlocked = !defending && g.trickUses;
+  const span = (width - 46) / (defending ? 2 : unlocked ? 4 : 3);
   if (!defending)
-    tab(left + 39 + 2 * span, span - 3, "SPECIAL TEAMS", "special");
+    tab(left + 39 + (unlocked ? 3 : 2) * span, span - 3, "SPECIAL TEAMS", "special");
+  if (unlocked) tab(left + 39 + 2 * span, span - 3, "TRICK PLAYS", "trick");
   tab(left + 5, 31, "BACK", "types");
   for (const [i, page] of ["run", "pass"].entries())
     tab(
@@ -1353,8 +1401,8 @@ function callScreen() {
       page,
     );
 
-  const { red, purple, mint, blue, pink } = motionColors;
-  const labels = defending
+  const { red, purple, mint, blue, pink, gold } = motionColors;
+  const labels = trick ? [["QB", blue], ["RUNNER", gold], ["TARGET", pink], ["LINE", white]] : defending
     ? [
         ["DL", red],
         ["LB", purple],

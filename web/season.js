@@ -715,6 +715,7 @@ function checkpoint() {
     "injuryAt",
     "injury",
     "monsterUsed",
+    "trickUses",
     "off",
     "spot",
     "line",

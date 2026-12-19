@@ -30,7 +30,7 @@ module.exports = (BFL_DATA, engine) => {
       if (frames.length < 2) throw Error("Missing play motion");
       return frames;
     }
-    return Object.fromEntries(
+    const motion = Object.fromEntries(
       ["run", "pass"].map((page) => [
         page,
         [
@@ -41,6 +41,8 @@ module.exports = (BFL_DATA, engine) => {
         ],
       ]),
     );
+    motion.trick = [trickPlays.map((_, i) => snapFrames(1, trickStart + i, false))];
+    return motion;
   }
   return eval(engine + "\n(" + capture.toString() + ")()");
 };

@@ -108,7 +108,7 @@ const url = require("url").pathToFileURL(
     await ev("drive(0,200);render()");
     const tap = (code) => p.locator('#pad [data-key="' + code + '"]').tap();
 
-    await clickAt("[viewWidth()/2,100]");
+    await clickAt("[viewWidth()*3/8,100]");
     await clickAt("[fieldPad()+44+Math.round(-.75*fieldPad()),80]");
     const actions = () => ev("fireButtons.map(b => b.dataset.action)");
     assert.deepEqual(await actions(), ["TARGET", "SNAP"]);
@@ -126,7 +126,7 @@ const url = require("url").pathToFileURL(
     assert.equal(await p.locator("#cross").isVisible(), false);
     await idle();
     await tick(12);
-    await clickAt("[viewWidth()/2,100]");
+    await clickAt("[viewWidth()*3/8,100]");
     await clickAt("[viewWidth()*0.375,80]");
     assert.equal(await ev("g.calls[0]"), 5);
     await p.setViewportSize({ width: 1280, height: 810 });

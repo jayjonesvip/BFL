@@ -143,7 +143,8 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 
 | Situation | Controls |
 | --- | --- |
-| Play type | On offense, tap **Run**, **Pass** or **Special Teams**. Use **1–3** or press **X** for runs, **Z** for passes or **Right** for kicks. All 32 teams share eight runs and eight passes. |
+| Play type | On offense, tap **Run**, **Pass**, **Trick Plays** or **Special Teams**. Use **1–4** or press **X** for runs, **Z** for passes, **Left** for tricks or **Right** for kicks. |
+| Trick Plays | Only you can earn trick plays. Each sack, interception, defensive fumble recovery or return touchdown earns one use. A pick-six counts once. Save as many as you like until the game ends. Each trick-play snap spends one. Choose Reverse, Flea Flicker, Statue of Liberty or Halfback Pass. Handoffs and fakes happen automatically. Run or throw with the usual controls. |
 | Play selection | Tap a diagram, press **1–8**, or hold a direction and press **X** for the top row or **Z** for the bottom row. **Back** or **Esc** returns to the categories. On either side of the ball, the button opposite **Back** switches directly between the run and pass pages. |
 | Offense | On passing plays, **Z** cycles eligible receivers before or after the snap. The pink brackets mark your target. Before the snap, your target’s route appears in pink and the other eligible receivers’ routes appear in faded blue. Press **X** to snap and **X** again to throw to that receiver. Cross the line of scrimmage to run behind downfield blocks. |
 | Running plays | Before the snap, the orange arrow shows the running back’s path. Press **X** to snap. |

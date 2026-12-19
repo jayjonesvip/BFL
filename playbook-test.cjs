@@ -151,6 +151,69 @@ const { chromium } = require("playwright-core"),
             );
           }
     });
+    await p.evaluate(() => {
+      const check = (ok, message) => { if (!ok) throw Error(message); };
+      newGame();
+      drive(0, 400);
+      pickCard(2);
+      choose(0, trickStart);
+      check(g.bookPage === "types" && mode === "call" && !g.trickUses, "locked");
+      const startPass = side => {
+        drive(side, 400);
+        check(g.calls[1] < trickStart, "CPU picked a bonus play");
+        g.calls = [4, 4];
+        lineup();
+        snap();
+      };
+      startPass(0);
+      endOfPlay(g.snapX - 8, "SACK!");
+      check(g.trickUses === 0, "CPU earned a use");
+      startPass(1);
+      interception(defenders()[0]);
+      endOfPlay(coord(100, 0), "");
+      check(g.trickUses === 1, "pick-six must count once");
+      startPass(1);
+      startTurnoverReturn(defenders()[0], 0, true);
+      check(g.trickUses === 2, "defensive recovery");
+      for (let i = 0; i < 10; i++) {
+        startPass(1);
+        endOfPlay(g.snapX + 8, "SACK!");
+      }
+      check(g.trickUses === 12, "unlimited balance");
+      for (let n = 0; n < 12; n++) {
+        const k = n % 4;
+        drive(0, 400);
+        render();
+        hits[2].act();
+        render();
+        check(g.bookPage === "trick" && g.trickUses === 12 - n, "opened book");
+        openBook("types");
+        pickCard(2);
+        render();
+        hits[k].act();
+        check(mode === "ready" && g.trickUses === 12 - n, "spent before snap");
+        render();
+        snap();
+        check(g.trickUses === 11 - n, "wrong cost");
+        for (const d of defenders()) d.fall = 500;
+        const carriers = new Set();
+        while (!g.open && g.live < 180 && mode === "live") {
+          carriers.add(g.carrier.k);
+          step();
+        }
+        check(g.open && g.carrier.k === [4,0,1,1][k], "wrong runner " + k);
+        check(carriers.has(1), "missing handoff");
+        if (g.pass) {
+          check(g.qb === g.carrier, "wrong passer");
+          throwBall();
+          for (let t = 0; t < 20 && !g.flight; t++) step();
+          check(g.flight && g.thrown, "no throw");
+        }
+      }
+      drive(0, 400);
+      pickCard(2);
+      check(g.bookPage === "types" && g.trickUses === 0, "must relock");
+    });
     assert.deepEqual(errors, []);
     console.log(
       "Shared offense, 16 play cards, special teams, CPU selections and 16 scoring sequences passed",

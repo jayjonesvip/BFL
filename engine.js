@@ -258,6 +258,7 @@ function newGame(series = [0, 0], rival = null, road = null) {
     time: period,
     score: [0, 0],
     monsterUsed: false,
+    trickUses: 0,
     recentSnaps: [],
     injury: null,
     // One per-game roll, then pick a tackle in the expected span of the game.
@@ -302,6 +303,7 @@ const goalContact = 50,
   postStart = 68,
   postFrames = 90 + extraFrames;
 function kick(kicker, kind) {
+  g.trickAwarded = false;
   g.intro = 0;
   g.stopper = null;
   g.runPlan = null;
@@ -790,6 +792,7 @@ function call() {
   if (g.road) onRoadCheckpoint?.();
 }
 function choose(i, n) {
+  if (n >= trickStart && (i !== g.off || !g.trickUses || !trickPlays[n - trickStart])) return;
   if (
     mode !== "call" ||
     g.waiting ||
@@ -1236,11 +1239,63 @@ function playCoverage(a) {
   else patrol(a, r);
 }
 
+// Bonus calls use the same eight positions and route commands as the regular book.
+const trickStart = 16;
+function awardTrick(side) {
+  // A takeaway returned for a touchdown is still just one big play.
+  if (!playing(side) || g.trickAwarded) return;
+  g.trickAwarded = true;
+  g.trickUses++;
+}
+const trickPlays = [
+  {
+    name: "REVERSE", runner: 7, pass: false, hint: "RB hands off to WR",
+    formation: [[-23,0],[-48,0],[-13,34],[-12,-65],[-12,55],[-9,-16],[-6,0],[-9,16]],
+    routes: [
+      [["snap",0],["pitch",1]],
+      [["move",-43,13],["receive"],["move",-32,20],["give",4],["protect"]],
+      [["protect"]], [["move",24,-62],["protect"]],
+      [["move",-37,20],["receive"],["move",-36,-15],["control"],["move",4,-53],["run"]],
+    ],
+  },
+  {
+    name: "FLEA FLICKER", runner: 0, pass: true, hint: "RB pitches back to QB",
+    formation: plays[0].formation,
+    routes: [
+      [["snap",0],["give",1],["drop",-52,0],["receive"],["control"],["timing",12,32,195],["reads",131,68,50]],
+      [["move",-31,0],["receive"],["move",-15,0],["pitch",0],["protect"]],
+      [["target",2],["move",26,-28],["move",64,33],["wait",0]],
+      [["target",0],["move",72,-55],["move",176,-12],["wait",0]],
+      [["target",1],["move",80,0,"relative"],["repeat","last"]],
+    ],
+  },
+  {
+    name: "STATUE OF LIBERTY", runner: 2, pass: false, hint: "Fake pass, RB sweeps",
+    formation: [[-35,0],[-54,17],[-13,-34],[-12,-65],[-12,65],[-9,-16],[-6,0],[-9,16]],
+    routes: [
+      [["snap",1],["drop",-44,0],["pump",14],["give",1]],
+      [["move",-51,1],["receive"],["move",-46,-21],["control"],["move",8,-54],["run"]],
+      [["protect"]], [["move",34,-61],["protect"]], [["move",46,40],["protect"]],
+    ],
+  },
+  {
+    name: "HALFBACK PASS", runner: 0, pass: true, halfbackPass: true, hint: "RB takes pitch and throws",
+    formation: plays[4].formation,
+    routes: [
+      [["snap",0],["pitch",1],["protect"]],
+      [["move",-53,21],["receive"],["drop",-42,37],["control"],["timing",22,46,195],["reads",132,66,51]],
+      [["target",1],["move",19,40],["move",36,65],["wait",0]],
+      [["target",2],["move",48,-45],["move",92,26],["wait",0]],
+      [["target",0],["move",56,55],["move",144,8],["wait",0]],
+    ],
+  },
+];
 function lineup() {
   const i = g.off,
     s = dir(i),
-    id = club(i).book[g.calls[i]],
-    p = plays[id],
+    trick = trickPlays[g.calls[i] - trickStart],
+    id = trick ? g.calls[i] : club(i).book[g.calls[i]],
+    p = trick || plays[id],
     d = g.calls[1 - i];
   Object.assign(g, {
     play: p,
@@ -1251,7 +1306,7 @@ function lineup() {
     coverage: d,
     deepRead: 0,
     blitz: !!coverages[d].blitz,
-    pass: id >= 8,
+    pass: trick ? trick.pass : id >= 8,
     snapX: g.spot,
     live: 0,
     grab: null,
@@ -1284,7 +1339,7 @@ function lineup() {
   });
   alignCoverage(i, d);
   g.carrier = g.qb = g.actors[0];
-  g.runner = g.pass ? g.qb : g.actors[1];
+  g.runner = g.pass ? g.qb : g.actors[positions.indexOf(p.runner)];
   g.targets = offPlayers().filter(a => a.order != null).sort((a,b) => a.order-b.order);
   g.snapTo = g.qb;
   g.shotgun = g.snapTo.route.some((t) => t[0] === "snap" && t[1] === 1);
@@ -1317,6 +1372,8 @@ function beforeSnap() {
 }
 function snap() {
   if (mode !== "ready") return;
+  g.trickAwarded = false;
+  if (playing(g.off) && g.playID >= trickStart) g.trickUses--;
   for (const a of offPlayers()) {
     a.hx = a.x;
     a.hy = a.y;
@@ -1347,6 +1404,7 @@ function nextJob(a) {
 }
 function possession(a) {
   g.carrier = a;
+  if (g.play?.halfbackPass && a.k === 1 && g.pass && !g.thrown) g.qb = g.runner = a;
   g.transfer = null;
   a.lock = 0;
   a.fall = 0;
@@ -1569,6 +1627,11 @@ function progress(a) {
         break;
       case "receive":
         if (a !== g.carrier) return "wait";
+        break;
+      case "pump":
+        if (a.timer == null) a.timer = u;
+        a.arm = --a.timer;
+        if (a.arm) return "fake";
         break;
       case "give":
       case "pitch":
@@ -3489,6 +3552,7 @@ function interception(d) {
   tone("interception");
 }
 function startTurnoverReturn(d, chosen, fumble) {
+  awardTrick(d.i);
   g.stats[g.off].turnovers++;
   // The former coverage unit becomes the return team at its current locations.
   // Keep slot numbers stable within each unit as the roles switch.
@@ -3737,6 +3801,8 @@ function endOfPlay(x, label) {
   let i = g.off,
     y = yard(x, i),
     gain = Math.round(((x - g.spot) * dir(i)) / 8);
+  if (label === "SACK!") awardTrick(1 - i);
+  if (g.returning && y >= 100) awardTrick(i);
   recordOffense(x);
   if (y >= 100) {
     g.score[i] += 6;

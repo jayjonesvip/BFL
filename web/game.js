@@ -673,7 +673,7 @@ function drawFieldAction(showControls = true) {
         : g.exchange
           ? Math.min(1, g.live / g.exchange)
           : 1;
-    const cocked = BFL_DATA.modern && c === g.qb && g.release && !c.fall;
+    const cocked = BFL_DATA.modern && c === g.qb && (g.release || c.arm) && !c.fall;
     const react = tacklePose(c);
     if (g.carryMove?.kind === "dive") ctx.save();
     if (g.carryMove?.kind === "dive")
@@ -1342,7 +1342,7 @@ function press(code) {
         return;
       }
       if (g.bookPage === "types") {
-        if (A || B || idx === 2) pickCard(A ? 0 : B ? 1 : 2);
+        if (A || B || idx === 2 || idx === 1) pickCard(A ? 0 : B ? 1 : idx === 1 ? 2 : 3);
         return;
       }
       if (playing(g.off) && g.bookPage === "special") {
