@@ -45,7 +45,46 @@ const clock = () => {
   let t = Math.ceil(g.time / 60);
   return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
 };
+// Highlight label, result detail and live announcer line.
+const boothCalls = {
+  dive: ["Diving Catch", "WHAT A DIVING CATCH!", "WHAT A CATCH!"],
+  triple: ["Triple Coverage", "IN TRIPLE COVERAGE!", "ARE YOU KIDDING ME?!"],
+  needle: ["Double Coverage", "WHAT A PASS!", "THREADING THE NEEDLE!"],
+  jump: ["Leaping Catch", "WHAT A LEAP!", "HE WENT UP AND GOT IT!"],
+  bomb: ["Deep Completion", "AMAZING PASS!", "WHAT A BOMB!"],
+  broken: ["Broken Tackle", "BROKE A TACKLE!", "HE'S STILL GOING!"],
+  escape: ["Sack Escape", "ESCAPED THE SACK!", "HOW'D HE GET OUT?!"],
+  shoes: ["Shoestring Tackle", "SHOESTRING TACKLE!", "GOT HIM BY THE SHOELACES!"],
+};
+function broadcastMoment(kind) {
+  if (!kind || g.loose || mode !== "live") return;
+  const previous = g.moment;
+  if (previous && kind !== "shoes") return;
+  const side = kind === "shoes" ? 1 - g.off : g.off;
+  // A cosmetic draw independent of the simulation's random stream.
+  const roll = (Math.imul(ticks + g.live * 31, 2654435761) >>> 0) / 4294967296;
+  const chance = kind === "triple" || kind === "dive" ? 1 :
+    kind === "broken" || kind === "jump" ? 0.18 : 0.42;
+  const announce = !previous && !g.boothCooldown && roll < chance;
+  if (announce) g.boothCooldown = 5;
+  g.moment = { kind, side, at: ticks, announce, right: g.carrier.y < 42 && g.carrier.x - g.cam < 128 };
+  if (!previous || ticks - previous.at > 65) tone("wowCrowd");
+}
+function catchMoment(a, diving, jumping) {
+  const defendersNear = defenders().filter(d => !d.fall && !d.lock && dist(a,d) <= 14);
+  if (defendersNear.length >= 3) return "triple";
+  if (diving) return "dive";
+  if (defendersNear.length >= 2) return "needle";
+  if (jumping) return "jump";
+  if ((a.x - g.snapX) * dir(g.off) >= 200) return "bomb";
+  return null;
+}
 function phase(next) {
+  if (g && next !== "dead") {
+    g.moment = null;
+    g.pressureAt = null;
+    if (next === "live") g.boothCooldown = Math.max(0, (g.boothCooldown || 0) - 1);
+  }
   if (g) {
     g.carryMove = null;
     g.truckReady = 0;
@@ -2613,6 +2652,7 @@ function contacts(off, def) {
       ahead > 0
     ) {
       knock(d, c, 48);
+      broadcastMoment("broken");
       g.truckHit = { x: d.x, y: d.y, t: ticks };
       g.carryMove = null;
       tone("bigHit");
@@ -2640,6 +2680,7 @@ function contacts(off, def) {
     manual = playing(d.i) && d.k === g.chosen;
   if (!manual && playing(g.off) && c.hp - d.hp >= 32) {
     knock(d, c, 65);
+    broadcastMoment("broken");
     tone("hit");
     return;
   }
@@ -2697,6 +2738,8 @@ function tackle(defender = g.grab?.a) {
   if (!g.returning && !g.pass && gameRandom() < fumbleChance(c.p.v, g.impact)) {
     return startFumble(defender);
   }
+  if (defender?.dive && !g.pass && !overlap(c, defender, 8, 6) && diveContact(c, defender))
+    broadcastMoment("shoes");
   if (defender && g.pass && c === g.qb) credit(defender,"sacks");
   checkInjury(c);
   endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");
@@ -2725,6 +2768,7 @@ function checkInjury(c) {
   };
 }
 function startFumble(defender) {
+  g.moment = null;
   g.hitStick = null;
   g.scramble = false;
   g.carryMove = null;
@@ -3285,6 +3329,7 @@ function receive(jumping = false) {
   const near = (f.group || []).filter(
     (d) => d.def && !d.fall && !d.lock && !d.dive && close(d, d.reach ? 6 : 7),
   );
+  const diving = !!a.reach, leaping = jumping || !!a.jump || g.highCatch?.a === a;
   const reached = jumping || close(a, a.reach ? 6 : 10);
   g.flight = null;
   clearPassReads();
@@ -3300,14 +3345,15 @@ function receive(jumping = false) {
     if (r < 51) return interception(d);
     if (r < 80) return missedPass(f);
   }
-  completePass(a);
+  completePass(a, diving, leaping);
 }
-function completePass(a) {
+function completePass(a, diving = false, jumping = false) {
   a.touching = [];
   g.carrier = a;
   g.pass = false;
   g.completed = true;
   g.stats[g.off].completions++;
+  broadcastMoment(catchMoment(a, diving, jumping));
   tone("catch");
   if (yard(a.x, g.off) >= 100) return endOfPlay(a.x, "");
 }
@@ -3337,6 +3383,7 @@ function updateContacts(off, def) {
           : false;
       if (win) {
         knock(m.a, g.carrier, 65);
+        broadcastMoment("broken");
         g.grab = null;
         tone("catch");
       } else tackle();
@@ -3367,6 +3414,9 @@ function live() {
   if (g.scramble) screenScramble(off, def, false);
   if (g.runPlan) moveRunBlockers(off, def);
   if (passPocket()) setPocket(off, def);
+  if (g.pass && g.open && !g.flight && g.carrier === g.qb &&
+      def.some(d => !d.fall && !d.lock && !d.wind && dist(d,g.qb) < 15))
+    g.pressureAt = g.live;
   if (
     g.pass &&
     !g.flight &&
@@ -3380,6 +3430,7 @@ function live() {
     g.release = 0;
     g.pending = false;
     g.scramble = true;
+    if (g.pressureAt != null && g.live - g.pressureAt <= 85) broadcastMoment("escape");
     screenScramble(off, def, true);
   }
   for (let a of def) if (!a.fall && !a.lock && g.grab?.a !== a) defense(a, a.k);

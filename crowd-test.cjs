@@ -87,6 +87,9 @@ const pickReaction = require("node:vm").runInNewContext(
 );
 for (const home of [0,1]) {
   const away=1-home;
+  for (const side of [home,away]) {
+    assert.equal(pickReaction({moment:{side}},"live",home,"wowCrowd"), side===home?"wow":"gasp");
+  }
   const game={off:away,score:[14,14],q:4,time:300,msg:"TOUCHDOWN!"};
   game.score[away]+=6;
   const cue=(name="passCrowd",phase="dead")=>pickReaction(game,phase,home,name);
@@ -117,10 +120,10 @@ for (const home of [0,1]) {
   assert.equal(cue("runCrowd"),"awayGain");
 }
 const audio=require("./crowd.cjs");
-for(const key of ["awayTD","awayWinner","awayPick","awayGain","missedFG"]){
+for(const key of ["awayTD","awayWinner","awayPick","awayGain","missedFG","wow","gasp"]){
   const raw=Buffer.from(audio[key],"base64");
   const rms=b=>Math.sqrt(b.reduce((v,x)=>v+((x-128)/127)**4,0)/b.length);
   assert(rms(raw.subarray(0,audio.rate))>0.03,key);
   assert(rms(raw.subarray(-audio.rate/5))<0.001,key);
 }
-console.log("All five crowd reactions and fade tails passed");
+console.log("All seven crowd reactions and fade tails passed");

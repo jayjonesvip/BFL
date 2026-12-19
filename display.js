@@ -1026,6 +1026,7 @@ function drawPlay(reviewing) {
       onField();
       ctx.restore();
     } else onField();
+    drawBooth();
     if (result) {
       showResult(result);
       return scoreboard();

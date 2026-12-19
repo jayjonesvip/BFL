@@ -66,7 +66,7 @@ function createStadiumCrowd() {
       layer.source.onended = () => { if (reaction === layer) reaction = null; };
       fade(layer, slider.value / 100);
     }
-    if (!name.endsWith("Crowd")) return;
+    if (name === "wowCrowd" || !name.endsWith("Crowd")) return;
     surge = until = 0;
     if (!g || mode !== "dead" || g.off !== homeSide()) return;
     const score = g.msg === "TOUCHDOWN!" || g.msg === "FIELD GOAL GOOD" ||
@@ -109,6 +109,8 @@ function createStadiumCrowd() {
 
 // Choose one response per event. The score already includes the touchdown.
 function crowdReaction(game, phase, home, name) {
+  if (name === "wowCrowd" && phase === "live" && game.moment)
+    return game.moment.side === home ? "wow" : "gasp";
   if (name === "interception")
     return phase === "live" && game.pickReturn && game.off !== home ? "awayPick" : null;
   if (phase !== "dead") return null;

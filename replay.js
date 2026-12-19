@@ -95,6 +95,7 @@ function createReplay() {
       recoveredAt: g.recoveredAt,
       fumbleReturn: g.fumbleReturn,
       impact: g.impact,
+      moment: g.moment,
       offenseCelebration: g.offenseCelebration,
       firstDown: g.firstDown,
       passBounce: g.passBounce,
@@ -189,7 +190,12 @@ function createReplay() {
       mark(mode === "dead" ? "Catch" : "Return");
     if (mode === "dead") {
       done = true;
-      result = g.msg;
+      result = g.pickReturn ? "Interception · " + g.msg : g.msg;
+      if (g.moment) {
+        const gain = Math.round((g.carrier.x - g.snapX) * dir(g.off) / 8);
+        const outcome = g.firstDown ? gain + " YDS · FIRST DOWN" : g.msg;
+        result = boothCalls[g.moment.kind][0] + " · " + outcome;
+      }
       if (!state.carrier && goalKick()) state.age = 20;
       mark("End");
     }

@@ -116,7 +116,9 @@ function fieldResult() {
     const kick = g.kind === "pat" ? "EXTRA POINT" : Math.round(fieldGoalYards(g.kicker)) + " YD FIELD GOAL";
     return g.good ? ["KICK IS GOOD!", kick, teal] : ["NO GOOD!", miss, coral];
   }
-  if (g.msg === "TOUCHDOWN!") return ["TOUCHDOWN!", "+6  PTS", gold];
+  const call = g.moment && boothCalls[g.moment.kind][1];
+  if (g.msg === "TOUCHDOWN!") return ["TOUCHDOWN!", call ? call + "  /  +6 PTS" : "+6  PTS", gold];
+  if (call && g.firstDown) return ["FIRST DOWN!", call + "  /  " + g.firstDown.gain + " YDS", teal];
   if (g.firstDown?.gain >= 25) return ["BIG PLAY!", g.firstDown.gain + " YD GAIN  /  FIRST DOWN", gold];
   if (g.firstDown) return ["FIRST DOWN", g.firstDown.gain + " YD GAIN", teal];
   if (g.msg === "SAFETY!") return ["SAFETY!", club(1 - g.off).abbr + "  +2 PTS", gold];
@@ -139,7 +141,7 @@ function returnRibbon() {
   const duration = 90 + extraFrames;
   if (age >= duration) return;
   const title = recovered ? "FUMBLE RECOVERED!" : "INTERCEPTION!";
-  const detail = club(g.off).abbr + "  " + last(g.carrier.p) + (dir(g.off) > 0 ? "  ▶" : "  ◀");
+  const detail = (recovered ? "" : "HE READ THAT PERFECTLY!  /  ") + club(g.off).abbr + "  " + last(g.carrier.p) + (dir(g.off) > 0 ? "  ▶" : "  ◀");
   resultRibbon(title, detail, recovered && !g.fumbleReturn ? "#56f2d8" : "#ffce52",
     age, duration, g.carrier.y < 60 ? 180 : 53, true);
 }
@@ -173,5 +175,7 @@ function playSummary() {
       size = 0.94;
     }
   }
+  if (g.moment && !turnover && !g.impact?.monster)
+    detail = boothCalls[g.moment.kind][1] + "  /  " + next;
   resultRibbon(title, detail, color, g.age+2, resultDuration()+2, y, false, size);
 }

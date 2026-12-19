@@ -1,0 +1,110 @@
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const url = require("node:url").pathToFileURL(
+  require("node:path").resolve("index.html"),
+).href;
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    for (const mobile of [false, true]) {
+      const p = await browser.newPage({
+        isMobile: mobile,
+        hasTouch: mobile,
+        viewport: mobile
+          ? { width: 390, height: 844 }
+          : { width: 1280, height: 800 },
+      });
+      p.setDefaultTimeout(5000);
+      await p.addInitScript(() => (window.requestAnimationFrame = () => 0));
+      await p.goto(url);
+      await p.click("#startBtn");
+      await p.evaluate("document.fonts.ready");
+      const result = await p.evaluate(() => {
+        let seed = 27;
+        Math.random = () =>
+          (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+        selected = [3, 24];
+        ticks = 0;
+        newGame();
+        drive(0, 240);
+        const saved = club(0).book[4];
+        club(0).book[4] = 11;
+        g.calls = [4, 3];
+        lineup();
+        club(0).book[4] = saved;
+        g.target = 0;
+        for (let i = 0; i < 32; i++) step();
+        snap();
+        held.add("ArrowRight");
+        for (let i = 0; i < 180; i++) {
+          if (i === 73) throwBall();
+          step();
+        }
+        render();
+        return g.moment;
+      });
+      assert.equal(result.kind, "dive");
+      assert.ok(result.announce);
+      if (process.argv.includes("--preview"))
+        await p.screenshot({ path: "../booth-" + mobile + ".png" });
+      const ribbon = await p.evaluate(() => {
+        for (let i = 0; i < 90; i++) step();
+        render();
+        return fieldResult();
+      });
+      assert.match(ribbon[1], /DIVING CATCH.*19 YDS/);
+      if (!mobile) {
+        await p.evaluate("replay.open();render()");
+        await p.evaluate("$('#saveHighlight').onclick()");
+        await p.waitForFunction("$('#saveHighlight').textContent==='Saved'");
+        const label = await p.evaluate(
+          "reelStore('list').then(items=>items[0].result)",
+        );
+        assert.match(label, /Diving Catch.*19 YDS.*FIRST DOWN/);
+      }
+      const kinds = await p.evaluate(() => {
+        if(overlay==="replay") replay.key("Escape");
+        const a = g.carrier,
+          d = defenders();
+        a.x = g.snapX + 32;
+        for (const b of d) b.x = a.x + 90;
+        const cases = [
+          catchMoment(a, false, false),
+          catchMoment(a, false, true),
+        ];
+        a.x += 210;
+        cases.push(catchMoment(a, false, false));
+        for (let i = 0; i < 3; i++) {
+          Object.assign(d[i], { x: a.x, y: a.y, fall: 0, lock: 0 });
+          if (i) cases.push(catchMoment(a, false, false));
+        }
+        for (let i = 0; i < 4; i++) {
+          phase("live");
+          broadcastMoment("dive");
+          if (g.moment.announce) throw Error("Cooldown failed");
+        }
+        for (const kind of ["broken", "escape", "shoes"]) {
+          phase("live");
+          broadcastMoment(kind);
+          cases.push(g.moment.kind);
+          if (g.moment.side !== (kind === "shoes" ? 1 - g.off : g.off))
+            throw Error(kind);
+        }
+        return cases;
+      });
+      assert.deepEqual(kinds, [
+        null,
+        "jump",
+        "bomb",
+        "needle",
+        "triple",
+        "broken",
+        "escape",
+        "shoes",
+      ]);
+      await p.close();
+    }
+  } finally {
+    await browser.close();
+  }
+})();

@@ -13,6 +13,7 @@ for (const name of [
   "celebration-test",
   "scenes-test",
   "crowd-test",
+  "booth-test",
   "league-test",
   "season-test",
   "player-stats-test",
