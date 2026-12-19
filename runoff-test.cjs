@@ -1,7 +1,10 @@
 const fs = require("node:fs"),
   assert = require("node:assert/strict"),
   BFL_DATA = require("./data.cjs");
-function tone() {}
+const warnings = [];
+function tone(name) {
+  if (name === "clockTick") warnings.push(true);
+}
 eval(fs.readFileSync("engine.js", "utf8") + "\n(" + test.toString() + ")()");
 function test() {
   function advance(n) {
@@ -60,7 +63,32 @@ function test() {
     setup(side, "", 2, 7200, 1, 4);
     advance(120);
     assert.equal(g.time, 7200);
+    for (const q of [1, 2, 3, 4]) {
+      for (const deficit of [0, 7]) {
+        setup(side, "", 2, 601, q);
+        g.score[1 - side] = deficit;
+        warnings.length = 0;
+        const heard = [];
+        for (let i = 0; i < 720; i++) {
+          step();
+          if (warnings.length > heard.length) heard.push(clock());
+        }
+        assert.deepEqual(heard, ["0:10", "0:08", "0:06", "0:04", "0:02"]);
+        assert.equal(mode, "call");
+        assert.equal(g.time, 60);
+        choose(0, 0);
+        snap();
+        advance(20);
+        assert.equal(g.time, 0);
+        assert.equal(warnings.length, 5);
+      }
+    }
     setup(side, "", 2, 30, 1);
+    advance(80);
+    assert.equal(g.time, 30);
+    assert.equal(mode, "call");
+    setup(side, "", 2, 30, 1);
+    g.score[side] = 7;
     advance(30);
     assert.equal(mode, "break");
     assert.equal(g.q, 2);
@@ -71,6 +99,13 @@ function test() {
     assert.equal(g.time, g.period);
     setup(side, "", 3, 30, 4);
     advance(30);
+    assert.equal(mode, "call");
+    choose(0, 0);
+    snap();
+    advance(10);
+    assert.equal(g.time, 0);
+    dead("END", call);
+    proceed();
     assert.equal(g.q, 5);
     assert.equal(mode, "break");
     setup(side, "", 3, 0, 5);
@@ -78,6 +113,10 @@ function test() {
     assert.equal(g.time, 0);
     assert.equal(mode, "call");
   }
+  setup(0, "", 3, 602);
+  warnings.length = 0;
+  for (let i = 0; i < 220; i++) advanceGameClock(3);
+  assert.equal(warnings.length, 5);
   setup(0, "", 3, 30, 4);
   g.score = [7, 0];
   advance(30);

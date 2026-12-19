@@ -70,7 +70,7 @@ Use **Z** to change targets and **X** to throw. The QB leads a drifting receiver
 
 ## Overtime and injuries
 
-After an in-bounds tackle, the game clock runs during play selection for up to 10 seconds. Choosing a play stops it immediately. Incomplete passes, out-of-bounds plays and changes of possession stop the clock.
+After an in-bounds tackle, the game clock runs during play selection for up to 10 seconds. Choosing a play stops it immediately. A tick sounds at :10, :08, :06, :04 and :02 in each quarter. If the offense is tied or trailing, play selection stops the clock at :01. A live play can still run out the clock. Incomplete passes, out-of-bounds plays and changes of possession stop the clock.
 
 **No ties.** If regulation ends level, you receive the overtime kickoff. There is no clock. The first touchdown, field goal or safety wins immediately, with no extra point.
 

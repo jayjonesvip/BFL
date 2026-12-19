@@ -94,7 +94,7 @@ for (const [id, name, base, notes] of [
   [37, "Changeover", 39, [19, 15, 10, 12]],
 ])
   song(id, name, 150, [base], notes, false);
-for (const name of "bounce monsterHit bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown".split(
+for (const name of "clockTick bounce monsterHit bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown".split(
   " ",
 ))
   bflScore.effects[name] = {};
@@ -294,7 +294,12 @@ function renderEffect(score, name) {
   function sound(t, len, f, end, amp, w) {
     synth(pcm, t * musicRate, len * musicRate, f, amp, w, end);
   }
-  if (name === "bounce") {
+  if (name === "clockTick") {
+    // Short escapement click with a quieter resonant tail.
+    sound(0, 0.016, 0, 0, 0.22, 5);
+    sound(0, 0.038, 2200, 1460, 0.34, 1);
+    sound(0.003, 0.072, 935, 880, 0.22, 0);
+  } else if (name === "bounce") {
     sound(0, 0.075, 191, 75, 0.19, 0);
     sound(0, 0.055, 0, 0, 0.085, 4);
   } else if (name === "monsterHit") {

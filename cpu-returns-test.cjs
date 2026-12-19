@@ -33,6 +33,6 @@ function test() {
       if (mode === "dead" && g.msg === "TOUCHDOWN!") td++;
     }
     console.log(kind, { n, long, td });
-    assert(n > 400 && td / n < 0.045 && long > td && td > 0);
+    assert(n > 400 && td / n < 0.02 && long / n < 0.06 && long > td && td > 0);
   }
 }

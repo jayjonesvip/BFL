@@ -82,7 +82,7 @@ function test() {
       trucks,
       average: yards / returns,
     });
-    assert(returns > 300 && scores > 0 && scores / returns < 0.045);
+    assert(returns > 300 && scores > 0 && scores / returns < 0.02 && big / returns < 0.06);
     assert(big > scores && trucks > 0 && yards / returns > 15);
   }
 }

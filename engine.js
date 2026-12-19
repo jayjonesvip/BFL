@@ -40,6 +40,15 @@ const last = (p) => "#" + p.num,
       v = (n) => +held.has(k[n]);
     return [v(2) - v(1), v(3) - v(0)];
   };
+// Fire on displayed second changes, including the three-tick live clock.
+function advanceGameClock(amount) {
+  if (g.q === 5 || g.time <= 0) return;
+  const before = Math.ceil(g.time / 60);
+  g.time = Math.max(0, g.time - amount);
+  const now = Math.ceil(g.time / 60);
+  if (now !== before && now >= 2 && now <= 10 && now % 2 === 0)
+    tone("clockTick");
+}
 const clock = () => {
   if (g.q === 5) return "NEXT WINS";
   let t = Math.ceil(g.time / 60);
@@ -2430,6 +2439,13 @@ function coverReturn(a) {
     dive(a);
     return;
   }
+  // Take a pursuit angle toward the upfield shoulder after losing leverage.
+  const gap = dist(a, c);
+  if (depth < -6 && gap > 22) {
+    const frames = clamp(gap / 2, 8, 28);
+    toward(a, c.x + c.dx * frames, clamp(c.y + c.dy * frames, 3, 157));
+    return;
+  }
   chase(a, true);
 }
 function defense(a, k) {
@@ -2513,7 +2529,9 @@ function separate(a, winner) {
   a.partner = b.partner = null;
   a.lock = b.lock = 0;
   const loser = winner === a ? b : a;
-  knock(loser, winner, 45 + pick(21));
+  // In open space a lost block can be a stumble rather than a pancake.
+  const stumble = kickReturn() && loser.def && loser.hp + 4 >= winner.hp;
+  knock(loser, winner, (stumble ? 25 : 45) + pick(21));
   winner.free = true;
   winner.decision = 0;
   winner.focus = null;
@@ -3523,7 +3541,7 @@ function followBall(x) {
 }
 function live() {
   g.live++;
-  if (g.q !== 5) g.time = Math.max(0, g.time - 3);
+  advanceGameClock(3);
   if (g.loose) return advanceFumble();
   let off = offPlayers(),
     def = defenders(),
@@ -3847,9 +3865,15 @@ function step() {
       // Advance in real seconds only while the player is deciding. A page
       // change and the CPU’s automatic selection both leave the clock running.
       if (g.clockRunoff > 0 && !g.waiting && g.calls[0] < 0 && g.q !== 5) {
-        g.clockRunoff--;
-        if (--g.time <= 0) {
-          g.time = 0;
+        // Protect the last displayed second only while choosing a play.
+        // Never add time if a live play ended with a fraction of a second.
+        const protect = g.score[g.off] <= g.score[1 - g.off];
+        if (protect && g.time <= 60) g.clockRunoff = 0;
+        else {
+          g.clockRunoff--;
+          advanceGameClock(1);
+        }
+        if (g.time <= 0) {
           g.next = call;
           proceed();
           break;

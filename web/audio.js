@@ -231,7 +231,7 @@ function createMusicPlayer() {
   function warmEffects() {
     // Keep synthesis off the critical path of a snap, throw or collision.
     const queue = ["snap", "kick", "catch", "hit", "tackle", "bigHit", "monsterHit",
-      "tip", "ground", "bounce", "dive", "throw", "whistle", "interception"];
+      "tip", "ground", "bounce", "dive", "throw", "whistle", "interception", "clockTick"];
     function warm() {
       if (!queue.length) return;
       prepareEffect(queue.shift());

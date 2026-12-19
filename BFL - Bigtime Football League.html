@@ -1939,7 +1939,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.25+9677b69b37</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.26+5cf4fa078e</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -2017,6 +2017,15 @@ const last = (p) => "#" + p.num,
       v = (n) => +held.has(k[n]);
     return [v(2) - v(1), v(3) - v(0)];
   };
+// Fire on displayed second changes, including the three-tick live clock.
+function advanceGameClock(amount) {
+  if (g.q === 5 || g.time <= 0) return;
+  const before = Math.ceil(g.time / 60);
+  g.time = Math.max(0, g.time - amount);
+  const now = Math.ceil(g.time / 60);
+  if (now !== before && now >= 2 && now <= 10 && now % 2 === 0)
+    tone("clockTick");
+}
 const clock = () => {
   if (g.q === 5) return "NEXT WINS";
   let t = Math.ceil(g.time / 60);
@@ -4407,6 +4416,13 @@ function coverReturn(a) {
     dive(a);
     return;
   }
+  // Take a pursuit angle toward the upfield shoulder after losing leverage.
+  const gap = dist(a, c);
+  if (depth < -6 && gap > 22) {
+    const frames = clamp(gap / 2, 8, 28);
+    toward(a, c.x + c.dx * frames, clamp(c.y + c.dy * frames, 3, 157));
+    return;
+  }
   chase(a, true);
 }
 function defense(a, k) {
@@ -4490,7 +4506,9 @@ function separate(a, winner) {
   a.partner = b.partner = null;
   a.lock = b.lock = 0;
   const loser = winner === a ? b : a;
-  knock(loser, winner, 45 + pick(21));
+  // In open space a lost block can be a stumble rather than a pancake.
+  const stumble = kickReturn() && loser.def && loser.hp + 4 >= winner.hp;
+  knock(loser, winner, (stumble ? 25 : 45) + pick(21));
   winner.free = true;
   winner.decision = 0;
   winner.focus = null;
@@ -5500,7 +5518,7 @@ function followBall(x) {
 }
 function live() {
   g.live++;
-  if (g.q !== 5) g.time = Math.max(0, g.time - 3);
+  advanceGameClock(3);
   if (g.loose) return advanceFumble();
   let off = offPlayers(),
     def = defenders(),
@@ -5824,9 +5842,15 @@ function step() {
       // Advance in real seconds only while the player is deciding. A page
       // change and the CPU’s automatic selection both leave the clock running.
       if (g.clockRunoff > 0 && !g.waiting && g.calls[0] < 0 && g.q !== 5) {
-        g.clockRunoff--;
-        if (--g.time <= 0) {
-          g.time = 0;
+        // Protect the last displayed second only while choosing a play.
+        // Never add time if a live play ended with a fraction of a second.
+        const protect = g.score[g.off] <= g.score[1 - g.off];
+        if (protect && g.time <= 60) g.clockRunoff = 0;
+        else {
+          g.clockRunoff--;
+          advanceGameClock(1);
+        }
+        if (g.time <= 0) {
           g.next = call;
           proceed();
           break;
@@ -5990,7 +6014,7 @@ for (const [id, name, base, notes] of [
   [37, "Changeover", 39, [19, 15, 10, 12]],
 ])
   song(id, name, 150, [base], notes, false);
-for (const name of "bounce monsterHit bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown".split(
+for (const name of "clockTick bounce monsterHit bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown".split(
   " ",
 ))
   bflScore.effects[name] = {};
@@ -6190,7 +6214,12 @@ function renderEffect(score, name) {
   function sound(t, len, f, end, amp, w) {
     synth(pcm, t * musicRate, len * musicRate, f, amp, w, end);
   }
-  if (name === "bounce") {
+  if (name === "clockTick") {
+    // Short escapement click with a quieter resonant tail.
+    sound(0, 0.016, 0, 0, 0.22, 5);
+    sound(0, 0.038, 2200, 1460, 0.34, 1);
+    sound(0.003, 0.072, 935, 880, 0.22, 0);
+  } else if (name === "bounce") {
     sound(0, 0.075, 191, 75, 0.19, 0);
     sound(0, 0.055, 0, 0, 0.085, 4);
   } else if (name === "monsterHit") {
@@ -6505,7 +6534,7 @@ function createMusicPlayer() {
   function warmEffects() {
     // Keep synthesis off the critical path of a snap, throw or collision.
     const queue = ["snap", "kick", "catch", "hit", "tackle", "bigHit", "monsterHit",
-      "tip", "ground", "bounce", "dive", "throw", "whistle", "interception"];
+      "tip", "ground", "bounce", "dive", "throw", "whistle", "interception", "clockTick"];
     function warm() {
       if (!queue.length) return;
       prepareEffect(queue.shift());
