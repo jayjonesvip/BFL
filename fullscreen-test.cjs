@@ -36,7 +36,7 @@ const url =
       await page.setViewportSize(
         wide ? { width: 844, height: 390 } : { width: 390, height: 844 },
       );
-      await page.waitForFunction("!rotationNotice.open && !enteringFullscreen");
+      await page.waitForFunction((wide)=>lastLandscape===wide && !rotationNotice.open && !enteringFullscreen,wide);
     };
     const fullscreen = (expected) =>
       page.waitForFunction(
@@ -49,15 +49,15 @@ const url =
         box.x + box.width / 2,
         box.y + (box.height * 212) / 256,
       );
-      await page.locator("#rotate[open]").waitFor();
+      await page.waitForFunction(()=>!!g && !rotationNotice.open);
     };
     await page.goto(url);
     await page.tap("#startBtn");
     await kickOff();
     await fullscreen(true);
     assert.deepEqual(await ev("fullAttempts"), [[true, "hide"]]);
-    assert(await ev("g.frame===0 && !overlay"));
-    await page.tap("#rotate-back");
+    assert(await ev("g.frame>=0 && !overlay"));
+    await ev("goMenu();render()");
     await fullscreen(false);
     assert(await ev("!g && mode==='menu'"));
     await kickOff();

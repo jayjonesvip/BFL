@@ -77,15 +77,32 @@ const { chromium } = require("playwright-core"),
     }
     await ev("selected=[11,24];render()");
     await tapMenu(175, 212);
-    assert(await notice.isVisible());
+    assert(!(await notice.isVisible()));
     assert(await ev("g.frame===0 && mode==='kick' && !overlay"));
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Enter");
-    assert(await notice.isVisible());
-    assert(await ev("frame(200);g.frame===0 && !overlay"));
-    await page.tap("#rotate-back");
-    assert(await ev("!g && mode==='menu' && !rotationNotice.open"));
-    await tapMenu(175, 212);
+    await ev("drive(0,320);g.calls=[1,6];lineup();render()");
+    for(const [w,h] of [[653,1280],[375,600],[768,1024],[320,568],[390,844]]){
+      await rotate(w,h);
+      const [field,stats,stick,x,z]=await Promise.all(["canvas","#game-stats","#cross","[data-key=KeyX]","[data-key=KeyZ]"].map(sel=>page.locator(sel).boundingBox()));
+      assert(Math.abs(field.width/field.height-4/3)<.002 && field.y===0);
+      assert(stats.y>=field.height && stats.y+stats.height<=Math.min(stick.y,x.y));
+      assert(stick.x+stick.width<z.x && x.x>z.x && x.y<z.y && z.y+z.height<h);
+    }
+    await page.tap('[data-key="KeyX"]');
+    assert.equal(await ev("mode"),"live");
+    await ev("drive(1,320);openBook('pass');render()");
+    const actions=await page.locator("#playTools button").evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
+    const cards=await page.locator("canvas").boundingBox();
+    const stats=await page.locator("#game-stats").boundingBox();
+    assert.equal(actions.length,4);
+    for(const [i,button] of actions.entries()){
+      assert(button.y===actions[0].y && button.height>=44);
+      assert(button.y>=cards.y+cards.height && button.y+button.height<=stats.y);
+      if(i)assert(actions[i-1].right<button.x);
+    }
+    await page.tap("#playGuide");
+    assert(await page.isVisible("#guide"));
+    await page.tap("#closeGuide");
+    await ev("newGame();render()");
     await rotate(844, 390);
     assert(await ev("mode==='kick' && !overlay && !rotationNotice.open"));
     await ev("drive(0,320);g.calls=[1,6];lineup();render()");
@@ -273,12 +290,11 @@ const { chromium } = require("playwright-core"),
     await ev('g.calls=[1,1];lineup();snap();step();render();held.add("KeyX")');
     const at = await ev("g.frame");
     await rotate(390, 844);
-    assert(await notice.isVisible());
-    assert(!(await page.locator("canvas").isVisible()));
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Enter");
-    assert(await notice.isVisible());
-    assert.deepEqual(await ev("frame(400);[g.frame, held.size, overlay]"), [at, 0, "pause"]);
+    assert(!(await notice.isVisible()));
+    assert(await page.locator("canvas").isVisible());
+    assert.deepEqual(await ev("[g.frame,held.size,overlay]"),[at,0,""]);
+    await page.tap("#portraitPause");
+    assert.equal(await ev("overlay"),"pause");
     await rotate(844, 390);
     assert(!(await notice.isVisible()));
     assert.equal(await ev("overlay"), "pause");

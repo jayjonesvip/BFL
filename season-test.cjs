@@ -19,8 +19,8 @@ const url =
       click = (id) => p.locator("#" + id).click();
     const portrait = () => p.setViewportSize({ width: 390, height: 844 });
     const landscape = async () => {
-      await p.locator("#rotate[open]").waitFor();
-      assert(await ev("!overlay && g.frame === (g.road ? roadCheckpoint(season()).data.frame : 0)"));
+      await p.waitForFunction(()=>!!g && !rotationNotice.open);
+      assert(await ev("!overlay && g.frame >= (g.road ? roadCheckpoint(season()).data.frame : 0) && ['kick','call'].includes(mode)"));
       await p.setViewportSize({ width: 844, height: 390 });
       await p.locator("#rotate").waitFor({state:"hidden"});
       assert(await ev("!overlay"));

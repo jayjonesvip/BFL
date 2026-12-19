@@ -98,10 +98,10 @@ main.live nav > :is(#audio,#help),main.live:not(.options) nav > :is(#music,#full
  radial-gradient(ellipse at top,#1c3a54,#061324 88%)
 }
 #rotate svg{display:block;width:min(28dvh,32vw,116px);margin:0 auto 18px}
-#rotate.landscape svg{transform:rotate(90deg)}
+
 #rotate-title:focus{outline:none}
 #rotate small{display:block;color:#b3d8e7;font-size:clamp(16px,0.55em,22px);margin-top:5px}
-#rotate button{margin-top:28px;padding:10px 22px;font:400 17px var(--type);color:var(--mint)}
+
 body:has(#rotate[open]){overflow:hidden}
 body:has(#rotate[open]) main{visibility:hidden}
 #matchup-art,#game-stats{display:none}
@@ -152,7 +152,7 @@ body:has(#rotate[open]) main{visibility:hidden}
 }
 __SHELL__
 #railBrand,#fieldInfo{display:none}
-@media (orientation:landscape) and (pointer:coarse){
+@media (pointer:coarse){
  #cross{
    width:var(--pad-size);height:var(--pad-size);position:relative;
    grid-template:repeat(3,1fr)/repeat(3,1fr);border-radius:50%;
@@ -178,6 +178,8 @@ __SHELL__
  #pad #fire button:last-child{box-shadow:0 5px #b47316,0 0 0 6px #091827,0 6px 0 5px #0b1c2a,inset 0 4px #ffffff38}
  #pad #fire button.held{transform:translateY(4px);background:#fffde9;box-shadow:0 0 0 6px #091827}
  #fire button:after{content:attr(data-action);position:absolute;color:#d6e6f7}
+}
+@media (orientation:landscape) and (pointer:coarse){
  html:has(main.live),body:has(main.live){overscroll-behavior:none}
  body:has(main.live){overflow:hidden}
  main.live.classic{
@@ -265,6 +267,91 @@ __SHELL__
  #review button{min-height:31px;font-size:13px}
  #review #result{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #review #timeline{flex:1;min-width:0}
+}
+
+body.at-title main.live.classic{display:none!important}
+#portraitBar{display:none}
+@media (pointer:coarse) and (orientation:portrait){
+ body:has(main.live){overflow:hidden;margin:0;padding:0}
+ main.live.classic{
+  --pw:min(100vw,61dvh);--pad-size:min(44vw,23dvh);--key-size:min(22vw,11.7dvh);
+  --header:min(12vw,6.4dvh);--deck:min(68vw,31dvh);--bottom:env(safe-area-inset-bottom,0px);
+  position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+  width:100vw;height:100dvh;min-width:0;margin:0;padding:env(safe-area-inset-top,0px) 0 var(--bottom);
+  background:repeating-linear-gradient(-57deg,#6cafd406 0 2px,transparent 2px 13px),linear-gradient(#19394f,#040f20);
+  touch-action:none;isolation:isolate;box-sizing:border-box
+ }
+ main.live.classic #console{width:var(--pw);margin:0;flex:none}
+ main.live.classic canvas{width:100%;height:auto;aspect-ratio:4/3;box-shadow:none;outline:none}
+ main.live.classic:not(.reviewing) #portraitBar{display:grid;place-items:center;width:var(--pw);height:var(--header);flex:none;background:#061526;border-top:2px solid var(--mint);text-transform:uppercase;position:relative;font:400 min(4vw,2.2dvh) var(--type)}
+ #portraitBar strong{font-weight:400}
+ main.live.classic #portraitPause{position:absolute;right:3%;width:13%;height:100%;padding:0;background:none;border:none;box-shadow:none}
+ #portraitPause svg{width:55%;height:57%;stroke:var(--mint);stroke-width:1.9;fill:none}
+ main.live.classic.calling #portraitPause{display:none}
+ main.live.classic:not(.reviewing) #railBrand{display:block;position:absolute;left:calc(50% - var(--pw)*.46);width:calc(var(--pw)*.14);top:calc(env(safe-area-inset-top,0px) + var(--pw)*.75 + var(--tool-height,0px) + var(--header)*.5);transform:translateY(-50%);pointer-events:none}
+ main.live.classic.field-view #fieldInfo{display:block;position:absolute;left:calc(50% + var(--pw)*.16);top:calc(env(safe-area-inset-top,0px) + var(--pw)*.75 + var(--header)*.5);transform:translateY(-50%);color:var(--mint);font:400 min(3.5vw,1.8dvh) var(--type)}
+ #fieldInfo[data-role=target]{color:#ff91d4!important}
+ main.live.classic:not(.reviewing) #game-stats{
+  width:calc(var(--pw)*.93);height:min(35vw,18dvh);min-height:0;flex:0 1 auto;margin:min(2vw,1dvh) 0 0;
+  background:#061729d9;border-block:1px solid #36546c;display:grid;grid-template-columns:1fr 1fr;
+  grid-template-rows:minmax(0,1.25fr) repeat(3,minmax(0,1fr));font:400 min(4vw,2.1dvh) var(--type);position:relative
+ }
+ #game-stats table,#game-stats tbody,#game-stats tr{display:contents}
+ #game-stats thead{display:none}
+ #game-stats tr>*{grid-column:1;position:relative;display:flex;align-items:center;padding:0 0 0 9%;color:var(--mint)}
+ #game-stats tr+tr>*{grid-column:2;justify-content:flex-end;padding:0 9% 0 0;color:var(--amber)}
+ #game-stats tr th{grid-row:1;padding-inline:6%;gap:6%;color:white!important}
+ #game-stats tr th:after{content:attr(data-city);text-transform:uppercase;font-size:.94em}
+ #game-stats tr th span{display:none}
+ #game-stats tr+tr th{flex-direction:row-reverse;justify-content:flex-start}
+ #game-stats img{height:78%;max-width:24%;object-fit:contain;width:auto;image-rendering:pixelated}
+ #game-stats tr+tr img{transform:scaleX(-1)}
+ #game-stats td:nth-child(2){grid-row:2}
+ #game-stats td:nth-child(3){grid-row:3}
+ #game-stats td:nth-child(4){grid-row:4}
+ #game-stats tr:first-child td:before{content:attr(data-stat);position:absolute;left:100%;transform:translateX(-50%);white-space:nowrap;font-size:.8em;color:#c6dcea}
+ #game-stats td:after{content:"";width:45%;height:15%;position:absolute;left:29%;background:linear-gradient(to left,currentColor var(--share),#284157 var(--share))}
+ #game-stats tr+tr td:after{left:26%;transform:scaleX(-1)}
+ main.live.classic:not(.calling,.reviewing) #pad{position:relative;display:block;width:100%;height:var(--deck);flex:none;margin:auto 0 0;background:none;border:0;padding:0;box-shadow:none}
+ main.live.classic #cross{position:absolute;left:26%;top:45%;transform:translate(-50%,-50%);touch-action:none}
+ main.live.classic #cross:before{content:"";position:absolute;z-index:-1;inset:-22% -9% -30% -12%}
+ main.live.classic #fire{display:contents}
+ main.live.classic #pad #fire button{margin:0;position:absolute;padding:0;min-width:0;min-height:0;font-family:var(--type);left:calc(82% - var(--key-size)/2);top:calc(27% - var(--key-size)/2)}
+ main.live.classic #pad #fire button:first-child{left:calc(62.5% - var(--key-size)/2);top:calc(61% - var(--key-size)/2)}
+ main.live.classic #fire button:after{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 10px);font:400 min(3.7vw,2dvh) var(--type);white-space:nowrap}
+ main.live.classic.calling #pad{display:none}
+ main.live.classic.calling:has(#playTools:not([hidden])){
+  --tool-height:clamp(60px,18vw,94px)
+ }
+ main.live.classic.calling #playTools{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;
+  width:var(--pw);height:var(--tool-height);margin:0;padding:6px 1.7% 9px;
+  gap:min(1.4vw,9px);background:#061526;border:0;border-radius:0;box-sizing:border-box
+ }
+ main.live.classic.calling #playTools button:is(#lastPlay,#exitGame,#audio,#playGuide){
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.26em;
+  font:400 clamp(11px,min(3.5vw,2.1dvh),20px)/1.1 var(--type);white-space:nowrap;
+  color:var(--paper);background:linear-gradient(#193a53,#10263c);
+  border:1px solid #46718b;border-radius:5px;
+  box-shadow:inset 0 2px #ffffff1a,0 3px #020b18;
+  width:100%;min-width:0;min-height:0;margin:0;padding:1px
+ }
+ main.live.classic.calling #playTools button svg{display:block;width:1.36em;height:1.36em;color:var(--mint);stroke:currentColor}
+ main.live.classic.calling #playTools #lastPlay svg{color:var(--amber)}
+ main.live.classic.calling #playTools #exitGame svg{color:#ff907b}
+ main.live.classic.calling #playTools button:active{transform:translateY(2px);border-color:var(--mint)}
+ main.live.classic.calling.can-expand:not(.reviewing) nav{
+  top:calc(env(safe-area-inset-top,0px) + var(--pw)*.75 + var(--tool-height,0px));bottom:auto;
+  left:calc(50% + var(--pw)*.405);height:var(--header)
+ }
+ main.live.classic.calling.can-expand nav #full{
+  background:none;border:0;box-shadow:none;min-height:0;height:100%;width:var(--header);padding:0;align-items:center;justify-content:center
+ }
+ main.live.classic.calling nav #full svg{width:52%;height:52%}
+ main.live.classic #review{width:96%;margin-top:10px}
+ main.live.classic.can-expand:not(.reviewing) nav{display:block!important;position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);margin:0}
+ main.live.classic nav>:not(#full){display:none!important}
+ main.live.classic.can-expand nav #full{display:flex!important;padding:6px;min-height:30px}
 }
 main.city-list canvas{aspect-ratio:352/540}
 main.city-list:not(.live) #matchup-art{display:none}
@@ -401,6 +488,7 @@ main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
 <button id="playGuide" aria-haspopup="dialog">Controls</button>
 <button id="exitGame" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M11 4H4v16h7M9 12h12m-5-5 5 5-5 5"/></svg><span>Exit game</span></button>
 </div>
+<div id="portraitBar"><strong>Game stats</strong><button id="portraitPause" aria-label="Game options"><svg viewBox="0 0 24 24"><path d="M10 2h4l.6 3 2 .9 2.7-1.5 2 3.3-2.1 2.1v4.4l2.1 2.1-2 3.3-2.7-1.5-2 .9-.6 3h-4l-.6-3-2-.9-2.7 1.5-2-3.3 2.1-2.1V9.8L2.7 7.7l2-3.3 2.7 1.5 2-.9Z"/><circle cx="12" cy="12" r="3.4"/></svg></button></div>
 <div id="game-stats">
 <table aria-label="Game stats">
 <thead><tr><th scope="col">TEAM</th><th scope="col">RUSH YDS</th><th scope="col">PASS YDS</th><th scope="col">TURNOVERS</th></tr></thead>
@@ -485,8 +573,8 @@ main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
 <path d="m36 44 8-10m-8 3 7 6" stroke="#091827" stroke-width="2"/>
 </svg>
 <div id="rotate-title" tabindex="-1" autofocus>ROTATE TO PORTRAIT</div>
-<small id="rotate-detail"></small>
-<button id="rotate-back" hidden>BACK TO TEAM SELECT</button>
+<small id="rotate-detail">Turn your device upright for the menu</small>
+
 </dialog>
 <script>const BFL_DATA=__DATA__;</script>
 <script>__ENGINE__</script>

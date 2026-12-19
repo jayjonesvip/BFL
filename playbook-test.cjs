@@ -53,10 +53,10 @@ const { chromium } = require("playwright-core"),
       }
       g.down = 3;
       g.line = g.spot + 96;
-      if (coachPick(false, true)[0] !== 6 || coachPick(true, true)[0] !== 0)
-        throw Error("Long yardage coach picks");
       openBook("pass");
       render();
+      if (hits.slice(0,8).some(h => h.h !== 75) || hits[4].y <= hits[0].y+hits[0].h)
+        throw Error("Expanded play targets overlap or are too small");
       hits[8].act();
       if (g.bookPage !== "special") throw Error("Special teams tab");
       const books = { run: [0,1,2,3,4,5,6,7], pass: [8,9,10,11,12,13,14,15] };

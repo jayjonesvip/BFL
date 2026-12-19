@@ -114,7 +114,6 @@ function button(s, x, y, w, act, c = blue, fg = white, h = 18) {
 }
 function goMenu() {
   phase("menu");
-  gameOnScreen = null;
   g = null;
   leaveGameFullscreen();
   overlay = "";
@@ -219,7 +218,7 @@ function fieldCam() {
   return clamp(Math.round(g.cam), -160 + pad, 704 - pad);
 }
 function fieldInset() {
-  return ctx.canvas !== canvas ? 0 : mobileField ? -fieldCrop : viewHeight() === 240 ? 16 : 0;
+  return ctx.canvas !== canvas ? 0 : mobileField && landscape.matches ? -fieldCrop : viewHeight() === 240 ? 16 : 0;
 }
 function scoreboard() {
   if (mode === "call" || mode === "break" || mode === "final") return;
@@ -335,7 +334,7 @@ const runCamera = { ticks: 0, x: 128, y: 120 };
 const zoomFrames = 40;
 function updateRunCamera(first) {
   const cam = runCamera;
-  if (first || !mobile.matches || !landscape.matches || quietMotion.matches ||
+  if (first || !mobile.matches || quietMotion.matches ||
       (mode !== "live" && mode !== "dead")) {
     cam.ticks = 0;
     return;
@@ -787,7 +786,7 @@ function fieldScreen() {
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
-  return !filmRoom.open && !$("#reel").open && mobile.matches && landscape.matches !== !!g;
+  return !filmRoom.open && !$("#reel").open && mobile.matches && landscape.matches && !g;
 }
 let wideField = true;
 const touchLayout = matchMedia("(pointer:coarse), (max-width:720px)");
@@ -815,10 +814,13 @@ const statRows = Array.from(statTable.tBodies[0].rows, (row) => {
   return { row, team: null, rushing: null, passing: null, turnovers: null };
 });
 function showStats() {
+  let changed = false;
   for (let i = 0; i < 2; i++) {
     const view = statRows[i], team = club(i), stats = g.stats[i];
     const { row } = view, passing = stats.yards - stats.rushing;
+    if(view.rushing !== stats.rushing || view.passing !== passing || view.turnovers !== stats.turnovers) changed = true;
     if (view.team !== team) {
+      row.cells[0].dataset.city = team.name;
       view.team = team;
       row.querySelector("img").src = helmetArt(selected[i]).toDataURL();
       row.querySelector("span").textContent = team.abbr;
@@ -834,13 +836,19 @@ function showStats() {
     if (view.turnovers !== stats.turnovers)
       row.cells[3].textContent = view.turnovers = stats.turnovers;
   }
+  if(changed && mobile.matches){
+    for(let col=1;col<=3;col++){
+      const values=statRows.map(({row})=>Math.max(0,Number(row.cells[col].textContent)));
+      const sum=values[0]+values[1];
+      statRows.forEach(({row},i)=>row.cells[col].style.setProperty("--share",(sum?values[i]/sum*100:0)+"%"));
+    }
+  }
 }
 function render() {
   if (syncRotation() || atTitle) return;
-  gameOnScreen = g;
   soundtrack.sync();
   const onField = fieldScreen();
-  mobileField = onField && mobile.matches && landscape.matches;
+  mobileField = onField && mobile.matches;
   const wideStands = onField && !mobile.matches;
   main.classList.toggle("wide-stands", wideStands);
   main.classList.toggle("field-view", mobileField);
@@ -857,7 +865,7 @@ function render() {
   main.classList.toggle("classic", !wideField);
   const tallList = mode === "list" && cityPortrait.matches;
   main.classList.toggle("city-list", tallList);
-  fitDisplay(w, mobileField ? 215 : wideStands ? 240 : game ? 224 : tallList ? 540 : 256);
+  fitDisplay(w, mobileField && landscape.matches ? 215 : wideStands ? 240 : game ? 224 : tallList ? 540 : 256);
   hits = [];
   replay.update();
   const tools = $("#playTools");
@@ -1584,17 +1592,21 @@ function frame(t) {
   render();
   requestAnimationFrame(frame);
 }
-let gameOnScreen = null;
 const rotationNotice = $("#rotate");
 rotationNotice.oncancel = (e) => e.preventDefault();
-$("#rotate-back").onclick = () => {
-  if (g?.road) leaveRoad(false);
-  else goMenu();
-  render();
-};
-// A new kickoff waits at frame zero. Once play has begun, require Resume
-// after turning the phone back so the player can get their grip again.
+// Gameplay works in either orientation. Reset input on a grip change.
+let lastLandscape = landscape.matches;
 function syncRotation() {
+  if(lastLandscape !== landscape.matches){
+    lastLandscape = landscape.matches;
+    if(mobile.matches && g){
+      clearTouchPad();
+      held.clear();
+      sizeDirty = true;
+      lag = 0;
+      if(landscape.matches) expandGame();
+    }
+  }
   const blocked = needsRotation();
   if (blocked === rotationNotice.open) return blocked;
   clearTouchPad();
@@ -1602,17 +1614,6 @@ function syncRotation() {
   sizeDirty = true;
   lag = 0;
   if (blocked) {
-    const starting = g && gameOnScreen !== g && !overlay;
-    if (g && !starting && !overlay && mode !== "call" && mode !== "final") overlay = "pause";
-    rotationNotice.classList.toggle("landscape", !!g);
-    $("#rotate-title").textContent = g ? "ROTATE TO LANDSCAPE" : "ROTATE TO PORTRAIT";
-    $("#rotate-detail").textContent = !g
-      ? "Turn your device upright for the menu"
-      : starting
-        ? "Turn your device sideways to play"
-        : "Turn your device sideways to continue";
-    $("#rotate-back").hidden = !starting;
-    $("#rotate-back").textContent = g?.road ? "BACK TO SEASON" : "BACK TO TEAM SELECT";
     rotationNotice.showModal();
     soundtrack.sync();
   } else {
@@ -1621,7 +1622,12 @@ function syncRotation() {
   }
   return blocked;
 }
-landscape.addEventListener("change", render);
+landscape.addEventListener("change",render);
+$("#portraitPause").onclick=()=>{
+  if(!g || overlay && overlay!=="pause")return;
+  pause();
+  render();
+};
 mobile.addEventListener("change", render);
 installShell();
 installType();

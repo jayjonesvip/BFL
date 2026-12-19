@@ -106,7 +106,7 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 ## Controls
 
-On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** and turn sideways to play in fullscreen. If the browser bar stays visible, tap the expand icon beside the field. Some in-app browsers restrict fullscreen. Opening BFL directly in your browser can help. Turning upright during play pauses the game. Turn back and tap **Resume**. Desktop keeps its field options and live stats panel.
+On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** to play upright with the field above the stats and controls, or rotate for landscape with the controls on either side. You can rotate during play. Lift and reposition your thumbs to resume steering. Tap the expand icon if fullscreen does not start automatically. Desktop keeps its field options and live stats panel.
 
 Steer in eight directions with the **thumbstick** at the bottom left. Lift your thumb to center it. Your player or target number appears above it. The bottom right has **X** above **Z**, with the current action under each button.
 
@@ -114,7 +114,7 @@ The mobile camera stays wide before the snap and while the ball is in flight. It
 
 On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. Between plays, choose **Replay**, **Sound**, **Controls** or **Exit Game**. Road to Glory offers **Save & Exit**. The main menu holds field view, fullscreen and audio settings.
 
-Each play card loops a sample 8-on-8 snap. Gold marks the runner and pink marks the primary receiver. On defense, dashed purple zones belong to linebackers and teal zones belong to defensive backs. The gold **Coach Pick** uses down, distance and field position. Use the tabs to change categories, or select a numbered card to call the play.
+Each play card loops a sample 8-on-8 snap. Gold marks the runner and pink marks the primary receiver. On defense, dashed purple zones belong to linebackers and teal zones belong to defensive backs. Use the tabs to change categories. Tap or click any card to call that play immediately.
 
 All 32 teams and the CPU use the same 16 offensive plays and 16 defensive calls. Kicks are separate. The CPU picks before you open the book. Its defensive choices account for down, distance, field position, late-game urgency and the run/pass mix of your last eight snaps in this game.
 

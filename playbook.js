@@ -493,7 +493,7 @@ const motionColors = {
   red: "#ff8164",
   ink: "#051323",
 };
-function motionCard(p, i, d, pass, pick, step, hot) {
+function motionCard(p, i, d, pass, step, hot) {
   const c = ctx,
     { gold, pink, mint, blue, purple, red, ink } = motionColors;
   function box(x, y, w, h, col, r = 0, stroke, l = 1) {
@@ -549,19 +549,19 @@ function motionCard(p, i, d, pass, pick, step, hot) {
     return g;
   }
   c.save();
-  let accent = pick ? gold : d ? blue : pass ? mint : "#ffae5f";
+  const accent = d ? blue : pass ? mint : "#ffae5f";
   box(
     0,
     0,
     161,
     159,
-    gradient(34, pick ? "#795224" : "#26465e", pick ? "#49361f" : "#132b40"),
+    gradient(34, "#26465e", "#132b40"),
     8,
-    hot ? white : pick ? gold : "#40607a",
-    hot || pick ? 4 : 1.5,
+    hot ? white : "#40607a",
+    hot ? 4 : 1.5,
   );
   txt(p.name, 80.5, 16, 17, white, "center", 149);
-  box(2, 33, 157, 98, pick ? "#172d32" : "#0a202e");
+  box(2, 33, 157, 98, "#0a202e");
   for (let x = 10; x < 158; x += 16) {
     box(x, 33, 1, 98, "#ffffff0d");
     for (let y of [42, 118]) box(x, y, 1, 4, "#ffffff32");
@@ -710,39 +710,6 @@ function motionCard(p, i, d, pass, pick, step, hot) {
   );
   c.restore();
 }
-// Recommendations use only the visible game situation, never the CPU's call.
-function coachPick(defending, pass) {
-  const need = Math.abs(g.line - g.spot) / 8;
-  const goal = yard(g.spot, g.off) >= 95;
-  const long = need >= 7,
-    short = need <= 3;
-  if (defending) {
-    if (pass)
-      return long
-        ? [0, "Protect the sticks with three deep."]
-        : short
-          ? [3, "Rotate down against quick throws."]
-          : [1, "Guard the middle and both seams."];
-    return goal
-      ? [5, "Crowd the line near the goal."]
-      : need <= 1
-        ? [6, "Close the inside gaps."]
-        : short
-          ? [1, "Bring the safety down to stop the run."]
-          : [0, "Stay balanced against the run."];
-  }
-  if (pass)
-    return goal || short
-      ? [1, "Hit the slant before pressure arrives."]
-      : long
-        ? [6, "Cross behind the linebackers."]
-        : [5, "Read the curl, then the flat."];
-  return short || goal
-    ? [1, "Follow the blocks on the right."]
-    : g.down >= 3 && long
-      ? [7, "Let the rush through, then cut inside."]
-      : [4, "Stretch the defense to the edge."];
-}
 function callScreen() {
   const left = -fieldPad(),
     width = viewWidth(),
@@ -758,7 +725,6 @@ function callScreen() {
   }
   const pass = g.bookPage === "pass",
     w = (width - 22) / 4;
-  const [pick, reason] = coachPick(defending, pass);
   const frame = (ticks - (g.bookStart || 0)) % 240;
   const step = Math.max(0, Math.floor((frame - 36) / 6));
   const calls = defending
@@ -774,20 +740,19 @@ function callScreen() {
       });
   for (let k = 0; k < 8; k++) {
     const x = left + 5 + (k % 4) * (w + 4),
-      y = k < 4 ? 51 : 119;
-    const over = !g.waiting && hit(x, y, w, 65, () => pickCard(k));
+      y = k < 4 ? 51 : 129;
+    const over = !g.waiting && hit(x, y, w, 75, () => pickCard(k));
     if (over) hoverPlay = k;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(w / 161, 65 / 159);
+    ctx.scale(w / 161, 75 / 159);
     motionCard(
       calls[k],
       k,
       defending,
       pass,
-      k === pick,
       step,
-      over || g.hover === k % 4,
+      !mobile.matches && over,
     );
     ctx.restore();
   }
@@ -845,21 +810,8 @@ function callScreen() {
   labels.forEach(([label, color], i) => {
     const x =
       128 + (i - (labels.length - 1) / 2) * spacing - label.length * 1.55;
-    panel(x - 6, 189, 4, 4, label === "DL" || label === "LINE" ? 0 : 2, color);
-    lettering(label, x, 191, 5.2, "#bed7e8");
+    panel(x - 6, 211, 4, 4, label === "DL" || label === "LINE" ? 0 : 2, color);
+    lettering(label, x, 213, 6, "#bed7e8");
   });
-  panel(left + 5, 198, width - 10, 22, 3, "#112a3e", "#35516b");
-  rect(left + 5, 199, 2, 20, yellow);
-  lettering("COACH PICK", left + 11, 209, 6, yellow);
-  lettering(calls[pick].name, left + 55, 209, 6.5, white, "left", 59);
-  lettering(
-    reason,
-    left + width - 10,
-    209,
-    5.8,
-    "#bed7e8",
-    "right",
-    width - 130,
-  );
   rect(left + 5, 222, ((width - 10) * frame) / 240, 0.7, passInk);
 }
