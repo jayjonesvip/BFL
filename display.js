@@ -998,6 +998,11 @@ function drawPlay(reviewing) {
     showResult(result);
     return;
   }
+  if (mode === "break" && g.sideline) {
+    drawSideline();
+    hit(-fieldPad(), 0, viewWidth(), 224, showQuarterStats);
+    return;
+  }
   if (mode === "break" && g.q === 3) {
     drawHalftime(g);
     hit(-fieldPad(), 0, viewWidth(), 224, g.next);
@@ -1140,7 +1145,7 @@ function press(code) {
     return;
   if (kickOptionKey(code)) return;
   if (mode === "break") {
-    if (start || a) g.next();
+    if (start || a) g.sideline ? showQuarterStats() : g.next();
     return;
   }
   if (start) {
@@ -1385,7 +1390,7 @@ function showActions() {
       x = "THROW";
       z = "TARGET";
     }
-  } else if (mode === "break") x = "NEXT";
+  } else if (mode === "break") x = g.sideline ? "STATS" : "NEXT";
   else if (mode === "final") {
     x = g.age < 480 ? "STATS" : g.road ? "SEASON" : "REMATCH";
     z = g.age < 480 ? "STATS" : "MENU";

@@ -32,6 +32,7 @@ const scripts = {
     "venues.js", "matchup-art.js", "cut-actors.js"),
   "broadcast.js": join("arcade.js", "booth.js", "rivals.js", "playbook.js",
     "broadcast.js", "broadcast-scenes.js", "halftime.js", "title-art.js"),
+  "sideline.js": data("cheerSheet", fs.readFileSync("cheer-sprites.png").toString("base64")) + read("sideline.js"),
   "season.js": join("history.js", "league-sim.js", "season.js", "city-selector.js",
     "season-board.js", "film.js", "highlights.js"),
   "game.js": join("shell.js", "display.js"),

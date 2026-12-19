@@ -108,6 +108,7 @@ function catchMoment(a, diving, jumping) {
 }
 function phase(next) {
   if (g && next !== "dead") {
+    if (next !== "call") g.clockRunoff = 0;
     g.moment = null;
     g.boothCall = null;
     g.pressureAt = null;
@@ -281,6 +282,7 @@ const extraFrames = 30,
   defenseCelebrationFrames = 69,
   resultFrames = 104 + extraFrames,
   injuryFrames = 254 + extraFrames,
+  sidelineFrames = 160,
   halfShots = [120, 450, 120, 252],
   halfFrames = halfShots.reduce((sum, frames) => sum + frames + extraFrames, 0),
   fanCue = halfShots[0] + halfShots[1] + 2 * extraFrames +
@@ -1638,6 +1640,11 @@ function cpuRun(a) {
     return;
   }
   let best = -Infinity;
+  // Returners commit to the crease behind their blockers instead of
+  // continuously steering around every unblocked coverage player.
+  const avoidance = kickReturn()
+    ? clamp(0.24 + (a.p.ms - 7) * 0.035, 0.17, 0.42)
+    : a === g.qb ? 1.32 : clamp(0.97 + (a.p.ms - 7) * 0.06, 0.85, 1.22);
   for (let angle of [0, -16, 16, -32, 32, -48, 48]) {
     let h = ((s === 1 ? 0 : 128) + angle) & 255,
       [dx, dy] = unit(h),
@@ -1648,7 +1655,7 @@ function cpuRun(a) {
     for (let d of defenders()) {
       if (d.lock || d.fall || s * (d.x - a.x) < -14) continue;
       let gap = Math.hypot(d.x - x, d.y - y);
-      value -= Math.max(0, 38 - gap) * 0.97;
+      value -= Math.max(0, 38 - gap) * avoidance;
     }
     if (value > best) {
       best = value;
@@ -1910,6 +1917,13 @@ function planReturn(off, def) {
     // last man stays upright for a wrap tackle and can be trucked.
     def[kickSlot].readLow = g.random[0] < 208;
     def[returnSafetySlot].readLow = g.random[1] < 208;
+    // A user taking either deep role can rush the ball. Rotate the other
+    // coverage player back rather than leaving the last line of coverage empty.
+    if (playing(g.kicker) && (g.chosen === returnSafetySlot || g.chosen === kickSlot)) {
+      const help = def[6];
+      help.backstop = g.chosen === kickSlot ? 86 : 125;
+      help.readLow = g.random[2] < 208;
+    }
     return;
   }
   const s = dir(g.off),
@@ -2157,7 +2171,6 @@ function protect(a) {
 function canCarryMove() {
   return (
     mode === "live" &&
-    playing(g.off) &&
     g.carrier &&
     !g.carrier.fall &&
     !g.flight &&
@@ -2171,14 +2184,75 @@ function canCarryMove() {
   );
 }
 function startCarryMove(kind) {
-  if (!canCarryMove() || (kind === "truck" && g.live < g.truckReady)) return;
+  if (!playing(g.off)) return;
   let [x, y] = vector(g.off);
   if (!x && !y) x = dir(g.off);
-  g.carryMove = { kind, angle: heading(x, y), n: 0 };
+  beginCarryMove(kind, heading(x, y));
+}
+function beginCarryMove(kind, angle) {
+  if (!canCarryMove() || (kind === "truck" && g.live < g.truckReady)) return;
+  g.carryMove = { kind, angle, n: 0 };
   if (kind === "truck") g.truckReady = g.live + 65;
   else tone("dive");
 }
+function cpuCarryDecision(a) {
+  if (!canCarryMove() || g.live < (a.nextMoveRead ?? 0)) return;
+  const s = dir(g.off);
+  const threats = defenders().filter(d =>
+    !d.fall && !d.lock && dist(a, d) < 29 &&
+    ((d.x - a.x) * s > -5 || Math.abs(d.y - a.y) < 12));
+  if (!threats.length) {
+    a.truckAt = null;
+    return;
+  }
+
+  // At 8 pixels per yard, the shared 15-frame dive travels just over 20 pixels.
+  // Read the marker once and allow a little error in the takeoff distance.
+  const goal = (coord(100, g.off) - a.x) * s;
+  const sticks = g.returning ? Infinity : (g.line - a.x) * s;
+  const scoring = goal <= 24;
+  const need = scoring ? goal : sticks;
+  if (need > 0 && need <= 24) {
+    a.takeoff ??= 16 + pick(7);
+    const pressure = threats.some(d => {
+      if (dist(a, d) >= 23) return false;
+      if ((d.x - a.x) * s >= 0 || d.dive || d.wind) return true;
+      // Use the last visible stride. This tick's velocities have been reset.
+      return d.moved === g.live - 1 &&
+        unit(d.angle)[0] * s * d.v > unit(a.angle)[0] * s * a.v;
+    });
+    if (need <= a.takeoff && pressure) {
+      const ahead = threats.filter(d => (d.x - a.x) * s > 0 && Math.abs(d.y - a.y) < 9);
+      const chance = scoring ? 86 : g.down >= 3 ? 73 : 38;
+      a.nextMoveRead = g.live + 20;
+      if (ahead.length < 2 && pick(100) < chance) {
+        // Reach off the defender's shoulder, staying inside the sideline.
+        const away = ahead.length ? (a.y < ahead[0].y ? -1 : 1) : 0;
+        const dy = clamp(away * 6, 5 - a.y, 155 - a.y);
+        beginCarryMove("dive", heading(s * 20, dy));
+        return;
+      }
+    }
+  }
+
+  // A second tackler can stop a truck. Let the lane search handle traffic.
+  if (threats.length !== 1 || g.live < g.truckReady) return;
+  const d = threats[0], gap = (d.x - a.x) * s;
+  if (gap < 5 || gap > 23 || Math.abs(d.y - a.y) > 10 || d.dive || d.wind) return;
+  if (kickReturn() && Math.abs(d.y - a.y) > 5) return;
+  a.truckAt ??= 11 + pick(11);
+  if (gap > a.truckAt) return;
+  a.nextMoveRead = g.live + 24;
+  a.truckAt = null;
+  const power = a.p.hp - 6, speed = a.p.ms - 7;
+  const base = kickReturn() ? 32 : 52;
+  const chance = a === g.qb ? 6 : clamp(base + power * 8 - speed * 5, 12, 88);
+  a.decision = 0;
+  if (pick(100) < chance)
+    beginCarryMove("truck", heading(s * 16, clamp(d.y - a.y, -6, 6)));
+}
 function offense(a) {
+  if (a === g.carrier && !playing(a.i)) cpuCarryDecision(a);
   if (a === g.carrier && g.carryMove) {
     const m = g.carryMove;
     m.n++;
@@ -2345,7 +2419,7 @@ function coverReturn(a) {
     return;
   }
   // The free safety trails the first wave. The specialist stays deeper.
-  const cushion = a.k === kickSlot ? 86 : a.k === returnSafetySlot ? 125 : 0;
+  const cushion = a.k === kickSlot ? 86 : a.k === returnSafetySlot ? 125 : a.backstop || 0;
   if (cushion && depth > cushion) {
     toward(a, a.x, lane);
     return;
@@ -3575,10 +3649,12 @@ function endOfPlay(x, label) {
     : clamp(Math.floor(g.carrier.y), 72, 88);
   if (g.returning)
     return dead("RETURN  " + gain + " YDS", () => drive(i, x, hash));
-  if (g.q !== 5 && (!label || label === "SACK!"))
-    g.time = Math.max(0, g.time - 60 * 5);
+
   let spot = clamp(Math.round(x / 8) * 8, 8, 792);
-  if ((spot - g.line) * dir(i) >= 0) {
+  const converted = (spot - g.line) * dir(i) >= 0;
+  if (g.q !== 5 && (!label || label === "SACK!") && (converted || g.down < 4))
+    g.clockRunoff = 10 * 60;
+  if (converted) {
     g.stats[i].downs++;
     return dead("FIRST DOWN!  +" + gain, () => drive(i, spot, hash), {
       gain,
@@ -3740,6 +3816,8 @@ function proceed() {
     if (g.q === 3) next = () => kick(0, "kickoff");
     if (g.q === 5) next = () => kick(1, "kickoff");
     g.next = next;
+    // The quarter counter already points at the upcoming period.
+    g.sideline = g.q === 2 || g.q === 4;
     phase("break");
     if (g.q === 3) {
       held.clear();
@@ -3749,6 +3827,12 @@ function proceed() {
     return;
   }
   next();
+}
+function showQuarterStats() {
+  if (mode !== "break" || !g.sideline) return;
+  g.sideline = false;
+  g.age = 0;
+  held.clear();
 }
 function step() {
   ticks++;
@@ -3760,6 +3844,17 @@ function step() {
   g.age++;
   switch (mode) {
     case "call":
+      // Advance in real seconds only while the player is deciding. A page
+      // change and the CPU’s automatic selection both leave the clock running.
+      if (g.clockRunoff > 0 && !g.waiting && g.calls[0] < 0 && g.q !== 5) {
+        g.clockRunoff--;
+        if (--g.time <= 0) {
+          g.time = 0;
+          g.next = call;
+          proceed();
+          break;
+        }
+      }
       if (g.rival) {
         if (g.age === g.lockAt) tone("tap");
         if (g.waiting && g.age >= g.advanceAt) {
@@ -3808,6 +3903,10 @@ function step() {
       if (g.age >= injuryFrames) proceed();
       break;
     case "break":
+      if (g.sideline) {
+        if (g.age >= sidelineFrames) showQuarterStats();
+        break;
+      }
       if (g.q === 3 && g.age === fanCue)
         tone(g.halfShow.confetti ? "goodCrowd" : "popcorn");
       if (g.age >= (g.q === 3 ? halfFrames : 221 + extraFrames)) g.next();

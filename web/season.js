@@ -707,6 +707,7 @@ function checkpoint() {
     "period",
     "q",
     "time",
+    "clockRunoff",
     "score",
     "points",
     "stats",

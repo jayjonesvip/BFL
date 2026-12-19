@@ -70,6 +70,8 @@ Use **Z** to change targets and **X** to throw. The QB leads a drifting receiver
 
 ## Overtime and injuries
 
+After an in-bounds tackle, the game clock runs during play selection for up to 10 seconds. Choosing a play stops it immediately. Incomplete passes, out-of-bounds plays and changes of possession stop the clock.
+
 **No ties.** If regulation ends level, you receive the overtime kickoff. There is no clock. The first touchdown, field goal or safety wins immediately, with no extra point.
 
 Each game has an 8% chance to schedule one injury on an eligible tackle. Only starting quarterbacks, running backs, wide receivers and tight ends can be hurt. If that tackle never happens, everyone stays healthy. Teammates kneel while the player is down, and the injury report shows both jersey numbers. The backup plays the rest of the game, including overtime. A rematch restores both starting teams.
