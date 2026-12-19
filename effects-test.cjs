@@ -113,7 +113,15 @@ const { chromium } = require("playwright-core"),
         }
         if (kind === "glancing") d.dy = 3;
         const spot = [c.x, c.y, d.x, d.y].join();
+        // This fixture needs a completed tackle. Isolate the fumble roll
+        // from random draws consumed by the preceding simulated plays.
+        const random = gameRandom;
+        gameRandom = () => {
+          gameRandom = random;
+          return 0.5;
+        };
         tackle(d);
+        check(!g.loose && mode === "dead", "expected tackle for " + kind);
         observePlay(false);
         check(g.impact.hard === hard, "impact class");
         check(g.impact.monster === monster, "tier " + kind);

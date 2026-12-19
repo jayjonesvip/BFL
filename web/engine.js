@@ -1200,6 +1200,10 @@ function playCoverage(a) {
   }
   if (r.role === "edge") {
     const sign = r.lane < 80 ? -1 : 1;
+    if (g.runPlan && !g.open && (a.k === 3 || a.k === 4) && (c.y - g.hash) * sign < 0) {
+      toward(a, g.snapX + s * 24, g.hash + sign * 18);
+      return;
+    }
     if ((c.y - g.hash) * sign > 28 || g.live > (g.pass ? 160 : 85)) chase(a, true);
     else toward(a, g.snapX - s * 12, g.hash + sign * 44);
     return;
@@ -2451,6 +2455,44 @@ function coverReturn(a) {
   }
   chase(a, true);
 }
+// Keep a second level behind the linebackers instead of sending everyone
+// to the same spot when the runner clears the line.
+function pursueRun(a) {
+  const c = g.carrier, s = dir(g.off);
+  const depth = (c.x - g.snapX) * s, ahead = (a.x - c.x) * s;
+  const side = Math.sign(a.hy - g.hash);
+  const deep = a.duty.depth > 80;
+  const corner = (a.k === 5 || a.k === 6) && !a.duty.fit && !deep;
+  const backside = (c.y < g.hash ? -1 : 1) !== side;
+  if (deep || (corner && (backside || a.duty.role === "zone"))) {
+    const cushion = (deep ? 58 : backside ? 62 : 46) + Math.abs(a.hy - c.y) * .35 + (a.p.ms - 6) * 3;
+    if (ahead > 24 && depth < cushion - 36) {
+      const lane = c.y + clamp(c.dy * 14, -10, 10);
+      toward(a, g.snapX + s * cushion, clamp(lane + (a.hy - lane) * .25, 5, 155));
+      return;
+    }
+  }
+  if (a.duty.role === "edge" && depth < 0 && !a.free) {
+    const width = clamp((c.y - g.hash) * side + 8, 14, 58);
+    toward(a, g.snapX + s * (backside ? 18 : 4), g.hash + side * width);
+    return;
+  }
+  // Cut off the runner through the second level. Once clear, it is a footrace.
+  if (a.k >= 3 && depth > 32 && depth < 176 && ahead < -6 && dist(a, c) > 22) {
+    const lead = clamp(dist(a, c) / 2, 8, 28);
+    toward(a, c.x + c.dx * lead, clamp(c.y + c.dy * lead, 3, 157));
+    return;
+  }
+  if (a.k >= 3 && ahead > 12) {
+    // Fill from inside out. The far linebacker protects against a cutback.
+    const lateral = Math.abs(a.y - c.y);
+    const lead = clamp(lateral * .45, 3, 22);
+    const offset = depth < 5 && a.k <= 4 ? side * 6 : 0;
+    toward(a, c.x + s * lead, clamp(c.y + c.dy * lead + offset, 2, 158));
+    return;
+  }
+  chase(a, a.k >= 3);
+}
 function defense(a, k) {
   let manual = playing(a.i) && k === g.chosen,
     c = g.carrier;
@@ -2490,6 +2532,9 @@ function defense(a, k) {
     return;
   }
   if (g.flight?.tip) return pursueTip(a);
+  if (g.runPlan && g.open && !g.transfer && c === g.runner && !manual &&
+      (!g.blitz || (c.x - g.snapX) * dir(g.off) > 4))
+    return pursueRun(a);
   // Give coverage time to recognize the throw before breaking on the ball.
   if (
     g.flight &&
@@ -2533,7 +2578,7 @@ function separate(a, winner) {
   a.lock = b.lock = 0;
   const loser = winner === a ? b : a;
   // In open space a lost block can be a stumble rather than a pancake.
-  const stumble = kickReturn() && loser.def && loser.hp + 4 >= winner.hp;
+  const stumble = (kickReturn() || g.runPlan) && loser.def && loser.hp + 4 >= winner.hp;
   knock(loser, winner, (stumble ? 25 : 45) + pick(21));
   winner.free = true;
   winner.decision = 0;
@@ -2576,6 +2621,7 @@ function clash(o, d) {
     o.outside = o.k - centerSlot;
   }
   if (kickReturn() || g.runPlan || g.scramble) {
+    if (g.runPlan) o.runContact = g.live;
     const lane = g.runPlan
       ? dir(g.off) * (o.x - g.snapX) > 8
         ? g.runPlan.lane
@@ -2619,6 +2665,15 @@ function latePassRush(o, d, age) {
 }
 function stepBlock(o) {
   const d = o.partner;
+  if (g.runPlan && o.stage !== "manual") {
+    // Allow the designed lane to form before checking for a shed every 24 ticks.
+    const contest = g.live - o.runContact - 68;
+    if (contest >= 0 && contest % 24 === 0) {
+      const power = (d.hp - o.hp) / 4, quickness = d.p.ms - o.p.ms;
+      const chance = .10 + .035 * power + .015 * quickness + contest / 600;
+      if (gameRandom() < clamp(chance, .02, .45)) return separate(o, d);
+    }
+  }
   if (o.passSet && passPocket()) {
     const age = g.live - o.passSet;
     // Ride the ends around the outside. Stronger rushers compress the
