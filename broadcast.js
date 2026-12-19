@@ -462,7 +462,29 @@ function modal() {
     x = w / 2,
     y = h / 2;
   rect(0, 0, w, h, "#030c1ace");
-  if (overlay === "help") {
+  if (overlay === "trickHelp") {
+    panel(x - 115, y - 95, 230, 190, 5, navy, "#75588f");
+    ribbon(x - 112, y - 92, 224, 26, "#35254e");
+    badge(ctx, x - 90, y - 79, 32);
+    lettering("UNLOCK TRICK PLAYS", x, y - 79, 11, white, "center");
+    bookChevrons(x + 89, y - 79, trickInk);
+    lettering("EARN ONE TRICK PLAY EACH TIME YOU", x, y - 54, 8, trickInk, "center");
+    const ways = [
+      "Sack the quarterback",
+      "Intercept a pass",
+      "Recover an opponent’s fumble",
+      "Return a kickoff or punt for a TD",
+    ];
+    ways.forEach((label, i) => {
+      const row = y - 34 + i * 18;
+      rect(x - 105, row - 8, 210, 17, i % 2 ? "#102840" : "#142f45");
+      lettering("+1", x - 90, row, 9, trickInk, "center");
+      lettering(label, x - 74, row, 9, white);
+    });
+    lettering("Bank as many as you like this game.", x, y + 39, 7.5, sky, "center");
+    lettering("Each trick play costs one at the snap.", x, y + 51, 7.5, white, "center");
+    actionButton("GOT IT", x - 76, y + 62, 152, 25, () => (overlay = ""), true);
+  } else if (overlay === "help") {
     panel(x - 137, y - 104, 274, 208, 5, navy, "#39647c");
     ribbon(x - 134, y - 101, 268, 25, "#14354c");
     badge(ctx, x - 112, y - 88, 33);
@@ -490,7 +512,7 @@ function modal() {
     lettering(
       touch
         ? "STICK + X   TOP ROW      STICK + Z   BOTTOM ROW"
-        : "X  RUN      Z  PASS      3  KICKS      1–8  PLAY      ESC  BACK",
+        : "X  RUN     Z  PASS     3  TRICKS     4  KICKS     1–8  PLAY     ESC  BACK",
       x,
       y + 51,
       7,

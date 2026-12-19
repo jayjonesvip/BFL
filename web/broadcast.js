@@ -879,7 +879,14 @@ const pageTitles = {
   special: "SPECIAL TEAMS",
 };
 function openBook(page) {
-  if (page === "trick" && (!playing(g.off) || !g.trickUses)) return;
+  if (page === "trick") {
+    if (!playing(g.off)) return;
+    if (!g.trickUses) {
+      tone("tap");
+      overlay = "trickHelp";
+      return;
+    }
+  }
   g.bookPage = page;
   g.bookStart = ticks;
   g.hover = -1;
@@ -935,10 +942,10 @@ function playTypes(left, width, enabled) {
     const x = left + margin + k * (w + gap);
     const type = defense ? k + 5 : special ? k + 3 : [0, 1, 7, 2][k];
     const locked = type === 7 && !g.trickUses;
-    const hot = enabled && !locked && hit(x, cardY, w, 146, () => pickCard(k));
+    const hot = enabled && hit(x, cardY, w, 146, () => pickCard(k));
     const distance = Math.round(fieldGoalYards(g.off));
     const detail = defense ? (k ? "8 CALLS   /   COVER ROUTES" : "8 CALLS   /   STOP THE RUN") :
-      type < 2 ? "8 PLAYS" : type === 7 ? (locked ? "LOCKED" : "4 PLAYS") : type === 2 ? "PUNT  /  FG" :
+      type < 2 ? "8 PLAYS" : type === 7 ? (locked ? "HOW TO UNLOCK" : "4 PLAYS") : type === 2 ? "PUNT  /  FG" :
       type === 3 ? "CHANGE POSSESSION" :
       distance + " YD  /  " + (inKickRange(g.off) ? "IN RANGE" : "OUT OF RANGE");
     typeCard(x, cardY, w, type, detail, hot, locked);
@@ -1014,7 +1021,7 @@ function typeCard(x, y, width, type, detail, hot, locked) {
     panel(mid - 4, 35, 8, 10, 4, navy);
     panel(mid - 10, 40, 20, 14, 2, ink);
     rect(mid - 1.5, 44, 3, 6, navy);
-    lettering(detail, mid, 136, 7, ink, "center");
+    lettering(detail, mid, 136, 7, hot ? white : trickInk, "center", width - 6);
   } else {
     lettering(detail, 5, 136, 6.8, ink, "left", width - 21);
     bookChevrons(width - 13, 136, ink);
@@ -1890,7 +1897,29 @@ function modal() {
     x = w / 2,
     y = h / 2;
   rect(0, 0, w, h, "#030c1ace");
-  if (overlay === "help") {
+  if (overlay === "trickHelp") {
+    panel(x - 115, y - 95, 230, 190, 5, navy, "#75588f");
+    ribbon(x - 112, y - 92, 224, 26, "#35254e");
+    badge(ctx, x - 90, y - 79, 32);
+    lettering("UNLOCK TRICK PLAYS", x, y - 79, 11, white, "center");
+    bookChevrons(x + 89, y - 79, trickInk);
+    lettering("EARN ONE TRICK PLAY EACH TIME YOU", x, y - 54, 8, trickInk, "center");
+    const ways = [
+      "Sack the quarterback",
+      "Intercept a pass",
+      "Recover an opponent’s fumble",
+      "Return a kickoff or punt for a TD",
+    ];
+    ways.forEach((label, i) => {
+      const row = y - 34 + i * 18;
+      rect(x - 105, row - 8, 210, 17, i % 2 ? "#102840" : "#142f45");
+      lettering("+1", x - 90, row, 9, trickInk, "center");
+      lettering(label, x - 74, row, 9, white);
+    });
+    lettering("Bank as many as you like this game.", x, y + 39, 7.5, sky, "center");
+    lettering("Each trick play costs one at the snap.", x, y + 51, 7.5, white, "center");
+    actionButton("GOT IT", x - 76, y + 62, 152, 25, () => (overlay = ""), true);
+  } else if (overlay === "help") {
     panel(x - 137, y - 104, 274, 208, 5, navy, "#39647c");
     ribbon(x - 134, y - 101, 268, 25, "#14354c");
     badge(ctx, x - 112, y - 88, 33);
@@ -1918,7 +1947,7 @@ function modal() {
     lettering(
       touch
         ? "STICK + X   TOP ROW      STICK + Z   BOTTOM ROW"
-        : "X  RUN      Z  PASS      3  KICKS      1–8  PLAY      ESC  BACK",
+        : "X  RUN     Z  PASS     3  TRICKS     4  KICKS     1–8  PLAY     ESC  BACK",
       x,
       y + 51,
       7,

@@ -317,7 +317,14 @@ const pageTitles = {
   special: "SPECIAL TEAMS",
 };
 function openBook(page) {
-  if (page === "trick" && (!playing(g.off) || !g.trickUses)) return;
+  if (page === "trick") {
+    if (!playing(g.off)) return;
+    if (!g.trickUses) {
+      tone("tap");
+      overlay = "trickHelp";
+      return;
+    }
+  }
   g.bookPage = page;
   g.bookStart = ticks;
   g.hover = -1;
@@ -373,10 +380,10 @@ function playTypes(left, width, enabled) {
     const x = left + margin + k * (w + gap);
     const type = defense ? k + 5 : special ? k + 3 : [0, 1, 7, 2][k];
     const locked = type === 7 && !g.trickUses;
-    const hot = enabled && !locked && hit(x, cardY, w, 146, () => pickCard(k));
+    const hot = enabled && hit(x, cardY, w, 146, () => pickCard(k));
     const distance = Math.round(fieldGoalYards(g.off));
     const detail = defense ? (k ? "8 CALLS   /   COVER ROUTES" : "8 CALLS   /   STOP THE RUN") :
-      type < 2 ? "8 PLAYS" : type === 7 ? (locked ? "LOCKED" : "4 PLAYS") : type === 2 ? "PUNT  /  FG" :
+      type < 2 ? "8 PLAYS" : type === 7 ? (locked ? "HOW TO UNLOCK" : "4 PLAYS") : type === 2 ? "PUNT  /  FG" :
       type === 3 ? "CHANGE POSSESSION" :
       distance + " YD  /  " + (inKickRange(g.off) ? "IN RANGE" : "OUT OF RANGE");
     typeCard(x, cardY, w, type, detail, hot, locked);
@@ -452,7 +459,7 @@ function typeCard(x, y, width, type, detail, hot, locked) {
     panel(mid - 4, 35, 8, 10, 4, navy);
     panel(mid - 10, 40, 20, 14, 2, ink);
     rect(mid - 1.5, 44, 3, 6, navy);
-    lettering(detail, mid, 136, 7, ink, "center");
+    lettering(detail, mid, 136, 7, hot ? white : trickInk, "center", width - 6);
   } else {
     lettering(detail, 5, 136, 6.8, ink, "left", width - 21);
     bookChevrons(width - 13, 136, ink);

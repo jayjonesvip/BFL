@@ -41,7 +41,7 @@ const { chromium } = require("playwright-core"),
               "base64",
             ),
           );
-        assert.equal(await p.evaluate("hits.length"), side ? 2 : 3);
+        assert.equal(await p.evaluate("hits.length"), side ? 2 : 4);
       }
     }
     const pages = [[1, 10, 11, 12, 6, 13, 14, 15], [3, 5, 8, 2, 0, 4, 9, 7]];

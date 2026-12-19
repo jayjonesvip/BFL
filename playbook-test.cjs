@@ -40,7 +40,7 @@ const { chromium } = require("playwright-core"),
       render();
       if (!fontAt(20).includes("Anton") || !document.fonts.check(fontAt(20)))
         throw Error("Expected Anton on the play screen");
-      if (hits.length !== 3 || g.down !== 2) throw Error("Play selection");
+      if (hits.length !== 4 || g.down !== 2) throw Error("Play selection");
       for (const page of ["run", "pass"]) {
         for (const cards of playMotion[page]) {
           if (cards.length !== 8) throw Error("Expected eight play cards");
@@ -82,6 +82,7 @@ const { chromium } = require("playwright-core"),
       for (const [key, kind] of [["Digit1","punt"],["Digit2","fg"]]) {
         drive(0, 600);
         press("Digit3");
+        if (overlay !== "trickHelp") throw Error("Locked trick play shortcut");
         press("Escape");
         if (overlay || g.bookPage !== "types") throw Error("Back");
         press("ArrowRight");
@@ -155,7 +156,17 @@ const { chromium } = require("playwright-core"),
       const check = (ok, message) => { if (!ok) throw Error(message); };
       newGame();
       drive(0, 400);
-      pickCard(2);
+      render();
+      hits[2].act();
+      render();
+      check(overlay === "trickHelp" && hits.length === 1, "locked card explains how to earn a play");
+      g.clockRunoff = 60;
+      const before = g.time;
+      press("Digit1");
+      step();
+      check(g.time === before && g.calls[0] < 0 && overlay === "trickHelp", "help blocks play selection and runoff");
+      hits[0].act();
+      check(!overlay, "dismiss trick help");
       choose(0, trickStart);
       check(g.bookPage === "types" && mode === "call" && !g.trickUses, "locked");
       const startPass = side => {
