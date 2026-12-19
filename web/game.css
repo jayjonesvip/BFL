@@ -1215,6 +1215,35 @@ summary:hover .match-line {
 }
 @media(max-width:580px){#playTools button{padding:4px;gap:3px;font-size:13px}#playTools svg{display:none}}
 #offlineStatus {display:block;font-size:12px;text-align:center;margin-top:3px}
+#menuOffline {
+  justify-self:center;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:4px 12px;
+  background:#051427df;
+  color:#9cd7ff;
+  border-radius:16px;
+  font:clamp(13px,1.65dvh,16px)/1.25 Anton,sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+}
+#menuOffline::before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#menuOffline[data-state="waiting"] {color:var(--amber)}
+#menuOffline[data-state="ready"] {color:var(--mint)}
+#menuOffline span {
+  border-left:1px solid #52748b;
+  padding-left:8px;
+  font:500 clamp(11px,1.4dvh,13px)/1.2 system-ui,sans-serif;
+  text-transform:none;
+  letter-spacing:normal;
+  color:#d3e6f3;
+}
+@media(max-width:310px){#menuOffline span{display:none}}
+#menuOffline[data-state="ready"]::before {
+  width:9px;height:5px;background:none;border:solid currentColor;border-width:0 0 2px 2px;
+  border-radius:0;transform:translateY(-1px) rotate(-45deg);
+}
 
 #titleActions .extras { margin-top: 0; container-type: inline-size }
 #titleActions .extras #trophyBtn {

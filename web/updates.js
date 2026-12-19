@@ -10,18 +10,31 @@
   const info = document.createElement("div");
   versionLabel.replaceWith(info);
   info.append(versionLabel, status);
+  const menuStatus = document.getElementById("menuOffline");
+  function showOffline(label) {
+    status.textContent = label;
+    const offline = !navigator.onLine;
+    const saved = label === "Offline ready";
+    menuStatus.dataset.state = offline ? "offline" : saved ? "ready" : "waiting";
+    menuStatus.textContent = offline ? "Playing offline" : label;
+    if (saved && !offline) {
+      const hint = document.createElement("span");
+      hint.textContent = "No internet needed.";
+      menuStatus.append(hint);
+    }
+  }
   let registration;
   async function setupOffline() {
     if (!navigator.serviceWorker || !window.caches) {
-      status.textContent = "Online only";
+      showOffline("Online only");
       return;
     }
     const ready = async () => !!await caches.match("./index.html", {cacheName: "bfl-game-" + current});
     try {
-      status.textContent = await ready() ? "Offline ready" : "Saving offline...";
+      showOffline(await ready() ? "Offline ready" : "Preparing offline play…");
       const reg = await navigator.serviceWorker.register("./sw.js", {updateViaCache: "none"});
       async function report() {
-        status.textContent = await ready() ? "Offline ready" : "Offline unavailable";
+        showOffline(await ready() ? "Offline ready" : "Offline unavailable");
       }
       function track() {
         const worker = reg.installing;
@@ -37,10 +50,11 @@
       track();
       if (!reg.installing) await report();
     } catch {
-      if (status.textContent !== "Offline ready") status.textContent = "Offline unavailable";
+      if (status.textContent !== "Offline ready") showOffline("Offline unavailable");
     }
   }
   setupOffline();
+  window.addEventListener("offline", () => showOffline(status.textContent));
   window.addEventListener("online", setupOffline);
   const safe = () => !document.hidden && atTitle && !g && !document.querySelector("dialog[open]");
   let pending = null, checking = false, retry = 0;

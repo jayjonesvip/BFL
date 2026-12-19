@@ -5,7 +5,9 @@ const home = "https://bfl.rocks/";
 const name = "Bigtime Football League";
 const title = "BFL – Bigtime Football League | Free Retro Football Game";
 const description =
-  "Play free 8-bit American football in your browser. Pick one of 32 teams, call plays and take on the CPU in Exhibition or a Road to Glory season.";
+  "Play free 8-bit arcade football online or offline. Pick one of 32 teams for Exhibition or a Road to Glory season. No ads. No signup.";
+const shareDescription =
+  "Free 8-bit arcade football. 32 teams. No ads. No signup. Play online or offline.";
 const alt =
   "BFL logo above a teal ball carrier facing a defender under the lights of a pixel-art stadium at sunset.";
 const color = "#081931";
@@ -67,7 +69,7 @@ function head(offline) {
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="${home}">
 <meta property="og:title" content="${title}">
-<meta property="og:description" content="${description}">
+<meta property="og:description" content="${shareDescription}">
 <meta property="og:image" content="${card}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -75,7 +77,7 @@ function head(offline) {
 <meta property="og:image:alt" content="${alt}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
-<meta name="twitter:description" content="${description}">
+<meta name="twitter:description" content="${shareDescription}">
 <meta name="twitter:image" content="${home}bfl-twitter.png?v=bigtime">
 <meta name="twitter:image:alt" content="${alt}">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -97,7 +99,7 @@ function writeDiscoveryFiles() {
   const manifest = {
     name,
     short_name: "BFL",
-    description,
+    description: "Install BFL to play free 8-bit arcade football offline. Choose from 32 teams for Exhibition or Road to Glory. Open the installed app online once and wait for Offline ready.",
     lang: "en",
     id: "./",
     start_url: "./",

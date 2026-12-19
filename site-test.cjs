@@ -18,6 +18,7 @@ assert.ok(read("robots.txt").includes("Sitemap: " + root + "sitemap.xml"));
 assert.ok(read("sitemap.xml").includes("<loc>" + root + "</loc>"));
 assert.equal(new URL(manifest.start_url, root).href, root);
 assert.equal(manifest.name, "Bigtime Football League");
+assert.match(manifest.description, /install.*offline/i);
 for (const purpose of ["any", "maskable"]) {
   for (const n of [192, 512]) {
     const icon = manifest.icons.find(
@@ -60,6 +61,8 @@ assert.doesNotMatch(
     assert.equal(await meta("og:url"), root);
     assert.equal(await meta("og:title"), await p.title());
     assert.ok((await meta("description")).includes("32 teams"));
+    for (const tag of ["description", "og:description", "twitter:description"])
+      assert.match(await meta(tag), /online or offline/i);
     assert.equal(await meta("twitter:card"), "summary_large_image");
     assert.ok((await p.locator("h1").textContent()).includes(manifest.name));
     const graph = JSON.parse(

@@ -23,17 +23,23 @@ const { version } = require("./version.json");
     p.setDefaultTimeout(12000);
     await p.goto(root);
     await p.waitForFunction(() => document.querySelector("#offlineStatus")?.textContent === "Offline ready");
+    assert.match(await p.textContent("#menuOffline"), /^Offline ready/);
+    await c.setOffline(true);
+    await p.waitForSelector('#menuOffline[data-state="offline"]');
+    await c.setOffline(false);
+    await p.waitForSelector('#menuOffline[data-state="ready"]');
     await p.evaluate(async () => {
       await navigator.serviceWorker.ready;
       localStorage.setItem("bfl.sound","false");
       await document.fonts.ready;
     });
     if (process.env.BFL_PREVIEW) {
-      await p.locator("h1").screenshot({path:"../mobile-logo.png"});
+      await p.screenshot({path:"../mobile-menu.png"});
       const desktop = await b.newPage({viewport:{width:1440,height:860}});
       await desktop.goto(root);
+      await desktop.waitForSelector('#menuOffline[data-state="ready"]');
       await desktop.evaluate(() => document.fonts.ready);
-      await desktop.locator("h1").screenshot({path:"../desktop-logo.png"});
+      await desktop.locator("#titleActions").screenshot({path:"../desktop-menu.png"});
     }
     if (!process.env.BFL_TEST_URL) {
       corrupt = true;
@@ -59,6 +65,8 @@ const { version } = require("./version.json");
     for (const path of ["", "index.html?from=app"]) {
       const response = await q.goto(root + path);
       assert(response.fromServiceWorker());
+      await q.waitForSelector('#menuOffline[data-state="offline"]');
+      assert.equal(await q.textContent("#menuOffline"), "Playing offline");
       assert.equal(await q.textContent("#buildVersion"),"v" + version);
       assert.equal(await q.evaluate(() => localStorage.getItem("bfl.sound")), "false");
       await q.evaluate(() => sidelineArt.decode());

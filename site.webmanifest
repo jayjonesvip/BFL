@@ -1,7 +1,7 @@
 {
   "name": "Bigtime Football League",
   "short_name": "BFL",
-  "description": "Play free 8-bit American football in your browser. Pick one of 32 teams, call plays and take on the CPU in Exhibition or a Road to Glory season.",
+  "description": "Install BFL to play free 8-bit arcade football offline. Choose from 32 teams for Exhibition or Road to Glory. Open the installed app online once and wait for Offline ready.",
   "lang": "en",
   "id": "./",
   "start_url": "./",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BFL – Bigtime Football League | Free Retro Football Game</title>
-<meta name="description" content="Play free 8-bit American football in your browser. Pick one of 32 teams, call plays and take on the CPU in Exhibition or a Road to Glory season.">
+<meta name="description" content="Play free 8-bit arcade football online or offline. Pick one of 32 teams for Exhibition or a Road to Glory season. No ads. No signup.">
 <meta name="theme-color" content="#081931">
 <meta name="application-name" content="BFL">
 <link rel="canonical" href="https://bfl.rocks/">
@@ -1232,6 +1232,35 @@ summary:hover .match-line {
 }
 @media(max-width:580px){#playTools button{padding:4px;gap:3px;font-size:13px}#playTools svg{display:none}}
 #offlineStatus {display:block;font-size:12px;text-align:center;margin-top:3px}
+#menuOffline {
+  justify-self:center;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:4px 12px;
+  background:#051427df;
+  color:#9cd7ff;
+  border-radius:16px;
+  font:clamp(13px,1.65dvh,16px)/1.25 Anton,sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+}
+#menuOffline::before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#menuOffline[data-state="waiting"] {color:var(--amber)}
+#menuOffline[data-state="ready"] {color:var(--mint)}
+#menuOffline span {
+  border-left:1px solid #52748b;
+  padding-left:8px;
+  font:500 clamp(11px,1.4dvh,13px)/1.2 system-ui,sans-serif;
+  text-transform:none;
+  letter-spacing:normal;
+  color:#d3e6f3;
+}
+@media(max-width:310px){#menuOffline span{display:none}}
+#menuOffline[data-state="ready"]::before {
+  width:9px;height:5px;background:none;border:solid currentColor;border-width:0 0 2px 2px;
+  border-radius:0;transform:translateY(-1px) rotate(-45deg);
+}
 
 #titleActions .extras { margin-top: 0; container-type: inline-size }
 #titleActions .extras #trophyBtn {
@@ -1806,6 +1835,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
     </div>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg>Settings</button></div>
+    <small id="menuOffline" role="status">Playing offline</small>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
@@ -1947,7 +1977,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.28+83c3637ade</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.29+7334dbd595</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>

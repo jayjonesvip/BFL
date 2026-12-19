@@ -18,7 +18,8 @@ for (const [,path,tag] of assets) {
 (async () => {
   const b = await chromium.launch({channel:"chrome"});
   try {
-    const p = await b.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+    // Keep the production worker out of mocked routes. offline-test covers real installs.
+    const p = await b.newPage({serviceWorkers:"block",isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
     const root = "https://bfl.rocks/";
     const old = "1.0.0+aaaaaaaaaa";
     let visits = 0, live = false, checks = 0, advertised = version;

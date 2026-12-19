@@ -53,6 +53,7 @@ function edition(offline) {
     ? "<script>\n" + content + "\n</script>"
     : '<script defer src="' + asset(name, content) + '"></script>');
   return template.replace("__HEAD__", () => site.head(offline))
+    .replace("__OFFLINE__", offline ? "Playing offline" : "Preparing offline play…")
     .replace("__STYLES__", () => css.join("\n"))
     .replace("__SCRIPTS__", () => js.join("\n"));
 }
