@@ -22,7 +22,7 @@ for (const [,path,tag] of assets) {
     const root = "https://bfl.rocks/";
     const old = "1.0.0+aaaaaaaaaa";
     let visits = 0, live = false, checks = 0, advertised = version;
-    const errors = [];
+    const errors = [], checksAtNavigation = [];
     p.on("pageerror", e => errors.push(e.message));
     await p.route(root + "**", route => {
       const url = new URL(route.request().url());
@@ -34,6 +34,7 @@ for (const [,path,tag] of assets) {
       if (/^\/web\/[a-z-]+\.(js|css)$/.test(url.pathname))
         return route.fulfill({path: url.pathname.slice(1)});
       if (url.pathname !== "/") return route.abort();
+      checksAtNavigation.push(checks);
       visits++;
       return route.fulfill({contentType:"text/html",body:visits === 1 ? html.replace(version,old) : html});
     });
@@ -44,26 +45,45 @@ for (const [,path,tag] of assets) {
     await p.click("#startBtn");
     await p.evaluate(() => startExhibition());
     live = true;
-    await p.evaluate(() => window.dispatchEvent(new Event("online")));
+    const checkEvent = async name => {
+      await Promise.all([
+        p.waitForResponse(r => r.url().includes("version.json"), {timeout:3000}),
+        p.evaluate(type => (type === "resume" ? document : window).dispatchEvent(new Event(type)), name),
+      ]);
+      await p.waitForLoadState("networkidle");
+    };
+    await checkEvent("online");
+    await checkEvent("resume");
     assert.equal(await p.evaluate(() => !!g),true);
     assert.equal(visits,1);
+    const beforeReturn = checks;
     await Promise.all([
-      p.waitForURL(u => u.searchParams.get("bflVersion") === version),
+      p.waitForURL(u => u.searchParams.get("bflVersion") === version, {waitUntil:"commit"}),
       p.evaluate(() => { goMenu(); showTitle(); }),
     ]);
+    assert.equal(checksAtNavigation[1],beforeReturn);
     await p.waitForLoadState("networkidle");
     assert.equal(await p.textContent("#buildVersion"),"v"+version);
     assert.equal(await p.evaluate(() => localStorage.getItem("bfl.sound")),"false");
     assert.equal(new URL(p.url()).searchParams.get("from"),"app");
     assert.equal(visits,2);
     // A second mismatch immediately after reload must not cause a loop.
-    advertised = "1.0.2+bbbbbbbbbb";
-    await Promise.all([
-      p.waitForResponse(r => r.url().includes("version.json")),
-      p.evaluate(() => window.dispatchEvent(new Event("pageshow"))),
-    ]);
-    await p.waitForTimeout(300);
+    advertised = "9.0.0+bbbbbbbbbb";
+    await checkEvent("pageshow");
     assert.equal(visits,2);
+    await p.evaluate(() => history.replaceState(null,"","/"));
+    advertised = old;
+    await checkEvent("focus");
+    assert.equal(visits,2,"Stale metadata must not downgrade an install");
+    await p.evaluate(() => document.querySelector("#music-panel").showModal());
+    advertised = version.split("+")[0] + "+bbbbbbbbbb";
+    await checkEvent("resume");
+    assert.equal(visits,2,"Settings must stay open");
+    await Promise.all([
+      p.waitForURL(u => u.searchParams.get("bflVersion") === advertised, {timeout:3000}),
+      p.evaluate(() => document.querySelector("#music-panel").close()),
+    ]);
+    assert.equal(visits,3);
     assert.deepEqual(errors,[]);
     console.log("Update checks, offline recovery, game deferral and saved preferences passed.");
   } finally { await b.close(); }

@@ -672,6 +672,7 @@ function advanceKick() {
   }
   if (t === 1) land();
 }
+const touchbackYard = 25;
 function land(receiver = g.actors[0]) {
   let i = g.kicker,
     j = 1 - i;
@@ -713,7 +714,7 @@ function land(receiver = g.actors[0]) {
   }
   tone("catch");
   if (yard(g.land, j) <= 0) {
-    dead("TOUCHBACK", () => drive(j, coord(20, j)));
+    dead("TOUCHBACK", () => drive(j, coord(touchbackYard, j)));
     g.carrier.fall = 0;
     return;
   }
@@ -2972,7 +2973,7 @@ function advanceFumble() {
     if (yard(b.x, i) >= 100) {
       recordOffense(b.droppedAt);
       g.stats[i].turnovers++;
-      return dead("TOUCHBACK", () => drive(1 - i, coord(20, 1 - i)));
+      return dead("TOUCHBACK", () => drive(1 - i, coord(touchbackYard, 1 - i)));
     }
     const spot = dir(i) * (b.x - g.carrier.x) > 0 ? g.carrier.x : b.x;
     return endOfPlay(spot, "OUT OF BOUNDS");
@@ -3658,7 +3659,7 @@ function endOfPlay(x, label) {
   }
   if (y <= 0) {
     if ((g.pickReturn || g.fumbleReturn) && g.touchback)
-      return dead("TOUCHBACK", () => drive(i, coord(20, i)));
+      return dead("TOUCHBACK", () => drive(i, coord(touchbackYard, i)));
     g.score[1 - i] += 2;
     return dead("SAFETY!", () => kick(i, "kickoff"));
   }

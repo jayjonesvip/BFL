@@ -1,11 +1,38 @@
-// Only the hosted build checks for updates. Never interrupt a game or dialog.
+// Only hosted copies (including home-screen installs) load this script.
 (() => {
   if (!/^https?:$/.test(location.protocol)) return;
   const current = document.getElementById("buildVersion").textContent.slice(1);
+  const release = current.split("+")[0].split(".").map(Number);
   const safe = () => !document.hidden && atTitle && !g && !document.querySelector("dialog[open]");
-  let checking = false;
+  let pending = null, checking = false, retry = 0;
+
+  function isUpdate(version) {
+    if (typeof version !== "string" || !/^\d+\.\d+\.\d+\+[a-f0-9]{10}$/.test(version)) return false;
+    const parts = version.split("+")[0].split(".").map(Number);
+    for (let i = 0; i < release.length; i++) {
+      if (parts[i] !== release[i]) return parts[i] > release[i];
+    }
+    return version !== current;
+  }
+
+  function apply() {
+    if (!pending || !safe() || navigator.onLine === false) return;
+    const url = new URL(location.href);
+    // The version file may reach the CDN before the new HTML.
+    const now = Date.now();
+    const elapsed = now - Number(url.searchParams.get("bflRefresh"));
+    if (elapsed >= 0 && elapsed < 60000) {
+      clearTimeout(retry);
+      retry = setTimeout(check, 60000 - elapsed);
+      return;
+    }
+    url.searchParams.set("bflVersion", pending);
+    url.searchParams.set("bflRefresh", now);
+    location.replace(url.href);
+  }
+
   async function check() {
-    if (checking || !safe()) return;
+    if (checking || document.hidden || navigator.onLine === false) return;
     checking = true;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -15,26 +42,28 @@
       });
       if (!res.ok) return;
       const { version } = await res.json();
-      if (typeof version !== "string" || !/^\d+\.\d+\.\d+\+[a-f0-9]{10}$/.test(version)
-          || version === current || !safe()) return;
-      const url = new URL(location.href);
-      // A CDN can briefly serve new metadata alongside old HTML.
-      const last = Number(url.searchParams.get("bflRefresh"));
-      if (last > Date.now() - 60000 && last <= Date.now()) return;
-      url.searchParams.set("bflVersion", version);
-      url.searchParams.set("bflRefresh", Date.now());
-      location.replace(url.href);
+      pending = isUpdate(version) ? version : null;
+      apply();
     } catch {
-      // Offline or partially deployed. Keep the current game usable.
+      // Stay playable offline and try again on reconnect.
     } finally {
       clearTimeout(timer);
       checking = false;
     }
   }
+
+  function onMenu() {
+    if (!safe() || checking) return;
+    if (pending) apply();
+    else check();
+  }
   window.addEventListener("pageshow", check);
+  window.addEventListener("focus", check);
   window.addEventListener("online", check);
   document.addEventListener("visibilitychange", check);
-  document.addEventListener("close", check, true);
-  new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("resume", check);
+  document.addEventListener("close", onMenu, true);
+  new MutationObserver(onMenu).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   setInterval(check, 5 * 60 * 1000);
+  check();
 })();

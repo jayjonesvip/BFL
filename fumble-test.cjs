@@ -142,6 +142,7 @@ function test() {
   assert.equal(g.msg, "TOUCHBACK");
   proceed();
   assert.equal(g.off, 1);
+  assert.equal(g.spot, coord(25, 1));
   setup(0);
   Object.assign(g.loose, { x: 879, y: 159, hops: 4, z: 0 });
   for (let k = 0; k < 2000 && g.loose; k++) step();

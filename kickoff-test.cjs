@@ -228,7 +228,7 @@ const file = require("url").pathToFileURL(
           if (g.msg === "TOUCHBACK") {
             proceed();
             check(
-              g.off === 1 - k && g.spot === coord(20, 1 - k),
+              g.off === 1 - k && g.spot === coord(25, 1 - k) && g.line === coord(35, 1 - k),
               "touchback spot",
             );
           }

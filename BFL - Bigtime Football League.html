@@ -1939,7 +1939,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.26+5cf4fa078e</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.27+395290adbb</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -2649,6 +2649,7 @@ function advanceKick() {
   }
   if (t === 1) land();
 }
+const touchbackYard = 25;
 function land(receiver = g.actors[0]) {
   let i = g.kicker,
     j = 1 - i;
@@ -2690,7 +2691,7 @@ function land(receiver = g.actors[0]) {
   }
   tone("catch");
   if (yard(g.land, j) <= 0) {
-    dead("TOUCHBACK", () => drive(j, coord(20, j)));
+    dead("TOUCHBACK", () => drive(j, coord(touchbackYard, j)));
     g.carrier.fall = 0;
     return;
   }
@@ -4949,7 +4950,7 @@ function advanceFumble() {
     if (yard(b.x, i) >= 100) {
       recordOffense(b.droppedAt);
       g.stats[i].turnovers++;
-      return dead("TOUCHBACK", () => drive(1 - i, coord(20, 1 - i)));
+      return dead("TOUCHBACK", () => drive(1 - i, coord(touchbackYard, 1 - i)));
     }
     const spot = dir(i) * (b.x - g.carrier.x) > 0 ? g.carrier.x : b.x;
     return endOfPlay(spot, "OUT OF BOUNDS");
@@ -5635,7 +5636,7 @@ function endOfPlay(x, label) {
   }
   if (y <= 0) {
     if ((g.pickReturn || g.fumbleReturn) && g.touchback)
-      return dead("TOUCHBACK", () => drive(i, coord(20, i)));
+      return dead("TOUCHBACK", () => drive(i, coord(touchbackYard, i)));
     g.score[1 - i] += 2;
     return dead("SAFETY!", () => kick(i, "kickoff"));
   }
@@ -10311,7 +10312,7 @@ function playSummary() {
     color = yellow;
     size = 0.94;
   } else if (g.msg === "TOUCHBACK") {
-    detail = "OWN 20";
+    detail = "OWN " + touchbackYard;
   } else if (g.msg === "PASS TIPPED!" || g.msg === "PASS BLOCKED!") {
     title = "PASS DEFLECTED!";
     color = "#ff765f";

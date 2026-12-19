@@ -162,7 +162,7 @@ function playSummary() {
     color = yellow;
     size = 0.94;
   } else if (g.msg === "TOUCHBACK") {
-    detail = "OWN 20";
+    detail = "OWN " + touchbackYard;
   } else if (g.msg === "PASS TIPPED!" || g.msg === "PASS BLOCKED!") {
     title = "PASS DEFLECTED!";
     color = "#ff765f";
