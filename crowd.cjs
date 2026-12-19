@@ -100,4 +100,4 @@ function stands(roaring) {
       Math.round(119 * Math.sign(pcm[i]) * Math.sqrt(Math.abs(pcm[i]) / peak));
   return bytes.toString("base64");
 }
-module.exports = { rate, stands: stands(false), cheers: stands(true) };
+module.exports = { rate, stands: stands(false), cheers: stands(true), ...require('./crowd-reactions.json') };

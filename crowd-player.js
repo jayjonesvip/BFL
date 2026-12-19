@@ -10,7 +10,8 @@ function createStadiumCrowd() {
     cheer,
     surge = 0,
     until = 0;
-  function loop(key) {
+  let reaction = null;
+  function layerFor(key, repeat = false) {
     if (!buffers.has(key)) {
       const raw = atob(crowdAudio[key]);
       const buffer = ac.createBuffer(1, raw.length, crowdAudio.rate);
@@ -24,10 +25,10 @@ function createStadiumCrowd() {
     const source = ac.createBufferSource(),
       gain = ac.createGain();
     source.buffer = buffers.get(key);
-    source.loop = true;
+    source.loop = repeat;
     gain.gain.value = 0;
     source.connect(gain).connect(ac.destination);
-    source.start(0, ac.currentTime % source.buffer.duration);
+    source.start(0, repeat ? ac.currentTime % source.buffer.duration : 0);
     return { source, gain, target: 0 };
   }
   function fade(layer, value) {
@@ -35,12 +36,19 @@ function createStadiumCrowd() {
     layer.gain.gain.setTargetAtTime(
       value,
       ac.currentTime,
-      value > layer.target ? 0.105 : layer === cheer && !value ? 0.035 : 0.42,
+      value > layer.target ? (layer === reaction ? 0.012 : 0.105) : layer === cheer && value === 0 ? 0.52 : 0.42,
     );
     layer.target = value;
   }
+  function releaseReaction(seconds) {
+    if (!reaction) return;
+    reaction.gain.gain.setTargetAtTime(0, ac.currentTime, seconds);
+    reaction.source.stop(ac.currentTime + 6 * seconds);
+    reaction = null;
+  }
   function stop() {
     surge = until = 0;
+    releaseReaction(0.012);
     if (!murmur) return;
     for (const layer of [murmur, cheer]) {
       layer.gain.gain.setTargetAtTime(0, ac.currentTime, 0.012);
@@ -49,6 +57,16 @@ function createStadiumCrowd() {
     murmur = cheer = null;
   }
   function react(name) {
+    if (!g || !ac || !sound || overlay || document.hidden) return;
+    const key = crowdReaction(g, mode, homeSide(), name);
+    if (key && Number(slider.value)) {
+      releaseReaction(0.08);
+      const layer = reaction = layerFor(key);
+      layer.game = g;
+      layer.source.onended = () => { if (reaction === layer) reaction = null; };
+      fade(layer, slider.value / 100);
+    }
+    if (!name.endsWith("Crowd")) return;
     surge = until = 0;
     if (!g || mode !== "dead" || g.off !== homeSide()) return;
     const score = g.msg === "TOUCHDOWN!" || g.msg === "FIELD GOAL GOOD" ||
@@ -66,16 +84,18 @@ function createStadiumCrowd() {
       blocked ||
       overlay ||
       document.hidden ||
-      (mode === "final" && g.age >= 240)
+      (mode === "final" && g.age >= 420)
     )
       return stop();
     if (!murmur) {
-      murmur = loop("stands");
-      cheer = loop("cheers");
+      murmur = layerFor("stands", true);
+      cheer = layerFor("cheers", true);
     }
-    // Never carry a roar across possession changes or into the next play.
+    if (reaction && reaction.game !== g) releaseReaction(0.05);
+    if (reaction) fade(reaction, level);
+    // Transient reactions belong only to the play that triggered them.
     if (mode !== "dead" || g.off !== homeSide()) surge = until = 0;
-    const intensity = homeCheer(g, mode, homeSide(), ac.currentTime < until ? surge : 0);
+    const intensity = stadiumCheer(g, mode, homeSide(), ac.currentTime < until ? surge : 0);
     const quiet = mode === "call" || mode === "injury" || mode === "break";
     fade(murmur, (quiet ? 0.105 : 0.21) * level);
     fade(cheer, intensity * level);
@@ -85,6 +105,37 @@ function createStadiumCrowd() {
     saveSetting("audio.crowd", slider.value);
   };
   return { sync, react };
+}
+
+// Choose one response per event. The score already includes the touchdown.
+function crowdReaction(game, phase, home, name) {
+  if (name === "interception")
+    return phase === "live" && game.pickReturn && game.off !== home ? "awayPick" : null;
+  if (phase !== "dead") return null;
+  if (name === "whistle")
+    return game.kind === "fg" && game.kicker === home && game.msg === "NO GOOD" ? "missedFG" : null;
+  if (game.off === home || (name !== "passCrowd" && name !== "runCrowd")) return null;
+  if (game.msg === "TOUCHDOWN!") {
+    const lead = game.score[game.off] - game.score[home];
+    const lastPlay = game.q === 5 || (game.q === 4 && game.time <= 0);
+    return lastPlay && lead > 0 && lead <= 6 ? "awayWinner" : "awayTD";
+  }
+  if (game.firstDown?.gain >= 25 ||
+      (game.msg.startsWith("RETURN") && (game.carrier.x - game.snapX) * dir(game.off) >= 200))
+    return "awayGain";
+  return null;
+}
+
+// Follow the scoring sequence, even if the player waits at the kick meter.
+// Keep this separate from the shorter spectator jumping animation.
+function stadiumCheer(game, phase, home, surge) {
+  if (game.off === home && phase === "dead" && game.msg === "TOUCHDOWN!")
+    return game.age < 120 ? 1 : 0.82;
+  if (game.kind === "pat" && game.kicker === home) {
+    if (phase === "kick") return 0.64;
+    if (phase === "airKick") return 0.72;
+  }
+  return homeCheer(game, phase, home, surge);
 }
 
 // g.off switches to the recovering team as soon as a turnover return begins.

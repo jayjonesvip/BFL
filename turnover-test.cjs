@@ -102,6 +102,7 @@ const { chromium } = require("playwright-core"),
           sounds,
           repeats,
           expected: [
+            ...(d.i !== homeSide() ? [[atob(crowdAudio.awayPick).length, false]] : []),
             [renderEffect(bflScore, "interception").length, false],
             [cue.step * cue.roots.length * 16, true],
           ],

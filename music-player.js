@@ -114,6 +114,7 @@ function createMusicPlayer() {
   }
   function effect(name) {
     if (name.endsWith("Crowd")) return crowd.react(name);
+    if (name === "interception" || name === "whistle") crowd.react(name);
     const fx = score.effects[name];
     if (!fx || !Number(fxLevel.value) || panel.open) return;
     if (name === "throw" && g?.flight && !g.flight.tip) return passWhizz(g.flight);
