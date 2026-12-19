@@ -177,5 +177,5 @@ function playSummary() {
   }
   if (g.moment && !turnover && !g.impact?.monster)
     detail = boothCalls[g.moment.kind][1] + "  /  " + next;
-  resultRibbon(title, detail, color, g.age+2, resultDuration()+2, y, false, size);
+  resultRibbon(title, detail, color, g.age+2, toastDuration()+2, y, false, size);
 }

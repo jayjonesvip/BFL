@@ -4,8 +4,9 @@ function drawBooth() {
   if (!moment?.announce || (mode !== "live" && mode !== "dead")) return;
   const c = ctx,
     t = boothAge();
-  if (t < 0 || t >= boothFrames) return;
-  const anim = quietMotion.matches ? 1 : Math.min(1, t / 10, (boothFrames - t) / 10);
+  const duration = moment.duration ?? boothFrames;
+  if (t < 0 || t >= duration) return;
+  const anim = quietMotion.matches ? 1 : Math.min(1, t / 10, (duration - t) / 10);
 
   const scale = Math.min(0.41, viewWidth() / 755);
   const x = moment.right ? 256 + fieldPad() - 328 * scale : 5 - fieldPad();

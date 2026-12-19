@@ -6,6 +6,15 @@ const html = fs.readFileSync("index.html", "utf8");
 const offline = fs.readFileSync("BFL - Bigtime Football League.html", "utf8");
 assert(offline.includes("v" + version) && !offline.includes("./version.json?t="));
 assert(html.includes("v" + version));
+assert.doesNotMatch(offline, /<(?:script|link)[^>]+(?:src|href)="web\//);
+const assets = [...html.matchAll(/(?:src|href)="(web\/[a-z-]+\.(?:css|js))\?v=([a-f0-9]{10})"/g)];
+assert(assets.some(([,path]) => path === "web/engine.js"));
+assert(assets.some(([,path]) => path === "web/game.css"));
+for (const [,path,tag] of assets) {
+  const content = fs.readFileSync(path, "utf8").replace(/\r\n/g,"\n");
+  assert.equal(require("node:crypto").createHash("sha256").update(content).digest("hex").slice(0,10),tag,path);
+  if (path !== "web/updates.js") assert(offline.replace(/\r\n/g,"\n").includes(content),path);
+}
 (async () => {
   const b = await chromium.launch({channel:"chrome"});
   try {
@@ -22,6 +31,8 @@ assert(html.includes("v" + version));
         if (!live) return route.abort();
         return route.fulfill({json:{version:advertised}});
       }
+      if (/^\/web\/[a-z-]+\.(js|css)$/.test(url.pathname))
+        return route.fulfill({path: url.pathname.slice(1)});
       if (url.pathname !== "/") return route.abort();
       visits++;
       return route.fulfill({contentType:"text/html",body:visits === 1 ? html.replace(version,old) : html});

@@ -50,6 +50,8 @@ const url = require("node:url").pathToFileURL(
       const ribbon = await p.evaluate(() => {
         for (let i = 0; i < 90; i++) step();
         render();
+        if (resultDuration() - toastDuration() !== 45)
+          throw Error("Announcer did not outlast the first-down toast");
         return fieldResult();
       });
       assert.match(ribbon[1], /DIVING CATCH.*19 YDS/);
@@ -104,7 +106,7 @@ const url = require("node:url").pathToFileURL(
       ]);
       const timing = await p.evaluate(() => {
         const durations = [];
-        for (const elapsed of [0, 12, 75, 120]) {
+        for (const elapsed of [0, 12, 75, 120, 190]) {
           newGame();
           drive(0, 400);
           g.calls = [0, 3];
@@ -128,7 +130,7 @@ const url = require("node:url").pathToFileURL(
             replay.key("Escape");
           }
           let count = 0;
-          while (mode === "dead" && count < 150) {
+          while (mode === "dead" && count < 300) {
             step();
             count++;
           }
@@ -136,7 +138,7 @@ const url = require("node:url").pathToFileURL(
         }
         return durations;
       });
-      assert.deepEqual(timing, [90, 78, 60, 60]);
+      assert.deepEqual(timing, [165, 153, 105, 105, 60]);
       await p.evaluate(() => {
         for (const kind of Object.keys(boothCalls)) {
           const lines = Array.from({ length: 6 }, () => nextBoothLine(kind));

@@ -45,6 +45,7 @@ for (const name of [
   "pocket-test",
   "cpu-scramble-test",
   "return-test",
+  "return-coverage-test",
   "run-test",
   "sim",
 ])

@@ -73,13 +73,13 @@ function nextBoothLine(kind) {
   boothRotation.set(kind, (index + 1) % count);
   return calls[2 + index];
 }
-const boothFrames = 90;
+const boothFrames = 165, boothAfterToast = 45;
 function boothAge() {
   // Older saved highlights only stored the moment's tick.
   return g.boothCall ? g.frame - g.boothCall.start : ticks - g.moment.at;
 }
 function boothHold() {
-  return g.boothCall ? Math.max(0, boothFrames - boothAge()) : 0;
+  return g.boothCall ? Math.max(0, (g.boothCall.duration ?? boothFrames) - boothAge()) : 0;
 }
 function broadcastMoment(kind) {
   if (!kind || g.loose || mode !== "live") return;
@@ -151,7 +151,7 @@ function randomRoll() {
     sum = y + z;
   return [sum + x + (sum >> 8), sum, y, z][x & 3] & 255;
 }
-const unitSize = 8, kickSlot = 4;
+const unitSize = 8, kickSlot = 4, returnSafetySlot = 1;
 const stagger = (a) => (g.frame + 2 * unitSize - a.i * unitSize - a.k) & 3;
 // These tendencies are chosen once per simulated rival, never in response to a user's call.
 const rivalStyles = [
@@ -1906,6 +1906,10 @@ function planReturn(off, def) {
     const blockers = off.filter(a => a !== g.carrier).sort((a,b) => a.y - b.y);
     const cover = def.filter(d => d.k !== kickSlot).sort((a,b) => a.y - b.y);
     blockers.forEach((a,index) => a.focus = cover[index]);
+    // Read the runner once per return, not once per tick. Sometimes the
+    // last man stays upright for a wrap tackle and can be trucked.
+    def[kickSlot].readLow = g.random[0] < 208;
+    def[returnSafetySlot].readLow = g.random[1] < 208;
     return;
   }
   const s = dir(g.off),
@@ -2329,6 +2333,31 @@ function spy(a, c) {
   }
   if (a.vertical) walk(a, 0, a.vertical);
 }
+function coverReturn(a) {
+  const c = g.carrier, s = dir(g.off), depth = (a.x - c.x) * s;
+  const lead = clamp(depth / 5, 0, 18);
+  const lane = clamp(c.y + c.dy * lead, 5, 155);
+  // Hold outside leverage before squeezing the lane from the sideline.
+  if ((a.k === 0 || a.k === unitSize - 1) && depth > 52) {
+    const edge = a.k === 0 ? -1 : 1;
+    const contain = clamp(lane + edge * 22, 6, 154);
+    toward(a, c.x + s * 38, (a.hy + contain) / 2);
+    return;
+  }
+  // The free safety trails the first wave. The specialist stays deeper.
+  const cushion = a.k === kickSlot ? 86 : a.k === returnSafetySlot ? 125 : 0;
+  if (cushion && depth > cushion) {
+    toward(a, a.x, lane);
+    return;
+  }
+  // Square up and go low when the runner is committed to our lane.
+  if (cushion && a.readLow && depth > 10 && depth < 21 && c.dx * s > 0.4 &&
+      Math.abs(c.y + c.dy * 9 - a.y) < 6 && !g.grab) {
+    dive(a);
+    return;
+  }
+  chase(a, true);
+}
 function defense(a, k) {
   let manual = playing(a.i) && k === g.chosen,
     c = g.carrier;
@@ -2386,16 +2415,7 @@ function defense(a, k) {
     a.free ||
     (!g.pass && !g.transfer && g.open && (c.x - g.snapX) * dir(g.off) > 4)
   ) {
-    if (
-      g.returning &&
-      !g.pickReturn &&
-      !g.fumbleReturn &&
-      k === kickSlot &&
-      dir(g.off) * (a.x - c.x) > 58
-    ) {
-      toward(a, a.x, c.y);
-      return;
-    }
+    if (kickReturn()) return coverReturn(a);
     chase(a, k >= 3);
     return;
   }
@@ -2520,6 +2540,7 @@ function stepBlock(o) {
   const hold = (i) => {
     if (!o.seal) return bump(i);
     const line = g.runPlan && Math.abs(o.x - g.snapX) < 20;
+    if (kickReturn()) return (d.hp > o.hp ? 6 : 12) + (bump(i) & 15);
     const base = line ? 38 : 16;
     return base + (bump(i) & 31);
   };
@@ -3587,6 +3608,11 @@ function dead(msg, next, firstDown = null) {
   g.msg = msg;
   g.next = next;
   phase("dead");
+  // Extend only a call still on screen. Leave earlier replay frames untouched.
+  if (boothHold() > 0) {
+    const duration = Math.max(boothFrames, boothAge() + toastDuration() + boothAfterToast);
+    g.boothCall = { ...g.boothCall, duration };
+  }
   if (msg === "TOUCHDOWN!") {
     tone(g.completed && g.thrown && !g.pickReturn ? "passCrowd" : "runCrowd");
     tone("touchdown");
@@ -3670,13 +3696,16 @@ function halftimeLine() {
       : ["TIME TO DUST OFF", "THE TRICK PLAYS."]),
   ];
 }
-function resultDuration() {
+function toastDuration() {
   if (celebrationHold() || g.firstDown || !g.carrier || g.injury?.pending ||
       ["TOUCHDOWN!", "SAFETY!", "SACK!", "TURNOVER ON DOWNS"].includes(g.msg))
     return resultFrames + celebrationHold();
   if (g.pickReturn || g.recoveredAt != null || Math.abs(g.carrier.x-g.snapX) >= 200)
     return 105;
-  return Math.max(60, g.passBounce?.length || 0, g.boothCall ? g.age + boothFrames - boothAge() : 0);
+  return Math.max(60, g.passBounce?.length || 0);
+}
+function resultDuration() {
+  return Math.max(toastDuration(), g.age + boothHold());
 }
 function celebrationHold() {
   return g.offenseCelebration ? celebrationFrames : g.impact?.celebration ? defenseCelebrationFrames : 0;

@@ -228,13 +228,13 @@ npm run build
 npm test
 ```
 
-GitHub Pages serves `index.html` from the root of `main`. The build uses `template.html` for both editions. The standalone **BFL - Bigtime Football League.html** embeds its icon and asks search engines to skip the duplicate. Rebuild and commit both editions after editing the source.
+GitHub Pages serves `index.html` from the root of `main`. The build uses `template.html` for both editions. The standalone **BFL - Bigtime Football League.html** embeds its icon and asks search engines to skip the duplicate. Rebuild and commit both editions and the generated `web/` directory after editing the source. Edit the source files listed in `build.cjs` rather than generated assets. Each asset URL includes a content fingerprint so unchanged files can stay cached.
 
 ### Publishing on bfl.rocks
 
 The canonical address is **https://bfl.rocks/**. The web build includes static search metadata, structured data for the site and game, and separate Open Graph and X cards. `site.cjs` sets the public URLs and generates the web app manifest, robots.txt and sitemap. Keep the domain in that file in sync with the public site.
 
-For another static host, publish `index.html`, `version.json`, `site.webmanifest`, `robots.txt`, `sitemap.xml` and the root PNG, SVG and ICO files together at the site root. Serve them over HTTPS. The share cards use absolute URLs at bfl.rocks. To refresh the icons and both cards after changing the logo or sprites, run `npm run art` with Chrome installed. The artwork comes from the same code and fonts used by the game.
+For another static host, publish `index.html`, the entire `web/` directory, `version.json`, `site.webmanifest`, `robots.txt`, `sitemap.xml` and the root PNG, SVG and ICO files together at the site root. Serve them over HTTPS. The share cards use absolute URLs at bfl.rocks. To refresh the icons and both cards after changing the logo or sprites, run `npm run art` with Chrome installed. The artwork comes from the same code and fonts used by the game.
 
 Settings shows the package version plus a build fingerprint. Run `npm run build` after changes and deploy `version.json` with `index.html`. The fingerprint changes automatically when the game changes. Installed and browser sessions check for updates on launch, resume, reconnect, and every five minutes while the main menu is visible. Returning home after a game also triggers a check. A different build reloads automatically at the main menu. The standalone HTML download stays offline.
 

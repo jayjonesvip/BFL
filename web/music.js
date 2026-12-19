@@ -1,0 +1,371 @@
+// BFL Originals. Sixteenth-note bass lines, syncopated lead, brushed noise
+// percussion and short brass-like pulse chords. No samples or external files.
+const musicRate = 22050,
+  musicHz = 60;
+const bflScore = { songs: {}, effects: {} };
+function song(id, name, bpm, roots, lead, loop = true) {
+  const step = Math.round((musicRate * 15) / bpm);
+  bflScore.songs[id] = {
+    name,
+    step,
+    roots,
+    lead,
+    loop: loop ? 0 : -1,
+    frames: ((step * 16 * roots.length) / musicRate) * musicHz,
+  };
+}
+// Suspense cues share a D minor motif. Each row of absolute MIDI notes
+// follows one bar of bass, with a raised C# over the dominant.
+song(59, "Opening Drive", 120, [38, 34, 29, 36, 38, 34, 29, 36], [
+  69, 74, 72, 69, 65, 69, 72, 77,
+  65, 69, 70, 69, 67, 64, 62, 60,
+  69, 74, 77, 76, 75, 74, 70, 67,
+  65, 69, 74, 70, 69, 70, 64, 61,
+]);
+song(44, "Sideline", 95, [41, 36, 38, 34], [19, 14, 12, 7, 15, 10, 19, 17]);
+song(
+  45,
+  "Halftime Lights",
+  120,
+  [38, 34, 38, 34, 29, 36, 38, 34, 29],
+  [12, 19, 24, 12, 19, 24, 28, 19],
+  false,
+);
+song(
+  47,
+  "The Final Whistle",
+  120,
+  [34, 36, 38, 29],
+  [12, 16, 19, 24, 21, 19, 16, 14], false,
+);
+song(60, "Floodlights I", 94, [38, 38, 34, 33], [
+  69, 74, 64, 65, 65, 69, 70, 69,
+]);
+song(61, "Floodlights II", 94, [38, 39, 38, 33], [
+  62, 69, 70, 67, 65, 64, 62, 61,
+]);
+song(62, "Overtime I", 164, [38, 39, 34, 33], [
+  74, 69, 74, 76, 75, 74, 70, 67,
+  65, 69, 74, 70, 69, 70, 73, 76,
+]);
+song(63, "Overtime II", 164, [38, 34, 31, 33], [
+  69, 65, 64, 62, 65, 62, 65, 69,
+  70, 67, 69, 70, 73, 76, 73, 69,
+]);
+song(64, "Red Zone I", 150, [38, 38, 39, 33], [
+  62, 69, 70, 69, 74, 72, 69, 65,
+  67, 70, 75, 74, 73, 69, 64, 61,
+]);
+song(65, "Red Zone II", 150, [38, 36, 34, 33], [
+  69, 74, 77, 76, 72, 67, 64, 62,
+  65, 70, 74, 77, 76, 73, 70, 69,
+]);
+song(66, "Breakaway I", 132, [38, 34, 31, 33], [
+  69, 74, 72, 69, 65, 62, 65, 69,
+  67, 70, 69, 67, 64, 61, 64, 69,
+]);
+song(67, "Breakaway II", 132, [38, 36, 34, 33], [
+  62, 65, 69, 64, 67, 64, 62, 60,
+  62, 65, 70, 69, 73, 70, 69, 64,
+]);
+// Continuous chase cue with a double-time bass and offbeat pulse lead.
+song(
+  36,
+  "Picked Off • Return",
+  172,
+  [38, 38, 34, 36],
+  [
+    24, 19, 15, 12, 19, 24, 27, 26, 19, 15, 12, 19, 22, 24, 19, 15, 17, 12, 15,
+    19, 24, 22, 19, 17,
+  ],
+);
+for (const [id, name, base, notes] of [
+  [32, "Kickoff", 38, [7, 12, 14, 19, 24]],
+  [33, "Ground Game", 41, [12, 19, 21, 24, 28]],
+  [53, "Air Show", 43, [7, 14, 19, 23, 26]],
+  [38, "Chains I", 36, [12, 16, 19, 24]],
+  [39, "Chains II", 41, [7, 12, 16, 19]],
+  [40, "Through the Pipes", 38, [12, 19, 24, 28]],
+  [41, "Wide", 37, [15, 14, 10, 7]],
+  [54, "Backfield", 36, [19, 12, 7, 3]],
+  [55, "Loose Ball", 35, [18, 17, 11, 6]],
+  [34, "Safety", 41, [12, 10, 7, 3]],
+  [35, "Deep", 36, [7, 14, 10, 12]],
+  [37, "Changeover", 39, [19, 15, 10, 12]],
+])
+  song(id, name, 150, [base], notes, false);
+for (const name of "bounce monsterHit bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown".split(
+  " ",
+))
+  bflScore.effects[name] = {};
+const waves = Array.from({ length: 4 }, (_, j) =>
+  Float32Array.from({ length: 1024 }, (_, i) => {
+    const f = i / 1024,
+      s = Math.sin(2 * Math.PI * f);
+    return [
+      s,
+      1 - 4 * Math.abs(f - 0.5),
+      0.62 * s + 0.38 * (f < 0.36 ? 1 : -0.56),
+      s * 0.73 + 0.27 * Math.sin(4 * Math.PI * f),
+    ][j];
+  }),
+);
+function synth(pcm, offset, duration, hz, vol, wave, end = hz, attack = 65) {
+  const start = Math.round(offset),
+    n = Math.min(Math.round(duration), pcm.length - start);
+  const slope = (end - hz) / n,
+    rate = 1024 / musicRate;
+  let state = 501 + start,
+    phase = 0,
+    prev = 0;
+  for (let i = 0; i < n; i++) {
+    const env = Math.min(1, i / attack) * (1 - i / n);
+    let value;
+    if (wave >= 4) {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      const noise = state / 2147483648 - 1;
+      prev += (noise - prev) * (wave === 4 ? 0.16 : 0.035);
+      value = wave === 5 ? noise - prev : prev * 2.2;
+    } else {
+      phase += (hz + i * slope) * rate;
+      value = waves[wave][phase & 1023];
+    }
+    pcm[start + i] += value * env * vol;
+  }
+}
+// A paired heartbeat under the huddle, then a syncopated drum line.
+// Render the layers once per cue so the game loop only plays a buffer.
+function suspenseScore(pcm, song, id) {
+  const { roots, lead, step } = song,
+    huddle = id === 60 || id === 61,
+    overtime = id === 62 || id === 63,
+    pressure = overtime || id === 64 || id === 65,
+    title = id === 59;
+  const pitch = (m) => 440 * 2 ** ((m - 69) / 12);
+  roots.forEach((root, bar) => {
+    function hit(t, len, freq, vol, wave, end = freq, attack = 65) {
+      synth(pcm, (bar * 16 + t) * step, len * step, freq, vol, wave, end, attack);
+    }
+    function key(t, len, m, vol, wave) {
+      hit(t, len, pitch(m), vol, wave);
+    }
+    const third = root === 38 || root === 31 ? 3 : 4;
+    // Slow, slightly detuned swells. Keep the fifth audible on phone speakers.
+    for (const n of [12, 19, 24 + third]) {
+      const hz = pitch(root + n);
+      hit(0, 16, hz, 0.093, 1, hz, step * 3);
+      hit(0, 16, hz * 1.004, 0.066, 0, hz * 1.004, step * 5);
+    }
+    for (const t of huddle ? [0, 1.5, 8, 9.5] : [0, 3, 6, 8, 11, 14]) {
+      const strong = t % 8 === 0;
+      key(t, strong ? 4 : 1.9, root, strong ? 0.26 : 0.17, 3);
+      key(t, 1.7, root + 12, strong ? 0.093 : 0.062, 1);
+      if (strong || huddle || (pressure && t === 6)) {
+        hit(t, 1.6, 158, strong ? 0.29 : 0.145, 0, 42);
+        hit(t, 0.37, 0, 0.063, 4);
+      }
+    }
+    // Repeated high A over the changing bass leaves the harmony hanging.
+    for (const t of [0, 4, 8, 12]) {
+      const hz = pitch(81);
+      hit(t, 4, hz, 0.036 + t * 0.003, 1, hz, step * 1.6);
+      if (huddle) hit(t, 0.3, 0, 0.04, 5);
+    }
+    if (!huddle) {
+      for (const t of [4, 12]) {
+        hit(t, 1.7, 0, 0.119, 4);
+        hit(t, 1.1, 260, 0.115, 1, 128);
+      }
+      // Offbeat octave plucks lift the groove without crowding the faster cues.
+      if (!pressure) {
+        for (const t of [2, 6, 10, 14]) {
+          key(t, 1.6, root + (t === 14 ? 31 : 24 + third), 0.094, 3);
+          hit(t, 0.9, 0, 0.035, 5);
+        }
+      }
+      const pattern = [12, 19, 24, 19, 12, 19, 24 + third, 24];
+      for (let t = 0; t < 16; t++) {
+        if (t % 2 === 0 || (pressure && t > 9)) {
+          hit(t, 0.44, 0, t % 4 === 2 ? 0.056 : 0.029, 5);
+          key(t, 1.45, root + pattern[((t >> 1) + t % 2) % 8], 0.128, 1);
+        }
+        if (overtime && t % 2) key(t, 0.82, root + 12, 0.11, 3);
+      }
+      if (bar % 2 || pressure)
+        [11, 13, 14, 15].forEach((t, i) =>
+          hit(t, 1.6, 205 - i * 25, 0.13 + i * 0.022, 3, 76),
+        );
+    }
+    // A distant two-note call becomes a four-note brass answer at the snap.
+    const beats = huddle ? [2, 10] : pressure ? [0, 3, 6, 10] : [0, 6, 9, 12];
+    beats.forEach((t, i) => {
+      const m = lead[bar * beats.length + i],
+        length = huddle ? 5.8 : i === 0 && !pressure ? 5.7 : 3.4,
+        volume = huddle ? 0.059 : title || pressure ? 0.121 : 0.102;
+      const hz = pitch(m);
+      hit(t, length, hz, volume, huddle ? 0 : 2, hz, step * 0.28);
+      key(t + 0.08, length, m - 12, volume * 0.85, 1);
+      key(t + 2.5, 2.6, m, volume * 0.44, 3);
+    });
+  });
+}
+function renderSong(score, id) {
+  const { step, roots, lead, loop } = score.songs[id],
+    pcm = new Float32Array(roots.length * 16 * step);
+  if (id >= 60 && id <= 67) {
+    suspenseScore(pcm, score.songs[id], id);
+    return { pcm, loop };
+  }
+  if (id === 45 || id === 47 || id === 59) {
+    const victory = id === 47;
+    const melody = victory ? [[70,74,77,82,81],[72,76,79,84,82],[74,77,81,86,84],[81,79,77,72,77]]
+      : [[69,72,74,77,74],[70,74,77,79,77],[69,72,77,81,79],[76,74,72,67,72]];
+    roots.forEach((root, bar) => {
+      const b = bar * 16, drone = id === 45 && bar >= 1 && bar < 6;
+      const chord = [root+24,root+(root===38?27:28),root+31,root+38];
+      for(const n of chord) note(b,16,n,0.06,3);
+      for(const i of [0,3,6,8,11,14]) note(b+i,2.65,root+(i===11?12:0),0.22,1);
+      for(const i of drone?[0,8]:[0,6,8,11]) synth(pcm,(b+i)*step,step*1.45,145,.38,0,38);
+      for(const i of [4,12]) synth(pcm,(b+i)*step,step*1.25,0,.14,4);
+      for(let i=1;i<16;i+=2) synth(pcm,(b+i)*step,step*.51,0,.047,5);
+      if(drone){
+        for(let i=0;i<16;i++)note(b+i,1.3,chord[[0,2,1,3,2,1,3,1][i%8]]+12,.07+.012*bar,2);
+      } else {
+        melody[bar%4].forEach((n,i)=>{
+          const t=b+[0,3,6,10,12][i];
+          note(t,[2.5,2.5,3.5,1.6,4][i],n,.14,2);
+          if(victory)note(t,2.8,n-12,.1,3);
+          note(t+3,1.8,n,.025,1);
+        });
+      }
+    });
+    for(let i=0;i<pcm.length;i++) pcm[i]=Math.tanh(pcm[i]);
+    return {pcm,loop};
+  }
+  function note(t, d, m, v, w) {
+    synth(pcm, t * step, d * step, 440 * 2 ** ((m - 69) / 12), v, w);
+  }
+  roots.forEach((r, bar) => {
+    const b = bar * 16;
+    for (const i of [0, 4, 8, 11])
+      synth(pcm, (b + i) * step, step * 1.5, 148, 0.27, 0, 39);
+    for (const i of [4, 12]) {
+      synth(pcm, (b + i) * step, step * 1.6, 0, 0.19, 4);
+      note(b + i, 0.9, 52, 0.13, 1);
+    }
+    for (let i = 0; i < 16; i += 2)
+      synth(pcm, (b + i) * step, step * 0.48, 0, i % 4 ? 0.049 : 0.027, 5);
+    for (const i of [0, 3, 6, 8, 10, 14])
+      note(
+        b + i,
+        i % 4 ? 1.65 : 2.8,
+        r + ([6, 14].includes(i) ? 7 : 0),
+        0.24,
+        3,
+      );
+    for (const i of [2, 7, 12])
+      for (const chord of [12, 19, 27]) note(b + i, 2.8, r + chord, 0.065, 1);
+    if (id === 36) {
+      for (const i of [1, 3, 5, 7, 9, 11, 13, 15]) {
+        note(b + i, 0.76, r + (i % 4 === 1 ? 12 : 7), 0.14, 1);
+        synth(pcm, (b + i) * step, step * 0.32, 0, 0.036, 5);
+      }
+      [0, 2, 5, 7, 10, 13].forEach((i, j) => {
+        const m = r + 12 + lead[bar * 6 + j];
+        note(b + i, 2.3, m, 0.17, 2);
+        note(b + i + 0.12, 1.9, m - 12, 0.12, 3);
+      });
+      return;
+    }
+    const beats = loop < 0 ? [0, 2, 4, 7, 10] : [0, 3, 6, 10, 12];
+    beats.forEach((i, j) => {
+      if (loop < 0 && j >= lead.length) return;
+      const pitch = r + 12 + lead[(bar * 5 + j) % lead.length];
+      note(b + i, loop < 0 ? 5 : 2.9, pitch, 0.149, 2);
+      note(b + i + 0.08, 3.2, pitch - 12, 0.098, 1);
+      if (loop === 0) note(b + i + 2, 1.8, pitch, 0.039, 3);
+    });
+  });
+  return { pcm, loop };
+}
+function renderEffect(score, name) {
+  const seconds = name === "flyover" ? 1.95 : name === "popcorn" ? 0.9 : 0.56;
+  const pcm = new Float32Array(Math.floor(musicRate * seconds));
+  function sound(t, len, f, end, amp, w) {
+    synth(pcm, t * musicRate, len * musicRate, f, amp, w, end);
+  }
+  if (name === "bounce") {
+    sound(0, 0.075, 191, 75, 0.19, 0);
+    sound(0, 0.055, 0, 0, 0.085, 4);
+  } else if (name === "monsterHit") {
+    sound(0, 0.072, 0, 0, 0.23, 5);
+    sound(0.004, 0.09, 630, 97, 0.26, 2);
+    sound(0.018, 0.12, 0, 0, 0.2, 4);
+    sound(0.034, 0.34, 152, 31, 0.47, 1);
+    sound(0.066, 0.31, 80, 33, 0.26, 0);
+    sound(0.165, 0.25, 0, 0, 0.29, 6);
+    sound(0.17, 0.28, 106, 35, 0.35, 0);
+  } else if (name === "flyover") {
+    for (let j = 0; j < 22; j++) {
+      let t = j * 0.065,
+        amp = 0.26 * Math.sin((Math.PI * j) / 22) ** 2;
+      sound(t, 0.5, 0, 0, amp, 6);
+      sound(t, 0.44, 0, 0, amp * 0.34, 4);
+      sound(t, 0.42, 125 - j * 2, 105 - j * 2, amp * 0.12, 0);
+    }
+  } else if (name === "popcorn") {
+    for (let i = 0; i < 12; i++)
+      sound(i * 0.062, 0.105, 300 + i * 42, 950 + i * 20, 0.09, 0);
+  } else if (name === "interception") {
+    sound(0, 0.19, 210, 47, 0.5, 0);
+    sound(0, 0.11, 0, 0, 0.21, 4);
+    // Three rising arcade hits resolve into the return theme in D minor.
+    [587, 880, 1175].forEach((hz, j) => {
+      sound(0.025 + j * 0.076, j === 2 ? 0.32 : 0.13, hz * 0.93, hz, 0.31, 2);
+      sound(0.03 + j * 0.076, 0.16, hz / 2, hz / 2, 0.19, 1);
+    });
+  } else if (name === "whistle") {
+    for (let j = 0; j < 2; j++) sound(j * 0.16, 0.16, 1960, 2210, 0.27, 3);
+  } else if (name === "tackle" || name === "bigHit") {
+    const hard = name === "bigHit";
+    // Pad crack, descending thump and a delayed turf landing.
+    sound(0, 0.045, 0, 0, 0.19, 5);
+    sound(0.003, 0.076, 386, 89, 0.21, 2);
+    sound(0.006, 0.098, 0, 0, 0.17, 4);
+    sound(
+      0.016,
+      hard ? 0.31 : 0.22,
+      hard ? 117 : 148,
+      39,
+      hard ? 0.52 : 0.36,
+      0,
+    );
+    if (hard) sound(0.039, 0.048, 0, 0, 0.13, 5);
+    sound(0.16, 0.17, 92, 38, hard ? 0.24 : 0.15, 1);
+    sound(0.16, 0.19, 0, 0, hard ? 0.15 : 0.09, 6);
+  } else if (["kick", "hit", "ground", "catch", "snap"].includes(name)) {
+    const power = name === "hit" || name === "kick";
+    sound(0, power ? 0.33 : 0.15, power ? 155 : 256, 42, 0.58, 0);
+    sound(0, 0.18, 0, 0, 0.28, 4);
+    sound(0.01, 0.07, 0, 0, 0.14, 5);
+  } else if (name === "dive" || name === "throw") {
+    sound(0, 0.25, 0, 0, 0.14, 4);
+    sound(0, 0.18, 300, 840, 0.12, 0);
+  } else if (name === "hut" || name === "down") {
+    sound(0, 0.15, name === "hut" ? 290 : 190, 98, 0.34, 2);
+    sound(0, 0.09, 0, 0, 0.25, 4);
+  } else {
+    const notes = {
+      tap: [600],
+      select: [512, 768],
+      ready: [320, 480],
+      start: [330, 495, 660],
+      tip: [950, 415],
+      touchdown: [392, 494, 587, 784],
+    }[name] || [420];
+    notes.forEach((f, j) =>
+      sound(0.066 * j, name === "tap" ? 0.06 : 0.21, f, f * 0.99, 0.28, 2),
+    );
+  }
+  return pcm;
+}

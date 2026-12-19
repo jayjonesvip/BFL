@@ -78,7 +78,7 @@ function test() {
       for (const d of defenders()) assert((d.hx - d.x) * dir(g.kicker) >= 0);
     while (mode === "airKick") step();
     assert.equal(mode, "live");
-    // Script either returner while leaving all 11 coverage players on AI.
+    // Script either returner while leaving all eight coverage players on AI.
     g.chosen = -1;
   }
   for (const kind of ["kickoff", "punt"])

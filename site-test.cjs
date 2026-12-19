@@ -44,7 +44,7 @@ assert.doesNotMatch(
     await p.route(root + "**", (route) => {
       const name =
         new URL(route.request().url()).pathname.slice(1) || "index.html";
-      if (!/^[a-z0-9.-]+$/.test(name) || !fs.existsSync(name))
+      if (!/^(?:web\/)?[a-z0-9.-]+$/.test(name) || !fs.existsSync(name))
         return route.abort();
       return route.fulfill({ path: name });
     });
@@ -81,7 +81,7 @@ assert.doesNotMatch(
     for (const path of await p
       .locator("link:not([rel=canonical])")
       .evaluateAll((links) => links.map((el) => el.getAttribute("href")))) {
-      assert.ok(fs.existsSync(path), path);
+      assert.ok(fs.existsSync(new URL(path, root).pathname.slice(1)), path);
       assert.ok(
         new URL(path, "https://example.org/BFL/").pathname.startsWith("/BFL/"),
       );
