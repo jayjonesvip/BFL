@@ -45,17 +45,34 @@ const clock = () => {
   let t = Math.ceil(g.time / 60);
   return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
 };
-// Highlight label, result detail and live announcer line.
+// Highlight label, result detail then the live announcer lines.
 const boothCalls = {
-  dive: ["Diving Catch", "WHAT A DIVING CATCH!", "WHAT A CATCH!"],
-  triple: ["Triple Coverage", "IN TRIPLE COVERAGE!", "ARE YOU KIDDING ME?!"],
-  needle: ["Double Coverage", "WHAT A PASS!", "THREADING THE NEEDLE!"],
-  jump: ["Leaping Catch", "WHAT A LEAP!", "HE WENT UP AND GOT IT!"],
-  bomb: ["Deep Completion", "AMAZING PASS!", "WHAT A BOMB!"],
-  broken: ["Broken Tackle", "BROKE A TACKLE!", "HE'S STILL GOING!"],
-  escape: ["Sack Escape", "ESCAPED THE SACK!", "HOW'D HE GET OUT?!"],
-  shoes: ["Shoestring Tackle", "SHOESTRING TACKLE!", "GOT HIM BY THE SHOELACES!"],
+  dive: ["Diving Catch", "WHAT A DIVING CATCH!", "WHAT A CATCH!",
+    "FULL EXTENSION!", "HE LAID OUT FOR IT!", "JUST OFF THE TURF!", "FINGERTIP GRAB!"],
+  triple: ["Triple Coverage", "IN TRIPLE COVERAGE!", "ARE YOU KIDDING ME?!",
+    "THREE ON ONE!", "HE BEAT ALL THREE!", "HOW DID HE HOLD ON?!", "THREE COULDN'T STOP HIM!"],
+  needle: ["Double Coverage", "WHAT A PASS!", "THREADING THE NEEDLE!",
+    "RIGHT BETWEEN 'EM!", "THROUGH A KEYHOLE!", "TWO ON HIM!", "THAT BALL HAD EYES!"],
+  jump: ["Leaping Catch", "WHAT A LEAP!", "HE WENT UP AND GOT IT!",
+    "UP THE LADDER!", "SKY HIGH!", "HE PLUCKED IT!", "HE GOT UP THERE!"],
+  bomb: ["Deep Completion", "AMAZING PASS!", "WHAT A BOMB!",
+    "DEEP BALL CONNECTS!", "RIGHT ON THE MONEY!", "WHAT AN ARM!", "AIR MAIL!"],
+  broken: ["Broken Tackle", "BROKE A TACKLE!", "HE'S STILL GOING!",
+    "SHOOK HIM OFF!", "CAN'T WRAP HIM UP!", "NOT DOWN YET!", "HE SLIPS FREE!"],
+  escape: ["Sack Escape", "ESCAPED THE SACK!", "HOW'D HE GET OUT?!",
+    "OUT OF TROUBLE!", "HE ESCAPES!", "SACK DENIED!", "NOW HE'S A RUNNER!"],
+  shoes: ["Shoestring Tackle", "SHOESTRING TACKLE!", "GOT HIM BY THE SHOELACES!",
+    "JUST GOT A TOE!", "BY THE ANKLES!", "ONE LAST LUNGE!", "BARELY GOT HIM!"],
 };
+// Rotate only on actual appearances. Keep each kind's place between games
+// without consuming gameplay randomness or advancing during replay.
+const boothRotation = new Map();
+function nextBoothLine(kind) {
+  const calls = boothCalls[kind], count = calls.length - 2;
+  const index = boothRotation.get(kind) ?? (ticks % count);
+  boothRotation.set(kind, (index + 1) % count);
+  return calls[2 + index];
+}
 const boothFrames = 90;
 function boothAge() {
   // Older saved highlights only stored the moment's tick.
@@ -77,7 +94,7 @@ function broadcastMoment(kind) {
   if (announce) g.boothCooldown = 5;
   g.moment = { kind, side, at: ticks, announce, right: g.carrier.y < 42 && g.carrier.x - g.cam < 128 };
   // Keep the active call separate from any later change to the result label.
-  if (announce) g.boothCall = { ...g.moment, start: g.frame };
+  if (announce) g.boothCall = { ...g.moment, start: g.frame, line: nextBoothLine(kind) };
   if (!previous || ticks - previous.at > 65) tone("wowCrowd");
 }
 function catchMoment(a, diving, jumping) {

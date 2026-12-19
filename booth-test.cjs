@@ -137,6 +137,24 @@ const url = require("node:url").pathToFileURL(
         return durations;
       });
       assert.deepEqual(timing, [90, 78, 60, 60]);
+      await p.evaluate(() => {
+        for (const kind of Object.keys(boothCalls)) {
+          const lines = Array.from({ length: 6 }, () => nextBoothLine(kind));
+          if (new Set(lines.slice(0, 5)).size !== 5 || lines[0] !== lines[5])
+            throw Error("Bad booth rotation for " + kind);
+        }
+        phase("live");
+        g.boothCooldown = 0;
+        broadcastMoment("dive");
+        const line = g.boothCall.line;
+        const frame = replay.snapshot();
+        const next = boothRotation.get('dive');
+        phase("live");
+        broadcastMoment("dive");
+        if (g.boothCall || frame.boothCall.line !== line ||
+            boothRotation.get("dive") !== next)
+          throw Error("Replay or cooldown changed the call");
+      });
       await p.close();
     }
   } finally {

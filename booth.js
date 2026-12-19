@@ -45,7 +45,7 @@ function drawBooth() {
   c.font = "13px Anton";
   c.fillText("BFL  /  LIVE", 138, 19);
   c.fillStyle = ink;
-  const line = boothCalls[moment.kind][2];
+  const line = moment.line ?? boothCalls[moment.kind][2];
   c.textAlign = "center";
   c.font = (line.length > 19 ? 22 : 30) + "px Anton";
   c.fillText(line, 211, line.length > 19 ? 55 : 58, 200);
