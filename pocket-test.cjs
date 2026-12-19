@@ -1,4 +1,4 @@
-// All 32 pass calls in both directions against every defensive call.
+// Eight pass calls across 32 teams in both directions against every defensive call.
 const fs = require("node:fs"),
   assert = require("node:assert/strict"),
   BFL_DATA = require("./data.cjs");
@@ -105,6 +105,28 @@ function test() {
       t.arc > t.calls * 0.8 && t.throws > t.calls * 0.8 && t.throws < t.calls,
     );
     assert(t.blitzStops >= 20 && t.pickups > 0 && t.drive > t.calls * 0.5);
+  }
+  // Hold the ball deliberately so quick CPU decisions don't mask long blocks.
+  const pockets = Array.from({ length: 2 }, () => ({
+    calls: 0, at2: 0, at3: 0, at4: 0, at5: 0, at7: 0,
+  }));
+  for (let n = 0; n < 1024; n++) {
+    setup(n);
+    const t = pockets[g.off];
+    if (g.blitz) continue;
+    t.calls++;
+    for (const seconds of [2, 3, 4, 5, 7]) {
+      while (mode === "live" && g.pass && !g.thrown && g.live < seconds * 60) step();
+      if (mode !== "live" || !g.pass || g.thrown) break;
+      t["at" + seconds]++;
+    }
+  }
+  console.log("Standard rush, QB still holding the ball", pockets);
+  for (const t of pockets) {
+    assert.equal(t.calls, 448);
+    assert(t.at2 > .9 * t.calls && t.at3 > .8 * t.calls);
+    assert(t.at4 > .35 * t.calls && t.at4 < .7 * t.calls);
+    assert(t.at5 < .25 * t.calls && t.at7 < .01 * t.calls);
   }
   // A quarterback can still step up, cross the line, and become a runner.
   for (const i of [0, 1]) {

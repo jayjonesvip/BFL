@@ -2591,6 +2591,32 @@ function clash(o, d) {
 function shed(d) {
   if (d.partner) d.taps++;
 }
+// Stagger attempts across the line so a long dropback opens one lane at a time.
+function latePassRush(o, d, age) {
+  if (o.stage === "manual" || g.live <= 120) return;
+  const late = g.live >= 300;
+  if ((!late && g.blitz) || age < (late ? 10 : 45)) return;
+  const power = (d.hp - o.hp) / 4;
+  const edge = o.outside && d.p.ms > o.p.ms ? d.p.ms - o.p.ms : 0;
+  const fatigue = clamp((g.live - 120) / 150, 0, 1);
+  // Speed bends the rush outside the tackle. Power drives the blocker back.
+  if (edge > 0 && edge > power) {
+    const target = o.y + o.outside * Math.min(7, 3 + edge);
+    d.y = clamp(d.y + clamp(target - d.y, -.22, .22), 2, 158);
+  } else {
+    const drive = dir(g.off) * fatigue * clamp(.08 + .035 * power, 0, .24);
+    o.x = clamp(o.x - drive, -73, 873);
+    d.x = clamp(d.x - drive, -73, 873);
+  }
+  if ((g.live + o.outside * 8) % 24) return;
+  const leverage = clamp(1 + .28 * power + .2 * edge, .25, 2.5);
+  const chance = Math.min(.55, (.01 + .36 * fatigue ** 3) * leverage);
+  // Five seconds in, a fresh pickup buys a step instead of a new pocket.
+  if (gameRandom() < chance + (late ? .35 : 0)) {
+    separate(o, d);
+    return true;
+  }
+}
 function stepBlock(o) {
   const d = o.partner;
   if (o.passSet && passPocket()) {
@@ -2606,6 +2632,7 @@ function stepBlock(o) {
       a.x = clamp(a.x - push, -73, 873);
       a.y = clamp(a.y + slide, 2, 158);
     }
+    if (latePassRush(o, d, age)) return;
   }
   // Drive the pair away from the lane for the first few strides. The
   // regular strength contest can end the block at any time.
