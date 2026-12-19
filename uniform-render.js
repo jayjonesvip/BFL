@@ -315,7 +315,10 @@ function poseIndex(a, stance, moving, frame) {
   if (g.hitStick?.player === a) return 36 + frame;
   if (a === g.carrier && g.carryMove)
     return g.carryMove.kind === "dive" ? 46 : 36 + frame;
-  if (a.fall) return 47;
+  if (a.fall) {
+    if (a.diveRecovery && a.fall <= 16) return a.fall > 5 ? 43 : 42;
+    return 47;
+  }
   if (g.highCatch?.a === a && (!g.passBounce || g.age < 10))
     return g.passBounce && g.age >= 5 ? 59 : g.highCatch.pose;
   if (a.dive || a.reach) return 46;
@@ -443,6 +446,13 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
     ctx.translate(0, -react.z - 5);
     ctx.rotate(react.tilt * (left ? -1 : 1));
     ctx.translate(0, 5);
+  }
+  // Plant the hands, rise through a crouch and straighten over planted feet.
+  if (a.diveRecovery && a.fall && (id === 43 || id === 42)) {
+    const rise = 1 - a.fall / 16;
+    ctx.translate((left ? -1 : 1) * Math.round(3 * (1 - rise)), 3);
+    ctx.scale(1, 0.62 + 0.38 * rise);
+    ctx.translate(0, -3);
   }
   // Enlarge field art around the feet without scaling movement or shadows.
   ctx.scale(1.15, 1.15);

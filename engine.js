@@ -2282,6 +2282,7 @@ function defense(a, k) {
     if (++a.dive > 40) {
       a.dive = 0;
       a.fall = 60;
+      a.diveRecovery = true;
     }
     return;
   }
@@ -2498,6 +2499,19 @@ function scanContacts(off, def) {
     o.checked = g.live;
   }
 }
+function diveContact(c, d) {
+  if (overlap(c, d, 8, 6)) return true;
+  // Only the hands extend beyond the normal tackle box. A runner passing
+  // behind a sprawled defender or cutting across another lane stays clear.
+  if (!d.dive || d.dive <= 1 || d.leap == null) return false;
+  const dx = c.x - d.x, dy = c.y - d.y;
+  const [ux, uy] = unit(d.leap);
+  const along = (dx * ux + dy * uy) / 2048;
+  const across = (dy * ux - dx * uy) / 2048;
+  if (along <= 0 || along > 14 || Math.abs(across) > 5.5) return false;
+  return (c.dx * dx + c.dy * dy) > 0 && (along - 9) ** 2 + across ** 2 <= 30.25;
+}
+
 function contacts(off, def) {
   if (g.flight?.tip) return;
   if (g.recoveredAt != null && g.live - g.recoveredAt < 8) return;
@@ -2585,7 +2599,7 @@ function contacts(off, def) {
   if (g.carryMove) {
     const m = g.carryMove;
     const hits = def.filter(
-      (d) => !d.fall && !d.lock && !d.wind && overlap(c, d, 8, 6),
+      (d) => !d.fall && !d.lock && !d.wind && diveContact(c, d),
     );
     if (!hits.length) return;
     const d = hits[0],
@@ -2612,7 +2626,7 @@ function contacts(off, def) {
     return tackle(hitter);
   // A diving tackler also checks the ball carrier directly on each dive tick.
   const diver = def.find(
-    (d) => d.dive && !d.fall && !d.lock && overlap(c, d, 8, 6),
+    (d) => d.dive && !d.fall && !d.lock && diveContact(c, d),
   );
   if (diver) return tackle(diver);
   if (c.checked !== g.live) return;
@@ -2783,7 +2797,7 @@ function advanceFumble() {
   for (const a of g.actors) {
     a.dx = a.dy = 0;
     if (a.fall) {
-      a.fall--;
+      if (--a.fall === 0) a.diveRecovery = false;
       continue;
     }
     if (b.n > 3 + stagger(a))
@@ -3301,7 +3315,7 @@ function updateContacts(off, def) {
   for (let a of g.actors) {
     a.dx = a.dy = 0;
     if (a.fall) {
-      a.fall--;
+      if (--a.fall === 0) a.diveRecovery = false;
       if (a.tumble > 0) {
         let [vx, vy] = unit(a.recoil);
         a.x += (vx * a.tumble) / 12288;

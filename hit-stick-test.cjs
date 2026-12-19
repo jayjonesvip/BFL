@@ -47,6 +47,26 @@ const url =
       Object.assign(hitter,{x,y:80,fall:0});
       render();
     };stageHit()`);
+    assert.deepEqual(await ev(`(() => {
+      const results = [];
+      for (const sign of [-1, 1]) {
+        const d = { dive: 8, leap: heading(sign, 0), x: 0, y: 0 };
+        const c = { x: sign * 13, y: 0, dx: sign, dy: 0 };
+        results.push(diveContact(c, d), diveContact({...c,y:7}, d),
+          diveContact({...c,x:sign*15}, d), diveContact(c, {...d,dive:0}),
+          diveContact(c, {...d,leap:heading(-sign,0)}));
+      }
+      hitter.dive = 40;
+      hitter.leap = 0;
+      defense(hitter, hitter.k);
+      for (let t = 0; t < 60; t++) {
+        if ([0,44,55].includes(t)) results.push(poseIndex(hitter,false,false,0));
+        updateContacts(offPlayers(), defenders());
+      }
+      results.push(hitter.fall, hitter.diveRecovery);
+      stageHit();
+      return results;
+    })()`), [true,false,false,false,false,true,false,false,false,false,47,43,42,0,false]);
     await tap("X");
     assert.ok(await ev("g.hitStick?.player===hitter"));
     await tap("Z");

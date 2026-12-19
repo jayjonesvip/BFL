@@ -1936,7 +1936,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.19+90bdcb4e76</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.20+cffd645c42</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -4252,6 +4252,7 @@ function defense(a, k) {
     if (++a.dive > 40) {
       a.dive = 0;
       a.fall = 60;
+      a.diveRecovery = true;
     }
     return;
   }
@@ -4468,6 +4469,19 @@ function scanContacts(off, def) {
     o.checked = g.live;
   }
 }
+function diveContact(c, d) {
+  if (overlap(c, d, 8, 6)) return true;
+  // Only the hands extend beyond the normal tackle box. A runner passing
+  // behind a sprawled defender or cutting across another lane stays clear.
+  if (!d.dive || d.dive <= 1 || d.leap == null) return false;
+  const dx = c.x - d.x, dy = c.y - d.y;
+  const [ux, uy] = unit(d.leap);
+  const along = (dx * ux + dy * uy) / 2048;
+  const across = (dy * ux - dx * uy) / 2048;
+  if (along <= 0 || along > 14 || Math.abs(across) > 5.5) return false;
+  return (c.dx * dx + c.dy * dy) > 0 && (along - 9) ** 2 + across ** 2 <= 30.25;
+}
+
 function contacts(off, def) {
   if (g.flight?.tip) return;
   if (g.recoveredAt != null && g.live - g.recoveredAt < 8) return;
@@ -4555,7 +4569,7 @@ function contacts(off, def) {
   if (g.carryMove) {
     const m = g.carryMove;
     const hits = def.filter(
-      (d) => !d.fall && !d.lock && !d.wind && overlap(c, d, 8, 6),
+      (d) => !d.fall && !d.lock && !d.wind && diveContact(c, d),
     );
     if (!hits.length) return;
     const d = hits[0],
@@ -4582,7 +4596,7 @@ function contacts(off, def) {
     return tackle(hitter);
   // A diving tackler also checks the ball carrier directly on each dive tick.
   const diver = def.find(
-    (d) => d.dive && !d.fall && !d.lock && overlap(c, d, 8, 6),
+    (d) => d.dive && !d.fall && !d.lock && diveContact(c, d),
   );
   if (diver) return tackle(diver);
   if (c.checked !== g.live) return;
@@ -4753,7 +4767,7 @@ function advanceFumble() {
   for (const a of g.actors) {
     a.dx = a.dy = 0;
     if (a.fall) {
-      a.fall--;
+      if (--a.fall === 0) a.diveRecovery = false;
       continue;
     }
     if (b.n > 3 + stagger(a))
@@ -5271,7 +5285,7 @@ function updateContacts(off, def) {
   for (let a of g.actors) {
     a.dx = a.dy = 0;
     if (a.fall) {
-      a.fall--;
+      if (--a.fall === 0) a.diveRecovery = false;
       if (a.tumble > 0) {
         let [vx, vy] = unit(a.recoil);
         a.x += (vx * a.tumble) / 12288;
@@ -6643,6 +6657,7 @@ function createReplay() {
         wind,
         fall,
         dive,
+        diveRecovery,
         reach,
         lock,
         arm,
@@ -6661,6 +6676,7 @@ function createReplay() {
         wind,
         fall,
         dive,
+        diveRecovery,
         reach,
         lock,
         arm,
@@ -7279,7 +7295,10 @@ function poseIndex(a, stance, moving, frame) {
   if (g.hitStick?.player === a) return 36 + frame;
   if (a === g.carrier && g.carryMove)
     return g.carryMove.kind === "dive" ? 46 : 36 + frame;
-  if (a.fall) return 47;
+  if (a.fall) {
+    if (a.diveRecovery && a.fall <= 16) return a.fall > 5 ? 43 : 42;
+    return 47;
+  }
   if (g.highCatch?.a === a && (!g.passBounce || g.age < 10))
     return g.passBounce && g.age >= 5 ? 59 : g.highCatch.pose;
   if (a.dive || a.reach) return 46;
@@ -7407,6 +7426,13 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
     ctx.translate(0, -react.z - 5);
     ctx.rotate(react.tilt * (left ? -1 : 1));
     ctx.translate(0, 5);
+  }
+  // Plant the hands, rise through a crouch and straighten over planted feet.
+  if (a.diveRecovery && a.fall && (id === 43 || id === 42)) {
+    const rise = 1 - a.fall / 16;
+    ctx.translate((left ? -1 : 1) * Math.round(3 * (1 - rise)), 3);
+    ctx.scale(1, 0.62 + 0.38 * rise);
+    ctx.translate(0, -3);
   }
   // Enlarge field art around the feet without scaling movement or shadows.
   ctx.scale(1.15, 1.15);
