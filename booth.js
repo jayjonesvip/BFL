@@ -1,11 +1,11 @@
 // The booth sits below the score bug and never follows the field camera.
 function drawBooth() {
-  const moment = g.moment;
+  const moment = g.boothCall || g.moment;
   if (!moment?.announce || (mode !== "live" && mode !== "dead")) return;
   const c = ctx,
-    t = ticks - moment.at;
-  if (t < 0 || t >= 90) return;
-  const anim = quietMotion.matches ? 1 : Math.min(1, t / 10, (90 - t) / 10);
+    t = boothAge();
+  if (t < 0 || t >= boothFrames) return;
+  const anim = quietMotion.matches ? 1 : Math.min(1, t / 10, (boothFrames - t) / 10);
 
   const scale = Math.min(0.41, viewWidth() / 755);
   const x = moment.right ? 256 + fieldPad() - 328 * scale : 5 - fieldPad();

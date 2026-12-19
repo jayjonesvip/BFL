@@ -1936,7 +1936,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.21+a47b8390df</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.22+76d2f337c1</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -2026,6 +2026,14 @@ const boothCalls = {
   escape: ["Sack Escape", "ESCAPED THE SACK!", "HOW'D HE GET OUT?!"],
   shoes: ["Shoestring Tackle", "SHOESTRING TACKLE!", "GOT HIM BY THE SHOELACES!"],
 };
+const boothFrames = 90;
+function boothAge() {
+  // Older saved highlights only stored the moment's tick.
+  return g.boothCall ? g.frame - g.boothCall.start : ticks - g.moment.at;
+}
+function boothHold() {
+  return g.boothCall ? Math.max(0, boothFrames - boothAge()) : 0;
+}
 function broadcastMoment(kind) {
   if (!kind || g.loose || mode !== "live") return;
   const previous = g.moment;
@@ -2038,6 +2046,8 @@ function broadcastMoment(kind) {
   const announce = !previous && !g.boothCooldown && roll < chance;
   if (announce) g.boothCooldown = 5;
   g.moment = { kind, side, at: ticks, announce, right: g.carrier.y < 42 && g.carrier.x - g.cam < 128 };
+  // Keep the active call separate from any later change to the result label.
+  if (announce) g.boothCall = { ...g.moment, start: g.frame };
   if (!previous || ticks - previous.at > 65) tone("wowCrowd");
 }
 function catchMoment(a, diving, jumping) {
@@ -2052,6 +2062,7 @@ function catchMoment(a, diving, jumping) {
 function phase(next) {
   if (g && next !== "dead") {
     g.moment = null;
+    g.boothCall = null;
     g.pressureAt = null;
     if (next === "live") g.boothCooldown = Math.max(0, (g.boothCooldown || 0) - 1);
   }
@@ -5618,7 +5629,7 @@ function resultDuration() {
     return resultFrames + celebrationHold();
   if (g.pickReturn || g.recoveredAt != null || Math.abs(g.carrier.x-g.snapX) >= 200)
     return 105;
-  return Math.max(60, g.passBounce?.length || 0);
+  return Math.max(60, g.passBounce?.length || 0, g.boothCall ? g.age + boothFrames - boothAge() : 0);
 }
 function celebrationHold() {
   return g.offenseCelebration ? celebrationFrames : g.impact?.celebration ? defenseCelebrationFrames : 0;
@@ -6778,6 +6789,8 @@ function createReplay() {
       fumbleReturn: g.fumbleReturn,
       impact: g.impact,
       moment: g.moment,
+      boothCall: g.boothCall,
+      frame: g.frame,
       offenseCelebration: g.offenseCelebration,
       firstDown: g.firstDown,
       passBounce: g.passBounce,
@@ -6886,14 +6899,14 @@ function createReplay() {
     if (
       BFL_DATA.modern &&
       mode === "dead" &&
-      (g.hitAt === ticks || g.passBounce || g.offenseCelebration)
+      (g.hitAt === ticks || g.passBounce || g.offenseCelebration || boothHold())
     ) {
-      const tail = g.passBounce ? g.passBounce.length - 1 :
+      const tail = Math.max(boothHold(), g.passBounce ? g.passBounce.length - 1 :
         g.offenseCelebration ? celebrationFrames + (g.firstDown ? 8 : -1) :
-        23 + celebrationHold();
+        23 + celebrationHold());
       for (let n = 1; n <= tail; n++)
         frames.push({
-          state: { ...state, age: state.age + n },
+          state: { ...state, age: state.age + n, frame: state.frame + n },
           mode,
           ticks: ticks + n,
         });
@@ -10121,12 +10134,12 @@ function playSummary() {
 
 // The booth sits below the score bug and never follows the field camera.
 function drawBooth() {
-  const moment = g.moment;
+  const moment = g.boothCall || g.moment;
   if (!moment?.announce || (mode !== "live" && mode !== "dead")) return;
   const c = ctx,
-    t = ticks - moment.at;
-  if (t < 0 || t >= 90) return;
-  const anim = quietMotion.matches ? 1 : Math.min(1, t / 10, (90 - t) / 10);
+    t = boothAge();
+  if (t < 0 || t >= boothFrames) return;
+  const anim = quietMotion.matches ? 1 : Math.min(1, t / 10, (boothFrames - t) / 10);
 
   const scale = Math.min(0.41, viewWidth() / 755);
   const x = moment.right ? 256 + fieldPad() - 328 * scale : 5 - fieldPad();

@@ -102,6 +102,41 @@ const url = require("node:url").pathToFileURL(
         "escape",
         "shoes",
       ]);
+      const timing = await p.evaluate(() => {
+        const durations = [];
+        for (const elapsed of [0, 12, 75, 120]) {
+          newGame();
+          drive(0, 400);
+          g.calls = [0, 3];
+          lineup();
+          snap();
+          broadcastMoment("dive");
+          g.frame += elapsed;
+          ticks += elapsed;
+          g.carrier.x = g.snapX + 16;
+          dead("2 YDS", () => phase("call"));
+          observePlay(false);
+          if (!elapsed) {
+            replay.open();
+            replay.key("End");
+            const saved = drawBooth;
+            let age;
+            drawBooth = () => { age = boothAge(); saved(); };
+            replay.draw();
+            drawBooth = saved;
+            if (age !== boothFrames) throw Error("Replay cut off at " + age);
+            replay.key("Escape");
+          }
+          let count = 0;
+          while (mode === "dead" && count < 150) {
+            step();
+            count++;
+          }
+          durations.push(count);
+        }
+        return durations;
+      });
+      assert.deepEqual(timing, [90, 78, 60, 60]);
       await p.close();
     }
   } finally {

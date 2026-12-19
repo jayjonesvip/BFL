@@ -56,6 +56,14 @@ const boothCalls = {
   escape: ["Sack Escape", "ESCAPED THE SACK!", "HOW'D HE GET OUT?!"],
   shoes: ["Shoestring Tackle", "SHOESTRING TACKLE!", "GOT HIM BY THE SHOELACES!"],
 };
+const boothFrames = 90;
+function boothAge() {
+  // Older saved highlights only stored the moment's tick.
+  return g.boothCall ? g.frame - g.boothCall.start : ticks - g.moment.at;
+}
+function boothHold() {
+  return g.boothCall ? Math.max(0, boothFrames - boothAge()) : 0;
+}
 function broadcastMoment(kind) {
   if (!kind || g.loose || mode !== "live") return;
   const previous = g.moment;
@@ -68,6 +76,8 @@ function broadcastMoment(kind) {
   const announce = !previous && !g.boothCooldown && roll < chance;
   if (announce) g.boothCooldown = 5;
   g.moment = { kind, side, at: ticks, announce, right: g.carrier.y < 42 && g.carrier.x - g.cam < 128 };
+  // Keep the active call separate from any later change to the result label.
+  if (announce) g.boothCall = { ...g.moment, start: g.frame };
   if (!previous || ticks - previous.at > 65) tone("wowCrowd");
 }
 function catchMoment(a, diving, jumping) {
@@ -82,6 +92,7 @@ function catchMoment(a, diving, jumping) {
 function phase(next) {
   if (g && next !== "dead") {
     g.moment = null;
+    g.boothCall = null;
     g.pressureAt = null;
     if (next === "live") g.boothCooldown = Math.max(0, (g.boothCooldown || 0) - 1);
   }
@@ -3648,7 +3659,7 @@ function resultDuration() {
     return resultFrames + celebrationHold();
   if (g.pickReturn || g.recoveredAt != null || Math.abs(g.carrier.x-g.snapX) >= 200)
     return 105;
-  return Math.max(60, g.passBounce?.length || 0);
+  return Math.max(60, g.passBounce?.length || 0, g.boothCall ? g.age + boothFrames - boothAge() : 0);
 }
 function celebrationHold() {
   return g.offenseCelebration ? celebrationFrames : g.impact?.celebration ? defenseCelebrationFrames : 0;
