@@ -14,7 +14,15 @@ const type = fonts.map(f =>
 const licenses = fonts.map(f =>
   "<!-- " + f.name + "\n" + f.license.replaceAll("--", "—") + " -->"
 ).join("\n");
-const template = read("template.html").replace("</head>", () => licenses + "</head>");
+// Bake the debris paths into both editions so the title needs no frame loop.
+const chips = Array.from({length:14}, (_, i) => {
+  const right = i % 2, angle = Math.sin(i * 33);
+  const dx = (right ? 1 : -1) * (60 + i * 4) * .39;
+  return `<rect x="${right ? 167 : 0}" y="${Math.round(-20 + angle * 15)}" width="4" height="3" fill="${right ? "#ff7742" : "#ffe38b"}" style="--dx:${Math.round(dx)}px;--dy:${Math.round(angle * 23)}px;animation-delay:${Math.round(768 - 43.2 * i)}ms"/>`;
+});
+const template = read("template.html").replace("</head>", () => licenses + "</head>")
+  .replace("__ROCKS__", fs.readFileSync("aftershock.png").toString("base64"))
+  .replace("__CHIPS__", chips.join("\n          "));
 const layout = read("layout.css").replace("/* __SHELL_STYLES__ */", () => join("shell.css", "film.css"));
 const engine = read("engine.js");
 const motion = require("./play-motion.cjs")(league, engine);

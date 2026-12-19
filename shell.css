@@ -114,6 +114,23 @@ body:not(.at-title) main.live ~ #skyline {
   display: block;
   filter: drop-shadow(0 5px #050f23) drop-shadow(0 6px 16px #050e2266);
 }
+#aftershock rect {opacity:0}
+@media (prefers-reduced-motion: no-preference) {
+  .at-title #aftershock {animation:rocksPulse 2.4s ease-in-out infinite}
+  .at-title #aftershock rect {animation:rocksChip 2.4s linear infinite}
+}
+@keyframes rocksPulse {
+  0%, 50%, 75%, 100% {transform:none}
+  12.5% {transform:translateY(-1px) rotate(2.8deg) scale(1.024)}
+  25% {transform:translateY(-4px) scale(1.095)}
+  37.5% {transform:translateY(-1px) rotate(-2.8deg) scale(1.024)}
+  62.5% {transform:rotate(2.8deg)}
+  87.5% {transform:rotate(-2.8deg)}
+}
+@keyframes rocksChip {
+  0% {opacity:1;transform:none}
+  39%, 100% {opacity:0;transform:translate(var(--dx),var(--dy))}
+}
 #mast h1 span {
   font-size: clamp(16px, min(4.5vw, 3.15dvh), 32px);
   letter-spacing: 0.175em;
