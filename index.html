@@ -38,7 +38,7 @@
 <meta name="msapplication-TileImage" content="mstile-150x150.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://bfl.rocks/#site","url":"https://bfl.rocks/","name":"Bigtime Football League","alternateName":"BFL","inLanguage":"en","mainEntity":{"@id":"https://bfl.rocks/#game"}},{"@type":"VideoGame","@id":"https://bfl.rocks/#game","name":"Bigtime Football League","alternateName":"BFL","url":"https://bfl.rocks/","description":"Play free 8-bit American football in your browser. Pick one of 32 teams, call plays and take on the CPU in Exhibition or a Road to Glory season.","inLanguage":"en","image":"https://bfl.rocks/bfl-share.png?v=bigtime","isAccessibleForFree":true,"genre":["American football","Arcade"],"playMode":"https://schema.org/SinglePlayer","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"JavaScript and HTML5 canvas","numberOfPlayers":{"@type":"QuantitativeValue","value":1}}]}</script>
 <link rel="stylesheet" href="web/fonts.css?v=af20b6213f">
-<link rel="stylesheet" href="web/game.css?v=5f0b9984c2"><!-- Anton
+<link rel="stylesheet" href="web/game.css?v=83a2b4cc2c"><!-- Anton
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -250,7 +250,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <section id="titleScene" aria-label="Bigtime Football League">
   <div id="mast">
   <h1>
-  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL"><use href="#brandArt"/></svg>
+  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL Rocks!!">
+    <use href="#brandArt"/>
+    <g transform="translate(433 181) rotate(-10) skewX(-14)" stroke="#041329" stroke-linejoin="round" paint-order="stroke" style="font:52px Anton;text-transform:none">
+      <path d="M0 6L148 4 106 10 12 11Z" fill="#ff7959" stroke-width="6"/>
+      <text y="4" fill="#ec5936" stroke-width="9">Rocks!!</text>
+      <text fill="#ffcf50" stroke-width="3">Rocks!!</text>
+    </g>
+  </svg>
   <span>Bigtime Football League</span>
   </h1>
   <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
@@ -416,7 +423,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.27+395290adbb</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.28+83c3637ade</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -448,16 +455,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </dialog>
 <script defer src="web/league.js?v=cd0c3f0e4e"></script>
-<script defer src="web/engine.js?v=27846c79ba"></script>
+<script defer src="web/engine.js?v=e469815b20"></script>
 <script defer src="web/music.js?v=6ccb36ac96"></script>
 <script defer src="web/crowd.js?v=2d2cb980d8"></script>
 <script defer src="web/audio.js?v=fa7d87a432"></script>
 <script defer src="web/replay.js?v=dc07f682b9"></script>
 <script defer src="web/motion.js?v=740fce37b0"></script>
 <script defer src="web/field.js?v=135732df27"></script>
-<script defer src="web/broadcast.js?v=15d4a0ec34"></script>
+<script defer src="web/broadcast.js?v=3a56c90d3c"></script>
 <script defer src="web/sideline.js?v=48ead44ab1"></script>
 <script defer src="web/season.js?v=70856fd76a"></script>
 <script defer src="web/game.js?v=8fdccdc32d"></script>
-<script defer src="web/updates.js?v=eee2a7f690"></script>
+<script defer src="web/updates.js?v=35d3d1ab4e"></script>
 </body></html>

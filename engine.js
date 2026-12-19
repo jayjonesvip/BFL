@@ -56,6 +56,8 @@ const clock = () => {
 };
 // Highlight label, result detail then the live announcer lines.
 const boothCalls = {
+  rocked: ["Big Hit", "HE GOT ROCKED!", "HE GOT ROCKED!",
+    "WHAT A HIT!", "STONEWALLED!", "NOW THAT'S A STOP!", "FELT THAT UP HERE!"],
   dive: ["Diving Catch", "WHAT A DIVING CATCH!", "WHAT A CATCH!",
     "FULL EXTENSION!", "HE LAID OUT FOR IT!", "JUST OFF THE TURF!", "FINGERTIP GRAB!"],
   triple: ["Triple Coverage", "IN TRIPLE COVERAGE!", "ARE YOU KIDDING ME?!",
@@ -94,11 +96,11 @@ function broadcastMoment(kind) {
   if (!kind || g.loose || mode !== "live") return;
   const previous = g.moment;
   if (previous && kind !== "shoes") return;
-  const side = kind === "shoes" ? 1 - g.off : g.off;
+  const side = kind === "shoes" || kind === "rocked" ? 1 - g.off : g.off;
   // A cosmetic draw independent of the simulation's random stream.
   const roll = (Math.imul(ticks + g.live * 31, 2654435761) >>> 0) / 4294967296;
   const chance = kind === "triple" || kind === "dive" ? 1 :
-    kind === "broken" || kind === "jump" ? 0.18 : 0.42;
+    kind === "broken" || kind === "jump" || kind === "rocked" ? 0.18 : 0.42;
   const announce = !previous && !g.boothCooldown && roll < chance;
   if (announce) g.boothCooldown = 5;
   g.moment = { kind, side, at: ticks, announce, right: g.carrier.y < 42 && g.carrier.x - g.cam < 128 };
@@ -2882,6 +2884,7 @@ function tackle(defender = g.grab?.a) {
   }
   if (defender?.dive && !g.pass && !overlap(c, defender, 8, 6) && diveContact(c, defender))
     broadcastMoment("shoes");
+  else if (g.impact?.hitStick && !g.impact.monster) broadcastMoment("rocked");
   if (defender && g.pass && c === g.qb) credit(defender,"sacks");
   checkInjury(c);
   endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");

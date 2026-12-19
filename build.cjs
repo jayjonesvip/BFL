@@ -57,8 +57,16 @@ function edition(offline) {
     .replace("__SCRIPTS__", () => js.join("\n"));
 }
 site.writeDiscoveryFiles();
+const worker = read("sw-source.js");
 const web = edition(false);
-const version = require("./package.json").version + "+" + hash(web);
+const version = require("./package.json").version + "+" + hash(web + worker);
 fs.writeFileSync("index.html", web.replace("__VERSION__", version));
 fs.writeFileSync("BFL - Bigtime Football League.html", edition(true).replace("__VERSION__", version));
 fs.writeFileSync("version.json", JSON.stringify({ version }) + "\n");
+// Verify the playable release before replacing the previous offline copy.
+const paths = ["index.html", ...Array.from(web.matchAll(/(?:src|href)="(web\/[^"]+)"/g), m => m[1])];
+const precache = paths.map(url => [url, "sha256-" + createHash("sha256")
+  .update(read(url.split("?")[0])).digest("base64")]);
+precache.push(["site.webmanifest"], ...JSON.parse(read("site.webmanifest")).icons.map(icon => [icon.src]));
+fs.writeFileSync("sw.js", "const release = " + JSON.stringify(version) +
+  ", files = " + JSON.stringify(precache) + ";\n" + worker);

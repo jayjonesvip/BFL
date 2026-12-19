@@ -58,6 +58,8 @@ Progress and trophies are local to this browser and site. The offline copy and G
 
 ## Play offline
 
+Open [bfl.rocks](https://bfl.rocks/) online once in the browser or installed app you plan to use. Wait for **Offline ready** under the version in Settings. You can then close and reopen the game without a connection. Road to Glory, Exhibition, replays and settings use the same local data as online play. Reconnect for automatic updates at the main menu. If the device removes site data, open the game online again to download it. Clearing site data can also erase your saves.
+
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Bigtime%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
 In Exhibition, pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.

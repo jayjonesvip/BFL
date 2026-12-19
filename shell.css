@@ -1070,3 +1070,4 @@ summary:hover .match-line {
  #playTools #exitGame{margin-top:3dvh}
 }
 @media(max-width:580px){#playTools button{padding:4px;gap:3px;font-size:13px}#playTools svg{display:none}}
+#offlineStatus {display:block;font-size:12px;text-align:center;margin-top:3px}

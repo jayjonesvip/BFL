@@ -3,6 +3,45 @@
   if (!/^https?:$/.test(location.protocol)) return;
   const current = document.getElementById("buildVersion").textContent.slice(1);
   const release = current.split("+")[0].split(".").map(Number);
+  const status = document.createElement("small");
+  status.id = "offlineStatus";
+  status.setAttribute("role", "status");
+  const versionLabel = document.getElementById("buildVersion");
+  const info = document.createElement("div");
+  versionLabel.replaceWith(info);
+  info.append(versionLabel, status);
+  let registration;
+  async function setupOffline() {
+    if (!navigator.serviceWorker || !window.caches) {
+      status.textContent = "Online only";
+      return;
+    }
+    const ready = async () => !!await caches.match("./index.html", {cacheName: "bfl-game-" + current});
+    try {
+      status.textContent = await ready() ? "Offline ready" : "Saving offline...";
+      const reg = await navigator.serviceWorker.register("./sw.js", {updateViaCache: "none"});
+      async function report() {
+        status.textContent = await ready() ? "Offline ready" : "Offline unavailable";
+      }
+      function track() {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener("statechange", () => {
+          if (["activated", "redundant"].includes(worker.state)) report();
+        });
+      }
+      if (registration !== reg) {
+        registration = reg;
+        reg.addEventListener("updatefound", track);
+      }
+      track();
+      if (!reg.installing) await report();
+    } catch {
+      if (status.textContent !== "Offline ready") status.textContent = "Offline unavailable";
+    }
+  }
+  setupOffline();
+  window.addEventListener("online", setupOffline);
   const safe = () => !document.hidden && atTitle && !g && !document.querySelector("dialog[open]");
   let pending = null, checking = false, retry = 0;
 

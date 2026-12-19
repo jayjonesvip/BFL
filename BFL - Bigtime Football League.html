@@ -1231,6 +1231,7 @@ summary:hover .match-line {
  #playTools #exitGame{margin-top:3dvh}
 }
 @media(max-width:580px){#playTools button{padding:4px;gap:3px;font-size:13px}#playTools svg{display:none}}
+#offlineStatus {display:block;font-size:12px;text-align:center;margin-top:3px}
 
 #titleActions .extras { margin-top: 0; container-type: inline-size }
 #titleActions .extras #trophyBtn {
@@ -1773,7 +1774,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <section id="titleScene" aria-label="Bigtime Football League">
   <div id="mast">
   <h1>
-  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL"><use href="#brandArt"/></svg>
+  <svg id="brand" viewBox="0 0 610 195" role="img" aria-label="BFL Rocks!!">
+    <use href="#brandArt"/>
+    <g transform="translate(433 181) rotate(-10) skewX(-14)" stroke="#041329" stroke-linejoin="round" paint-order="stroke" style="font:52px Anton;text-transform:none">
+      <path d="M0 6L148 4 106 10 12 11Z" fill="#ff7959" stroke-width="6"/>
+      <text y="4" fill="#ec5936" stroke-width="9">Rocks!!</text>
+      <text fill="#ffcf50" stroke-width="3">Rocks!!</text>
+    </g>
+  </svg>
   <span>Bigtime Football League</span>
   </h1>
   <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
@@ -1939,7 +1947,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.27+395290adbb</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.28+83c3637ade</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -2033,6 +2041,8 @@ const clock = () => {
 };
 // Highlight label, result detail then the live announcer lines.
 const boothCalls = {
+  rocked: ["Big Hit", "HE GOT ROCKED!", "HE GOT ROCKED!",
+    "WHAT A HIT!", "STONEWALLED!", "NOW THAT'S A STOP!", "FELT THAT UP HERE!"],
   dive: ["Diving Catch", "WHAT A DIVING CATCH!", "WHAT A CATCH!",
     "FULL EXTENSION!", "HE LAID OUT FOR IT!", "JUST OFF THE TURF!", "FINGERTIP GRAB!"],
   triple: ["Triple Coverage", "IN TRIPLE COVERAGE!", "ARE YOU KIDDING ME?!",
@@ -2071,11 +2081,11 @@ function broadcastMoment(kind) {
   if (!kind || g.loose || mode !== "live") return;
   const previous = g.moment;
   if (previous && kind !== "shoes") return;
-  const side = kind === "shoes" ? 1 - g.off : g.off;
+  const side = kind === "shoes" || kind === "rocked" ? 1 - g.off : g.off;
   // A cosmetic draw independent of the simulation's random stream.
   const roll = (Math.imul(ticks + g.live * 31, 2654435761) >>> 0) / 4294967296;
   const chance = kind === "triple" || kind === "dive" ? 1 :
-    kind === "broken" || kind === "jump" ? 0.18 : 0.42;
+    kind === "broken" || kind === "jump" || kind === "rocked" ? 0.18 : 0.42;
   const announce = !previous && !g.boothCooldown && roll < chance;
   if (announce) g.boothCooldown = 5;
   g.moment = { kind, side, at: ticks, announce, right: g.carrier.y < 42 && g.carrier.x - g.cam < 128 };
@@ -4859,6 +4869,7 @@ function tackle(defender = g.grab?.a) {
   }
   if (defender?.dive && !g.pass && !overlap(c, defender, 8, 6) && diveContact(c, defender))
     broadcastMoment("shoes");
+  else if (g.impact?.hitStick && !g.impact.monster) broadcastMoment("rocked");
   if (defender && g.pass && c === g.qb) credit(defender,"sacks");
   checkInjury(c);
   endOfPlay(c.x, g.pass && c === g.qb ? "SACK!" : "");
@@ -10307,7 +10318,7 @@ function playSummary() {
   if (g.msg.endsWith("ONSIDE RECOVERY")) {
     detail = "FIRST DOWN";
   } else if (g.impact?.monster) {
-    title = "MONSTER HIT!";
+    title = "HE GOT ROCKED!";
     detail = club(1-g.off).abbr + "  #" + (g.actors[g.impact.defender]?.p?.num ?? "") + "   /   " + g.msg;
     color = yellow;
     size = 0.94;

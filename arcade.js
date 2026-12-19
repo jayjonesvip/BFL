@@ -157,7 +157,7 @@ function playSummary() {
   if (g.msg.endsWith("ONSIDE RECOVERY")) {
     detail = "FIRST DOWN";
   } else if (g.impact?.monster) {
-    title = "MONSTER HIT!";
+    title = "HE GOT ROCKED!";
     detail = club(1-g.off).abbr + "  #" + (g.actors[g.impact.defender]?.p?.num ?? "") + "   /   " + g.msg;
     color = yellow;
     size = 0.94;
