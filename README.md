@@ -156,7 +156,7 @@ The default Adaptive soundtrack builds from a quiet pre-snap pulse to faster mus
 | Running plays | Before the snap, the orange arrow shows the running back’s path. Press **X** to snap. |
 | Ball carrier | Steer with the arrows. **Z** dives, **X** trucks a defender. Tap **X** to escape a grab. |
 | Defense | Choose **Run Defense** with **X** or **1**, or **Pass Defense** with **Z** or **2**. Pick a call, then cycle defenders with **X** or **Z** before the snap. Your choice locks at the snap and becomes your default on the next defensive play in that game. **Z** dives and **X** delivers a hit stick. Tap **X** to shed a block or finish a tackle. |
-| Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |
+| Fourth down | Choose **Punt** (P), **Field Goal** (F), or **Go for It** (Esc). Go for It shows the yards needed and an estimated conversion rate from simulated BFL games. It uses distance alone and has no effect on gameplay. Use the arrows and Enter to select an option. **4th Down Options** reopens the prompt. |
 | Special teams | On any down, open **Special Teams** to punt (**X** or **P**) or attempt a field goal (**Z** or **F**). Check your kicker’s range before choosing. Use **X** for power on punts or aim for the center on field goals and extra points. While covering a kickoff or punt, **X** cycles defenders and **Z** selects the one nearest the landing spot. Your choice locks when the return starts. |
 | Game | **Esc** pauses live action or returns to play types, **H** opens help and **R** opens replay after a play. |
 

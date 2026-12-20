@@ -410,8 +410,10 @@ function drawPlayers(cam, stance, celebrating = false) {
     ? g.actors[g.stopGroup.players[0]]
     : mode === "dead" && g.impact?.celebration && g.age >= 20
     ? g.actors[g.impact.defender] : null;
-  for (let a of [...g.actors].sort((a, b) => a === focus ? 1 : b === focus ? -1 : a.y - b.y))
-    if ((!celebrating || a !== g.carrier) && (g.stopGroup || (a.x - cam > -12 - pad && a.x - cam < 268 + pad)))
+  const teammates = celebrating && g.conversionGroup ? g.conversionGroup.slice(1).map(i => g.actors[i]) : null;
+  const depth = a => a === focus ? 500 : teammates?.includes(a) ? 200 + a.y : a.y;
+  for (let a of [...g.actors].sort((a, b) => depth(a) - depth(b)))
+    if ((!celebrating || a !== g.carrier) && (g.stopGroup || g.conversionGroup || (a.x - cam > -12 - pad && a.x - cam < 268 + pad)))
       sprite(a, a.x - cam, 47 + a.y, stance, nearby.indexOf(a));
   if (BFL_DATA.modern && !stance) turf(cam, true);
 }

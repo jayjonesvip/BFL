@@ -366,29 +366,35 @@ function celebrateStop(a, hit, age) {
     pose,
   };
 }
-// Gather around the tackler or the defender closest to an incomplete pass.
+// Gather around the player who made the stop or converted on fourth down.
 // Leave field coordinates untouched for the next spot and replay.
-function groupStopPose(a, rank) {
-  const {players, turnover} = g.stopGroup;
+function groupPose(a, rank) {
+  const offense = !!g.conversionGroup;
+  const players = g.conversionGroup || g.stopGroup.players;
+  const turnover = g.stopGroup?.turnover;
   const lead = g.actors[players[0]];
-  const side = rank % 2 ? -1 : 1;
+  const side = (rank % 2 ? -1 : 1) * (offense ? dir(g.off) : 1);
   const row = Math.ceil(rank / 2);
   const t = g.age - 20 - rank * 4;
-  const dx = lead.x + side * row * 21 - a.x;
-  const dy = clamp(lead.y + (lead.y > 80 ? -1 : 1) * (row === 1 ? 9 : 2), 3, 157) - a.y;
+  // Leave space for the pointing arm or the football bouncing after a spike.
+  const spacing = offense && rank === 2 ? (g.offenseCelebration === "spike" ? 46 : 31) : row * 21;
+  const dx = lead.x + side * spacing - a.x;
+  const offset = offense ? (lead.y > 32 ? -1 : 1) : (lead.y > 80 ? -1 : 1);
+  const dy = clamp(lead.y + offset * (row === 1 ? 9 : 2), 3, 157) - a.y;
   const travel = rank ? clamp(Math.ceil(Math.hypot(dx,dy) / 2.5), 6, turnover ? 48 : 36) : 0;
   const progress = travel ? clamp(t / travel, 0, 1) : 1;
   if (quietMotion.matches) return {x:0, y:0, z:0, tilt:0, pose:69};
   if (progress < 1) return {x:dx*progress, y:dy*progress, z:0, tilt:0,
     face:Math.sign(dx) || a.f, pose:t < 0 ? 48 : Math.floor(t / 4) % 6};
-  const style = turnover ? ["sack","monster","hit"][rank % 3] : rank ? "hit" : "monster";
+  const style = turnover || offense ? ["sack","monster","hit"][rank % 3] : rank ? "hit" : "monster";
   const pose = celebrateStop(a, {celebration:style, x:side, y:0}, 20 + Math.max(0,t-travel));
   return {...pose, x:dx, y:dy, face:rank ? -side : a.f};
 }
 function tacklePose(a) {
-  if (mode === "dead" && g.stopGroup && g.age >= 20) {
-    const rank = g.stopGroup.players.indexOf(g.actors.indexOf(a));
-    if (rank >= 0) return groupStopPose(a, rank);
+  const group = g.conversionGroup || g.stopGroup?.players;
+  if (mode === "dead" && group && g.age >= 20) {
+    const rank = group.indexOf(g.actors.indexOf(a));
+    if (rank >= 0 && !(g.conversionGroup && a === g.carrier)) return groupPose(a, rank);
   }
   const hit = g.impact;
   if (!hit || mode !== "dead" || !a) return null;

@@ -37,6 +37,19 @@ await p.evaluate(async ()=>{
   g.down=down;g.boothCooldown=4;
   const spot=converted?g.line:400;
   endOfPlay(spot,"");
+  if(converted && down===4){
+   if(g.stopGroup || g.boothCall?.kind!=="fourthConversion" || g.boothCall.side!==off)throw Error("conversion call");
+   if(g.offenseCelebration!=="point" || !fieldResult()[1].includes("4TH DOWN"))throw Error("conversion overlay");
+   const group=g.conversionGroup.map(i=>g.actors[i]);
+   if(group.length!==4 || group[0]!==g.carrier || group.some(a=>a.i!==off))throw Error("conversion lineup");
+   const clock=g.time;
+   for(let i=0;i<78;i++)step();
+   if(group.slice(1).some(a=>!tacklePose(a)) || g.time!==clock)throw Error("conversion poses");
+   render();
+   while(mode==="dead" && g.age<205)step();
+   if(g.down!==1 || g.off!==off || g.conversionGroup)throw Error("conversion reset");
+   continue;
+  }
   if(converted || down===2){
    if(g.stopGroup || g.boothCall)throw Error("false defensive stop");
    continue;
@@ -54,6 +67,19 @@ await p.evaluate(async ()=>{
   render();
   while(mode==="dead" && g.age<205)step();
   if(g.stopGroup || g.boothCall || g.off!==(down===4?1-off:off) || g.down!==(down===4?1:4))throw Error("wrong possession");
+ }
+ for(const off of [0,1])for(const returning of [false,true]){
+  newGame();drive(off,400);g.calls=[1,1];lineup();snap();
+  g.down=4;g.returning=g.pickReturn=returning;
+  g.carrier.x=coord(100,off);
+  endOfPlay(g.carrier.x,"");observePlay(false);
+  if(returning){
+   if(g.conversionGroup || g.boothCall)throw Error("return counted as conversion");
+   continue;
+  }
+  if(g.offenseCelebration!=="spike" || g.boothCall?.kind!=="fourthScore")throw Error("fourth down TD");
+  if(replay.snapshot().conversionGroup.length!==4)throw Error("missing offensive replay group");
+  replay.open();replay.key("End");replay.draw();replay.key("Escape");
  }
  for(const off of [0,1])for(const spike of [false,true]){
   newGame();drive(off,coord(spike?85:40,off));g.calls=[1,1];lineup();snap();

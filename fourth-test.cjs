@@ -63,6 +63,18 @@ const url =
         ]);
       }
       const firstKick = await ev("117-Math.floor(kickRange(0))");
+      assert.deepEqual(await ev("[1,3,10,11,75,99].map(fourthEstimate)"), [77,62,27,26,3,3]);
+      for (const [spot, need, pct] of [[99,1,77],[50,3,62],[32,10,27]]) {
+        await setup(spot);
+        const labels = await ev(`(() => {
+          g.line=coord(${spot+need},0);
+          const original=lettering, seen=[];
+          lettering=(text,...args)=>{seen.push(text);original(text,...args)};
+          try { render(); } finally { lettering=original; }
+          return seen;
+        })()`);
+        assert(labels.includes("EST.") && labels.includes(pct+"%"));
+      }
       for (const [position, choice] of [
         [49, 0],
         [50, 2],

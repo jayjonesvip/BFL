@@ -183,6 +183,23 @@ function kickOptionKey(code) {
   // Number keys and controller taps can't select a card behind the prompt.
   return true;
 }
+// Offline baseline from fourth-sim.cjs. Interpolate between sampled distances.
+// This readout never changes the call, RNG or outcome of the play.
+const fourthRates = [
+  [1,77], [2,68], [3,62], [4,56], [5,44], [6,44], [7,39], [8,32],
+  [9,28], [10,27], [12,25], [15,18], [20,12], [25,10], [30,8],
+  [40,5], [50,5], [65,3], [75,3],
+];
+function fourthEstimate(yards) {
+  const need = Math.max(1, yards);
+  for (let i = 1; i < fourthRates.length; i++) {
+    const [end, high] = fourthRates[i];
+    if (need > end) continue;
+    const [start, low] = fourthRates[i-1];
+    return Math.round(low + (high - low) * (need - start) / (end - start));
+  }
+  return fourthRates.at(-1)[1];
+}
 function kickModal(left, width) {
   const choice = kickChoice();
   const distance = Math.round(fieldGoalYards(g.off));
@@ -240,6 +257,14 @@ function kickModal(left, width) {
       for (let k = 0; k < 3; k++) arrow(38 + k * 5, middle, 1, sky, 5);
     }
     lettering(labels[j], 66, middle, 10, ink);
+    if (j === 2 && g.down === 4) {
+      const need = Math.max(1, Math.round(Math.abs(g.line - g.spot) / 8));
+      lettering(need + (need === 1 ? " YD" : " YDS"), 153, middle, 8,
+        selected ? navy : sky, "right", 32);
+      panel(161, y + 5, 64, 26, 3, "#081b30");
+      lettering("EST.", 167, middle, 7, "#b0c8db");
+      lettering(fourthEstimate(need) + "%", 219, middle, 12, sky, "right", 34);
+    }
     if (j === 1)
       lettering(
         distance + " YD",

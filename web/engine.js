@@ -56,6 +56,10 @@ const clock = () => {
 };
 // Highlight label, result detail then the live announcer lines.
 const boothCalls = {
+  fourthConversion: ["Fourth Down Conversion", "4TH DOWN CONVERSION!", "THEY MOVE THE CHAINS!",
+    "THE GAMBLE PAYS OFF!", "GOT IT ON FOURTH!", "THIS DRIVE IS ALIVE!", "WHAT A CLUTCH PLAY!"],
+  fourthScore: ["Fourth Down TD", "4TH DOWN TOUCHDOWN!", "FOURTH DOWN FOR SIX!",
+    "THEY WENT FOR IT ALL!", "ALL THE WAY ON FOURTH!", "THE GAMBLE GETS SIX!", "WHAT A GUTSY CALL!"],
   thirdStop: ["Third Down Stop", "FOURTH DOWN!", "THEY'RE SHORT!", "THAT BRINGS UP FOURTH!",
     "DENIED ON THIRD DOWN!", "THE DEFENSE HOLDS!", "WHAT A THIRD DOWN STOP!"],
   downs: ["Turnover on Downs", "BALL CHANGES HANDS!", "THEY GET THE BALL BACK!",
@@ -127,6 +131,7 @@ function phase(next) {
     g.moment = null;
     g.boothCall = null;
     g.stopGroup = null;
+    g.conversionGroup = null;
     g.pressureAt = null;
     if (next === "live") g.boothCooldown = Math.max(0, (g.boothCooldown || 0) - 1);
   }
@@ -3872,17 +3877,20 @@ function celebrateDownStop(turnover) {
   const side = 1 - g.off;
   const lead = g.actors[g.impact?.defender];
   const point = lead || g.passBounce?.[0] || g.carrier;
+  const players = downCelebration(side, lead, point, turnover ? 5 : 3, turnover ? "downs" : "thirdStop");
+  if (players) g.stopGroup = {players, turnover};
+}
+function downCelebration(side, lead, point, count, kind) {
   const players = g.actors.map((a, index) => ({a, index}))
     .filter(({a}) => a.i === side)
     .sort((a,b) => Number(b.a === lead) - Number(a.a === lead) || dist(a.a, point) - dist(b.a, point))
-    .slice(0, turnover ? 5 : 3).map(({index}) => index);
+    .slice(0, count).map(({index}) => index);
   if (!players.length) return;
   // Use actor indices so the same group poses in saved highlights.
-  g.stopGroup = {players, turnover};
-  const kind = turnover ? "downs" : "thirdStop";
   g.boothCall = {kind, side, start:g.frame, announce:true, line:nextBoothLine(kind),
     right:point.y < 42 && point.x - g.cam < 128};
   g.boothCooldown = 5;
+  return players;
 }
 function dead(msg, next, firstDown = null) {
   // Only celebrate a completed stop, never a first down, injury or loose ball.
@@ -3896,6 +3904,10 @@ function dead(msg, next, firstDown = null) {
     ? msg === "TOUCHDOWN!" ? "spike" : firstDown ? "point" : null
     : null;
   g.firstDown = firstDown;
+  if (g.offenseCelebration && g.down === 4 && !g.returning) {
+    g.conversionGroup = downCelebration(g.off, g.carrier, g.carrier, 4,
+      firstDown ? "fourthConversion" : "fourthScore");
+  }
   if (g.rival) g.reaction = rivalReaction(msg, firstDown);
   g.msg = msg;
   g.next = next;
@@ -3989,6 +4001,7 @@ function halftimeLine() {
   ];
 }
 function toastDuration() {
+  if (g.conversionGroup) return 153;
   if (g.stopGroup) return g.stopGroup.turnover ? 153 : 120;
   if (celebrationHold() || g.firstDown || !g.carrier || g.injury?.pending ||
       ["TOUCHDOWN!", "SAFETY!", "SACK!", "TURNOVER ON DOWNS"].includes(g.msg))

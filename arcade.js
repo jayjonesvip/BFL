@@ -156,6 +156,9 @@ function fieldResult() {
     return g.good ? ["KICK IS GOOD!", kick, teal] : ["NO GOOD!", miss, coral];
   }
   const call = g.moment && boothCalls[g.moment.kind][1];
+  if (g.conversionGroup) return g.firstDown
+    ? ["FIRST DOWN!", "4TH DOWN CONVERSION  /  +" + g.firstDown.gain + " YDS", gold]
+    : ["TOUCHDOWN!", "4TH DOWN  /  +6 PTS", gold];
   if (g.stopGroup && !g.stopGroup.turnover) {
     const distance = yard(g.line, g.off) >= 100 ? "GOAL" : Math.max(1, Math.round(Math.abs(g.line - g.spot) / 8));
     return ["4TH DOWN!", g.msg + "  /  4TH & " + distance, teal];
@@ -175,7 +178,7 @@ function fieldResult() {
 function showResult(result) {
   const start = !g.carrier ? 0 : g.passBounce ? Math.min(54, g.passBounce.length) : 8;
   const y = (g.stopGroup ? g.actors[g.stopGroup.players[0]].y : g.carrier?.y) > 87 ? 78 : 182;
-  const duration = g.stopGroup ? toastDuration() : resultFrames + celebrationHold();
+  const duration = g.stopGroup || g.conversionGroup ? toastDuration() : resultFrames + celebrationHold();
   resultRibbon(...result, g.age - start, duration - start, y);
 }
 function returnRibbon() {

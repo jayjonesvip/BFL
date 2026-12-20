@@ -96,6 +96,7 @@ function createReplay() {
       fumbleReturn: g.fumbleReturn,
       impact: g.impact,
       stopGroup: g.stopGroup,
+      conversionGroup: g.conversionGroup,
       moment: g.moment,
       boothCall: g.boothCall,
       frame: g.frame,
@@ -201,6 +202,7 @@ function createReplay() {
         const outcome = g.firstDown ? gain + " YDS · FIRST DOWN" : g.msg;
         result = boothCalls[g.moment.kind][0] + " · " + outcome;
       }
+      if (g.conversionGroup) result = boothCalls[g.boothCall.kind][0] + " · " + result;
       if (!state.carrier && goalKick()) state.age = 20;
       mark("End");
     }

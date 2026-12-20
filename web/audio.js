@@ -164,7 +164,7 @@ function homeCheer(game, phase, home, surge = 0) {
     return game.carrier?.i === home && game.age < 65 ? 0.72 : 0;
   if (msg === "TOUCHDOWN!" || msg === "FIELD GOAL GOOD" || msg === "EXTRA POINT GOOD")
     return offense ? surge : 0;
-  if (game.firstDown) return offense ? Math.max(surge, 0.47) : 0;
+  if (game.firstDown) return offense ? Math.max(surge, game.conversionGroup ? 0.9 : 0.47) : 0;
   if (game.age >= 65) return 0;
   if (offense) return surge;
   if (msg === "SACK!" || game.impact?.monster) return 0.85;
