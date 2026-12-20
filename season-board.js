@@ -638,13 +638,14 @@ function createRoadBoard() {
     wins.replaceChildren();
     if (mode === "board" && !picking) {
       for (let i = 0; i < teams.length; i++) {
-        if (!beaten.includes(i)) continue;
+        const won = beaten.includes(i);
+        if (!won && !lostTo.has(i)) continue;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.title = "View win against " + teams[i].name;
+        btn.title = (won ? "View win against " : "View loss against ") + teams[i].name;
         btn.setAttribute("aria-label", btn.title);
         btn.setAttribute("aria-haspopup", "dialog");
-        btn.onclick = () => showRoadWin(teams[i].abbr);
+        btn.onclick = () => showRoadResults(teams[i].abbr);
         controls(btn, ...pos(i));
         wins.append(btn);
       }

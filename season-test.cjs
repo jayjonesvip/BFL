@@ -67,7 +67,7 @@ const url =
       7200,
     ]);
     await ev(
-      "drive(0,320);g.q=3;g.time=1234;g.score=[10,14];g.down=3;g.stats[0].rushing=19;call();render()",
+      "drive(1,400);g.calls=[2,0];lineup();g.chosen=7;snap();drive(0,320);g.q=3;g.time=1234;g.score=[10,14];g.down=3;g.stats[0].rushing=19;call();render()",
     );
     await click("exitGame");
     await click("confirmYes");
@@ -103,6 +103,7 @@ const url =
     await p.reload();
     await click("roadBtn");
     await action("RESUME GAME");
+    assert(await ev("g.lastDefender === defensiveSlots[7]"));
     assert.deepEqual(
       await ev(
         "[g.q,g.time,g.down,g.score,g.spot,g.stats[0].rushing,g.period,club(1).abbr,mode]",
@@ -127,6 +128,27 @@ const url =
       return type === "loss" ? red > 240 : teal > 150 && red < 240;
     }, {abbr, type});
     await marker(opponent, "loss");
+    const lossTile = p.locator('#roadWins button[aria-label^="View loss"]');
+    await lossTile.tap();
+    const losses = p.locator("#roadDetails .past-game");
+    assert.deepEqual(await losses.locator(".club b").allTextContents(), ["17", "20"]);
+    assert(await losses.locator(".team-totals").isVisible());
+    await losses.locator(".stat-views button").nth(1).tap();
+    assert.match(await losses.locator(".player-lines").textContent(), /25/);
+    await click("roadDone");
+    // A newer loss should open first. Exclude other seasons and Quick Game.
+    await ev(`{
+      const games = roadRecord().games, loss = games[0];
+      games.unshift({...loss,season:undefined}, {...loss,season:99}, {...loss,round:2,score:[7,14]});
+    }`);
+    await lossTile.click();
+    assert.equal(await losses.count(), 2);
+    assert.deepEqual(await losses.locator(".club b").allTextContents(), ["7","14","17","20"]);
+    assert.equal(await losses.first().evaluate(el => el.open), true);
+    await losses.last().locator("summary").click();
+    assert(await losses.last().locator(".team-totals").isVisible());
+    await click("roadDone");
+    await ev("roadRecord().games.splice(0,3)");
     await action("REMATCH");
     assert.deepEqual(await ev("[club(1).abbr,g.road.round,g.score]"), [
       opponent,
@@ -137,6 +159,7 @@ const url =
     await p.keyboard.press("Enter");
     await portrait();
     await marker(opponent, "win");
+    assert.equal(await lossTile.count(), 0);
     await click("seasonMenu");
     await click("roadStats");
     assert.deepEqual(
@@ -312,6 +335,9 @@ const url =
     assert(await p.isHidden("#roadRedraw"));
     assert.equal(await ev("season().opponent"),"BOI");
     await marker("FWA", "loss");
+    await lossTile.tap();
+    assert.match(await p.locator("#roadDetails").textContent(), /no longer/);
+    await click("roadDone");
     await action("START GAME");
     await finish(true, 0);
     await p.keyboard.press("Enter");

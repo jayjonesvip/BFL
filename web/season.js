@@ -758,6 +758,7 @@ function checkpoint() {
     "hash",
     "calls",
     "recentSnaps",
+    "lastDefender",
     "kind",
     "kicker",
     "random",
@@ -825,24 +826,26 @@ function leaveRoad(home) {
   showTitle();
   if (!home) roadBoard.open(champion);
 }
-function showRoadWin(opponent) {
+function showRoadResults(opponent) {
   const s = season();
-  if (!s?.wins.includes(opponent)) return;
-  // A team can appear in losses, exhibitions and other seasons too.
-  const win = roadRecord().games.find(
+  if (!s) return;
+  const won = s.wins.includes(opponent);
+  // History is newest first. A teal check always opens just the victory.
+  const results = roadRecord().games.filter(
     (game) =>
       game.season === s.number &&
       game.teams[0] === s.team &&
       game.teams[1] === opponent &&
-      game.score[0] > game.score[1],
+      (won ? game.score[0] > game.score[1] : game.score[0] < game.score[1]),
   );
   const panel = $("#roadPanel"),
     body = $("#roadDetails");
   $("#roadPanelTitle").textContent = "Game stats";
-  if (win) body.replaceChildren(historyCard(win, true));
+  if (results.length)
+    body.replaceChildren(...results.map((game, i) => historyCard(game, i === 0)));
   else
     body.textContent =
-      "You defeated " +
+      (won ? "You defeated " : "You lost to ") +
       teams[roadIndex(opponent)].name +
       ", but the score and stats are no longer in this browser’s game history.";
   panel.showModal();
@@ -1691,13 +1694,14 @@ function createRoadBoard() {
     wins.replaceChildren();
     if (mode === "board" && !picking) {
       for (let i = 0; i < teams.length; i++) {
-        if (!beaten.includes(i)) continue;
+        const won = beaten.includes(i);
+        if (!won && !lostTo.has(i)) continue;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.title = "View win against " + teams[i].name;
+        btn.title = (won ? "View win against " : "View loss against ") + teams[i].name;
         btn.setAttribute("aria-label", btn.title);
         btn.setAttribute("aria-haspopup", "dialog");
-        btn.onclick = () => showRoadWin(teams[i].abbr);
+        btn.onclick = () => showRoadResults(teams[i].abbr);
         controls(btn, ...pos(i));
         wins.append(btn);
       }

@@ -297,6 +297,18 @@ const url = require("url").pathToFileURL(
     await ev("interception(defenders()[6]);render()");
     await checkDisabledC();
     assert.equal(await ev("g.off"), 0);
+    await lineupFor(0);
+    await clickDefender(7);
+    const previousDefender = await ev("defenders()[g.chosen].p.num");
+    await ev("snap(); drive(1,415); g.calls=[12,9]; lineup(); render()");
+    assert.equal(await chosen(), 7);
+    assert.equal(await ev("defenders()[g.chosen].p.num"), previousDefender);
+    await key("z");
+    assert.equal(await chosen(), 0);
+    await ev("snap(); drive(0,320); g.calls=[0,2]; lineup(); snap(); kick(0,'punt'); drive(1,400); g.calls=[3,0]; lineup(); render()");
+    assert.equal(await chosen(), 0);
+    await lineupFor(0);
+    assert.equal(await chosen(), 4);
     // Follow real CPU drives, including handoffs and passes.
     const checks = await p.evaluate(() => {
       let checks = 0;

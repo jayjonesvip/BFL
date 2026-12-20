@@ -2644,7 +2644,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.48+80811ad3bb</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.49+4fcd0ebe07</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -3993,6 +3993,7 @@ function requestSnap() {
   tone("hike");
 }
 function lineup() {
+  const previous = playing(g.off) ? -1 : defensiveSlots.indexOf(g.lastDefender);
   const i = g.off,
     s = dir(i),
     trick = trickPlays[g.calls[i] - trickStart],
@@ -4013,7 +4014,7 @@ function lineup() {
     live: 0,
     grab: null,
     actors: [],
-    chosen: 4,
+    chosen: previous < 0 ? 4 : previous,
     target: 0,
     flight: null,
     thrown: false,
@@ -4073,6 +4074,8 @@ function beforeSnap() {
 }
 function snap() {
   if (mode !== "ready") return;
+  // Only a defensive snap sets the next selection. Kick coverage has its own controls.
+  if (!playing(g.off)) g.lastDefender = defenders()[g.chosen]?.r;
   g.trickAwarded = false;
   if (playing(g.off) && g.playID >= trickStart) g.trickUses--;
   for (const a of offPlayers()) {
@@ -15372,6 +15375,7 @@ function checkpoint() {
     "hash",
     "calls",
     "recentSnaps",
+    "lastDefender",
     "kind",
     "kicker",
     "random",
@@ -15439,24 +15443,26 @@ function leaveRoad(home) {
   showTitle();
   if (!home) roadBoard.open(champion);
 }
-function showRoadWin(opponent) {
+function showRoadResults(opponent) {
   const s = season();
-  if (!s?.wins.includes(opponent)) return;
-  // A team can appear in losses, exhibitions and other seasons too.
-  const win = roadRecord().games.find(
+  if (!s) return;
+  const won = s.wins.includes(opponent);
+  // History is newest first. A teal check always opens just the victory.
+  const results = roadRecord().games.filter(
     (game) =>
       game.season === s.number &&
       game.teams[0] === s.team &&
       game.teams[1] === opponent &&
-      game.score[0] > game.score[1],
+      (won ? game.score[0] > game.score[1] : game.score[0] < game.score[1]),
   );
   const panel = $("#roadPanel"),
     body = $("#roadDetails");
   $("#roadPanelTitle").textContent = "Game stats";
-  if (win) body.replaceChildren(historyCard(win, true));
+  if (results.length)
+    body.replaceChildren(...results.map((game, i) => historyCard(game, i === 0)));
   else
     body.textContent =
-      "You defeated " +
+      (won ? "You defeated " : "You lost to ") +
       teams[roadIndex(opponent)].name +
       ", but the score and stats are no longer in this browser’s game history.";
   panel.showModal();
@@ -16305,13 +16311,14 @@ function createRoadBoard() {
     wins.replaceChildren();
     if (mode === "board" && !picking) {
       for (let i = 0; i < teams.length; i++) {
-        if (!beaten.includes(i)) continue;
+        const won = beaten.includes(i);
+        if (!won && !lostTo.has(i)) continue;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.title = "View win against " + teams[i].name;
+        btn.title = (won ? "View win against " : "View loss against ") + teams[i].name;
         btn.setAttribute("aria-label", btn.title);
         btn.setAttribute("aria-haspopup", "dialog");
-        btn.onclick = () => showRoadWin(teams[i].abbr);
+        btn.onclick = () => showRoadResults(teams[i].abbr);
         controls(btn, ...pos(i));
         wins.append(btn);
       }

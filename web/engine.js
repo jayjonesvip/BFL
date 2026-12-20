@@ -1311,6 +1311,7 @@ function requestSnap() {
   tone("hike");
 }
 function lineup() {
+  const previous = playing(g.off) ? -1 : defensiveSlots.indexOf(g.lastDefender);
   const i = g.off,
     s = dir(i),
     trick = trickPlays[g.calls[i] - trickStart],
@@ -1331,7 +1332,7 @@ function lineup() {
     live: 0,
     grab: null,
     actors: [],
-    chosen: 4,
+    chosen: previous < 0 ? 4 : previous,
     target: 0,
     flight: null,
     thrown: false,
@@ -1391,6 +1392,8 @@ function beforeSnap() {
 }
 function snap() {
   if (mode !== "ready") return;
+  // Only a defensive snap sets the next selection. Kick coverage has its own controls.
+  if (!playing(g.off)) g.lastDefender = defenders()[g.chosen]?.r;
   g.trickAwarded = false;
   if (playing(g.off) && g.playID >= trickStart) g.trickUses--;
   for (const a of offPlayers()) {
