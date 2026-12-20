@@ -33,7 +33,7 @@ const url =
         label,
       );
       await click("roadAction");
-      if (["KICK OFF","RETRY GAME","RESUME GAME"].includes(label)) await landscape();
+      if (["START GAME","RETRY GAME","RESUME GAME"].includes(label)) await landscape();
     };
     const finish = async (win, yds) =>
       ev(
@@ -58,7 +58,7 @@ const url =
     assert.equal(schedule.length, 31);
     assert([15,16].includes(schedule.filter(n=>n===0).length));
     assert.equal(await ev("new Set(teams.map(parkName)).size"),32);
-    await action("KICK OFF");
+    await action("START GAME");
     assert.equal(await ev("hostClub().abbr"), schedule[0] ? opponent : "HFD");
     await p.waitForFunction("!!document.fullscreenElement");
     assert.deepEqual(await ev("[g.road.team,club(1).abbr,g.period]"), [
@@ -118,7 +118,7 @@ const url =
     assert.deepEqual(await p.locator(".game-mode").allTextContents(), [
       "Road to Glory · S1 · Game 2",
       "Road to Glory · S1 · Game 1",
-      "Exhibition",
+      "Quick Game",
     ]);
     await click("close-history");
     await click("roadBtn");
@@ -163,7 +163,7 @@ const url =
     assert.match(await p.locator("#roadDetails").textContent(), /no longer/);
     await click("roadDone");
     await ev("roadRecord().games.unshift(window.savedWin)");
-    await action("KICK OFF");
+    await action("START GAME");
     assert.equal(await ev("club(1).abbr"), next);
     await ev("kick(0,'punt');leaveRoad(false)");
     await portrait();

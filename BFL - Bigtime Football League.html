@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BFL – Bigtime Football League | Free Retro Football Game</title>
-<meta name="description" content="Play free 8-bit arcade football online or offline. Pick one of 32 teams for Exhibition or a Road to Glory season. No ads. No signup.">
+<meta name="description" content="Play free 8-bit arcade football online or offline. Pick one of 32 teams for Quick Game or a Road to Glory season. No ads. No signup.">
 <meta name="theme-color" content="#081931">
 <meta name="application-name" content="BFL">
 <link rel="canonical" href="https://bfl.rocks/">
@@ -257,8 +257,8 @@ body:not(.at-title) main.live ~ #skyline {
   display: grid;
   justify-items: center;
   text-align: center;
-  padding: 25px 0 6dvh;
-  gap: clamp(26px, 5.6dvh, 64px);
+  padding: 2dvh 0 3dvh;
+  gap: clamp(16px,3.5dvh,40px);
 }
 #mast h1 {
   margin: 0;
@@ -309,11 +309,15 @@ body:not(.at-title) main.live ~ #skyline {
   color: #ffffed;
 }
 #titleActions {
-  width: min(94%, 50dvh, 432px);
-  min-width: min(85vw, 332px);
-  display: grid;
-  gap: clamp(13px, 2dvh, 20px);
-  filter: drop-shadow(0 6px 10px #04122244);
+  --gap:clamp(6px,1dvh,10px);
+  width:min(100%,56dvh,482px);
+  min-width:min(91vw,360px);
+  display:grid;
+  gap:var(--gap);
+  padding:calc(var(--gap) + 3px);
+  background:linear-gradient(160deg,#0c2236fa,#050f1efa 70%);
+  border-block:2px solid var(--mint);
+  box-shadow:0 8px 24px #020b1980;
 }
 button,
 #music-panel button,
@@ -342,115 +346,93 @@ button svg,
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#titleActions button {
-  border: 2px solid #46718b;
-  box-shadow:
-    inset 0 2px #ffffff1a,
-    0 3px #061328,
-    0 0 0 3px #05142a;
-  border-radius: 7px;
+#titleActions button, main:not(.live) nav button {
+  background:linear-gradient(#19384f,#10283e);
+  border:1px solid #39627c;
+  border-radius:4px;
+  box-shadow:inset 0 2px #ffffff0a;
 }
-#titleActions #startBtn {
-  min-height: clamp(58px, 8.7dvh, 84px);
-  font-size: clamp(26px, 4.2dvh, 39px);
-  letter-spacing: 0.055em;
-  color: var(--ink);
-  background: linear-gradient(#ffda77, #ffc149);
-  border: 2px solid #ffea98;
-  box-shadow:
-    inset 0 3px #fff5bc66,
-    0 4px #c06a27,
-    0 4px 0 4px #061426,
-    0 7px 0 4px #07122666;
-  justify-content: space-between;
-  padding: 0 6%;
-}
-#startBtn i {
-  height: 0.61em;
-  width: 0.94em;
-  background: linear-gradient(90deg, #e9a038 32%, #a16929 32% 65%, #112337 65%);
-  clip-path: polygon(
-    0% 0,
-    25% 0,
-    43% 50%,
-    25% 100%,
-    0 100%,
-    18% 50%,
-    0 0,
-    30% 0,
-    59% 0,
-    77% 50%,
-    59% 100%,
-    34% 100%,
-    52% 50%,
-    34% 0,
-    66% 0,
-    82% 0,
-    100% 50%,
-    82% 100%,
-    60% 100%,
-    78% 50%,
-    60% 0
-  );
-}
-#startBtn i:last-child {
-  transform: scaleX(-1);
-}
-.tools {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-top: 4px;
-}
-.tools button {
-  font-size: clamp(16px, 2.3dvh, 22px);
-  gap: 9px;
-  min-height: clamp(46px, 6.5dvh, 62px);
-}
-.tools svg {
-  width: 1.26em;
-  height: 1.26em;
-}
-.record {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  font-size: clamp(14px, 2dvh, 20px);
-  text-transform: uppercase;
-  background: #08192df5;
-  border: 1px solid #486882;
-  border-top: 2px solid #567894;
-  box-shadow:
-    0 0 0 3px #061326,
-    0 4px 0 2px #0613268c;
-  border-radius: 7px;
-  min-height: clamp(48px, 7.3dvh, 72px);
-  color: #c1dbeb;
-  letter-spacing: 0.045em;
+#titleActions .record {
+  min-height:clamp(42px,6dvh,60px);
+  padding:0 3% 0 1%;
+  justify-content:space-between;
+  letter-spacing:.025em;
+  font-size:clamp(13px,min(3.75vw,2dvh),18px);
+  color:#bdd9ea;
+  border:none;
+  box-shadow:none;
+  background:none;
 }
 .record span {
-  display: flex;
-  align-items: center;
-  gap: 0.42em;
-  line-height: 1;
+  display:flex;
+  align-items:center;
+  gap:.42em;
+  line-height:1;
 }
-.record .cap {
-  color: var(--amber);
-  padding-right: 5%;
-  border-right: 1px solid #41627e;
-  min-height: 1.8em;
-}
-#titleActions .cap svg {
-  width: 1.15em;
-  height: 1.15em;
-  stroke: currentColor;
-}
+.record .cap {color:var(--amber)}
+#titleActions .cap svg {width:1.15em;height:1.15em;stroke:currentColor}
 .record b {
-  color: var(--paper);
-  font-size: 1.65em;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
+  font-weight:400;
+  color:var(--paper);
+  font-size:1.5em;
+  font-variant-numeric:tabular-nums;
+  background:#1d3c53;
+  padding:.29em .52em;
+  clip-path:polygon(17% 0,100% 0,83% 100%,0 100%);
 }
+#titleActions :is(#startBtn,#roadBtn) {
+  min-height:clamp(54px,8.4dvh,80px);
+  padding:0 5%;
+  justify-content:flex-start;
+  gap:.42em;
+  font-size:clamp(20px,min(5.9vw,3.35dvh),32px);
+  line-height:1;
+  letter-spacing:.035em;
+  white-space:nowrap;
+}
+#titleActions :is(#startBtn,#roadBtn) svg {
+  width:1.06em;
+  height:1.06em;
+  flex:none;
+}
+#titleActions #startBtn {
+  color:var(--ink);
+  background:linear-gradient(103deg,#ffce52 76%,#ffc043 76%);
+  border-color:#ffdf84;
+  box-shadow:inset 0 -3px #e4972b;
+}
+#titleActions #startBtn svg {stroke:currentColor}
+#startBtn i {
+  margin-left:auto;
+  width:.95em;
+  height:.75em;
+  background:linear-gradient(90deg,#a26a20 50%,var(--ink) 50%);
+  clip-path:polygon(0 0,30% 0,55% 50%,30% 100%,0 100%,25% 50%,0 0,45% 0,75% 0,100% 50%,75% 100%,45% 100%,70% 50%,45% 0);
+}
+#titleActions #roadBtn {
+  background:linear-gradient(103deg,#12384b 62%,#0a293b 62%);
+  border-color:#2e817f;
+}
+#seasonLabel {
+  margin-left:auto;
+  font-size:clamp(12px,min(3.6vw,2dvh),19px);
+  color:var(--mint);
+}
+.tools {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--gap);
+}
+.tools button {
+  padding:4px;
+  gap:.42em;
+  min-height:clamp(42px,6.4dvh,60px);
+  font-size:clamp(13px,min(4vw,2.2dvh),20px);
+  letter-spacing:.025em;
+  line-height:1.15;
+}
+.tools svg {width:1.15em;height:1.15em;flex:none}
+#titleActions #trophyBtn svg {stroke:var(--amber)}
 #noSave {
   background: #061425;
   padding: 6px;
@@ -592,6 +574,17 @@ button:active,
 main:not(.live) nav {
   justify-content: center;
   gap: 9px;
+  margin-top: 10px;
+}
+main:not(.live) nav button {
+  flex:1;
+  min-width:0;
+  min-height:44px;
+  color:var(--paper);
+}
+main:not(.live) nav button:is(:hover,:focus-visible) {
+  border-color:var(--mint);
+  background:#20485c;
 }
 main:not(.live) #hint,
 main.live #homeBtn,
@@ -599,7 +592,6 @@ main.live #navRecord {
   display: none;
 }
 #navRecord {
-  margin-right: auto;
   color: var(--amber);
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -642,10 +634,10 @@ nav svg {
     row-gap: 10px;
     column-gap: 6px;
     margin-top: 10px;
-    padding-inline: 2%;
+    padding-inline: 3.4%;
   }
   main:not(.live) nav button {
-    font-size: 14px;
+    font-size: clamp(12px,3.65vw,16px);
     min-width: 0;
     padding: 6px;
     gap: 4px;
@@ -662,37 +654,14 @@ nav svg {
 @media (max-width: 430px) {
   main:not(.live) nav button {
     flex: 1;
-    max-width: 35%;
+    max-width: 40%;
   }
-  #mast {
-    padding-bottom: 8dvh;
-    gap: 7dvh;
-  }
-  .record {
-    font-size: 14px;
-  }
-  .tools button {
-    font-size: 16px;
-    padding-inline: 4px;
+  main:not(.live) nav #officeBtn {
+    flex: 1.45;
   }
   #music-panel,
   #guide {
     font-size: 15px;
-  }
-  #titleActions {
-    gap: 16px;
-  }
-}
-@media (max-height: 600px) {
-  #mast {
-    padding: 12px 0;
-    gap: 20px;
-  }
-  .tools button {
-    min-height: 40px;
-  }
-  #titleActions {
-    gap: 12px;
   }
 }
 
@@ -808,14 +777,8 @@ main.live #pad {
   }
 }
 @media (max-width: 370px) {
-  #titleActions #startBtn {
-    font-size: 25px;
-  }
   #mast h1 span {
     font-size: 14px;
-  }
-  .record {
-    font-size: 12px;
   }
   #guideList p {
     font-size: 14px;
@@ -834,11 +797,6 @@ main.live #pad {
   border: solid var(--mint);
   border-width: 0 2px 2px 0;
   transform: rotate(-45deg);
-}
-#titleActions .record {
-  padding-inline: 4%;
-  justify-content: space-between;
-  letter-spacing: 0.025em;
 }
 #navRecord {
   font-size: 14px;
@@ -1091,25 +1049,8 @@ summary:hover .match-line {
 }
 
 /* Road to Glory */
-#titleActions #roadBtn {
-  justify-content:space-between;
-  min-height:clamp(52px,7.8dvh,74px);
-  padding-inline:6%;
-  font-size:clamp(21px,3.1dvh,32px);
-  background:linear-gradient(145deg,#16465a,#0c293e);
-  border-color:#50cbbb;
-}
-#seasonLabel {font-size:clamp(14px,2dvh,19px); color:var(--mint)}
-#titleActions #trophyBtn {min-height:clamp(40px,5.4dvh,52px); color:var(--amber);font-size:clamp(16px,2.3dvh,22px)}
-#trophyBtn svg{stroke:currentColor;width:1.1em;height:1.1em}
-#mast {gap:clamp(16px,3.5dvh,40px);padding:2dvh 0 3dvh}
-#titleActions {gap:clamp(10px,1.7dvh,18px)}
 @media(max-height:660px){
  #mast{width:min(85vw,64dvh);min-width:min(88vw,320px);gap:14px}
- #titleActions .record{min-height:40px}
- #titleActions #roadBtn{min-height:44px}
- #titleActions #startBtn{min-height:49px}
- .tools button{min-height:38px}
 }
 .game-mode {display:block;background:#0c263d;color:var(--mint);text-transform:uppercase;text-align:center;letter-spacing:.09em;font-size:13px;padding:5px}
 #road,#roadPanel {
@@ -1143,13 +1084,6 @@ summary:hover .match-line {
 #roadNav{display:flex;justify-content:center;padding:8px;gap:6px;background:#0c2338}
 #roadNav button{font-size:clamp(13px,3.6vw,17px);min-height:40px;padding:6px 3px;flex:1;max-width:240px}
 #roadNav #roadRestart {color:var(--amber);flex:1.4;line-height:1.15}
-#titleActions #reelBtn {
-  min-height:clamp(38px,5.4dvh,52px);
-  font-size:clamp(16px,2.3dvh,22px);
-  background:linear-gradient(105deg,#163d51,#0d293e);
-  border-color:#419c9c;
-}
-#titleActions #reelBtn svg {width:1.25em;height:1.25em}
 #review #saveHighlight {background:var(--mint);color:var(--ink);white-space:nowrap}
 #review #saveHighlight:disabled {background:#183950;color:var(--mint)}
 #confirmAction,#reel {
@@ -1188,7 +1122,6 @@ summary:hover .match-line {
 }
 @media (max-height:800px){
   #mast {gap:14px;padding:10px 0}
-  #titleActions {gap:10px}
 }
 #roadStatus:not(:empty){padding:1px 0 6px;text-align:center;font-size:15px;color:var(--mint)}
 #roadPanel{width:min(94vw,496px);max-height:90dvh}
@@ -1221,17 +1154,6 @@ summary:hover .match-line {
 .league-score.user-game .league-winner{color:var(--amber)}
 
 /* Keep play decisions and game actions together. */
-#titleActions .tools.extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-#titleActions .extras :is(#reelBtn,#trophyBtn,#filmBtn){
-  flex-direction:column;gap:5px;min-height:clamp(55px,8.5dvh,80px);
-  padding:6px 1px;font-size:clamp(13px,min(4vw,2dvh),19px);
-  line-height:1.15;white-space:nowrap;background:linear-gradient(#19384f,#0c2539);
-  color:var(--paper);border-color:#40657e
-}
-#titleActions .extras svg{color:var(--mint);width:1.3em;height:1.3em}
-#titleActions #trophyBtn svg{color:var(--amber)}
-#titleActions .extras button:is(:hover,:focus-visible){outline:2px solid var(--mint)}
-#titleActions .tools:not(.extras) button{min-height:40px;font-size:clamp(15px,2dvh,19px);color:#c1d8e6}
 #music-panel h3{color:var(--mint);text-transform:uppercase;font-size:16px;letter-spacing:.07em;margin:12px 0 6px}
 #music-panel .row[hidden],#playTools[hidden],main.live nav,nav #full{display:none!important}
 #music-panel .row:not(:first-child){padding:3px 0}
@@ -1267,9 +1189,7 @@ summary:hover .match-line {
   align-items:center;
   gap:8px;
   padding:4px 12px;
-  background:#051427df;
   color:#9cd7ff;
-  border-radius:16px;
   font:clamp(13px,1.65dvh,16px)/1.25 Anton,sans-serif;
   text-transform:uppercase;
   letter-spacing:.07em;
@@ -1291,17 +1211,6 @@ summary:hover .match-line {
   border-radius:0;transform:translateY(-1px) rotate(-45deg);
 }
 
-#titleActions .extras { margin-top: 0; container-type: inline-size }
-#titleActions .extras #trophyBtn {
-  padding-inline: 3px;
-  gap: 5px;
-  font-size: min(clamp(16px, 2.3dvh, 22px), 4.7cqw);
-  white-space: nowrap;
-}
-#titleActions #filmBtn {
-  min-height: clamp(40px, 5.4dvh, 52px);
-  color: var(--mint);
-}
 #film {
   --gap: clamp(8px, 1.4dvh, 14px);
   padding: var(--gap);
@@ -2436,7 +2345,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </svg>
   <span>Bigtime Football League</span>
   </h1>
-  <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
+  <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play a quick game or start a Road to Glory season.</noscript>
   <div id="titleActions">
     <section id="rookie" hidden aria-label="First game tutorial">
       <div aria-live="polite">
@@ -2451,11 +2360,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </footer>
     </section>
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
-    <button id="startBtn"><i></i>Exhibition<i></i></button>
-    <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
+    <button id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C1 10 10 1 21 3c2 11-7 20-18 18ZM4 13l7 7m2-16 7 7m-11 4 6-6m-5 3 2 2m0-4 2 2"/></svg>Quick Game<i aria-hidden="true"></i></button>
+    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
     <div class="tools extras"><button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
       <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
-      <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
     </div>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg>Settings</button></div>
     <small id="menuOffline" role="status">Playing offline</small>
@@ -2486,7 +2394,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <p id="reelStatus" role="status"></p>
   <section id="reelEmpty" hidden>
     <ol>
-      <li>Finish a play in <b>Exhibition</b> or <b>Road to Glory</b>.</li>
+      <li>Finish a play in <b>Quick Game</b> or <b>Road to Glory</b>.</li>
       <li>At play selection, choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
       <li>Choose <b>Save highlight</b> in Instant Replay.</li>
     </ol>
@@ -2500,7 +2408,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog id="film" aria-labelledby="filmTitle">
   <header>
-    <h2 id="filmTitle">Film Room</h2>
+    <h2 id="filmTitle">Highlight Reel</h2>
     <label>Defense<select id="filmDefense"></select></label>
     <label>Offense<select id="filmOffense"></select></label>
     <button id="filmClose" autofocus>Done</button>
@@ -2552,7 +2460,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <header>Controls<button id="closeGuide">Done</button></header>
     <button id="learn">First game tutorial</button>
     <div id="guideList"></div>
-    <p class="game-intro">For a single game, choose Exhibition and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
+    <p class="game-intro">For a single game, choose Quick Game and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
 <main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
 <div id="playTools" role="group" aria-label="Between plays" hidden>
@@ -2620,7 +2528,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.42+f7ec4df404</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.43+eb680f311e</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -10237,7 +10145,6 @@ function stadiumIntro() {
     w = viewWidth(),
     team = hostClub(),
     t = (180 - g.intro) / 180;
-  const ink = team.uniforms[0][2];
   arena();
   panorama(left, 0, w, 112, t * 78);
   stands(left, 109, w, 53, Math.round(t * 36), 1.25);
@@ -10260,30 +10167,25 @@ function stadiumIntro() {
   rect(left, 161, w, 2, sky);
   for (let j = -3; j <= 3; j++) badge(ctx, 128 + j * 66, 156, 21);
   ctx.save();
-  if (!quietMotion.matches)
-    ctx.translate(0, Math.round(42 * Math.max(0, 1 - t * 8) ** 3));
-  panel(10, 91, 236, 50, 3, navy, sky);
-  panel(12, 93, 232, 46, 2, shade(ink, -0.55));
-  helmet(selected[homeSide()], 36, 96, 39, false);
-  lettering(parkName(team), 145, 109, 14, white, "center", 170);
-  lettering(team.name + ", " + team.state, 145, 128, 8, yellow, "center", 164);
-  panel(34, 169, 188, 32, 3, navy, "#6d96ad");
-  lettering(
-    club(1).abbr + "   VS   " + club(0).abbr,
-    128,
-    180,
-    10,
-    white,
-    "center",
-  );
-  lettering(
-    homeSide() ? "YOU • AWAY" : "YOU • HOME",
-    128,
-    193,
-    5.5,
-    sky,
-    "center",
-  );
+  // One lower third leaves the host city's landmark visible throughout the intro.
+  const reveal = quietMotion.matches ? 1 : 1 - Math.max(0, 1 - t * 7) ** 3;
+  ctx.translate(0, Math.round((1 - reveal) * 95));
+  broadcastPlate(6, 130, 244, 78, "#02091880", 12);
+  broadcastPlate(6, 127, 244, 78, "#071322", 12);
+  broadcastPlate(18, 127, 232, 2, sky, 0.4);
+  badge(ctx, 43, 150, 37);
+  rect(69, 138, 1, 25, "#34526c");
+  lettering(parkName(team), 78, 144, 13, white, "left", 154);
+  lettering(team.name + ", " + team.state, 78, 160, 7.5, sky, "left", 152);
+  for (let i = 0; i < 2; i++) {
+    const x = i ? 132 : 13;
+    teamPlate(i, x, 172, 100, 29);
+    helmet(selected[i], x + 20, 172, 29, !!i);
+    lettering(club(i).abbr, x + 50, 186, 12, white, "center", 28);
+    lettering(i ? "CPU" : "YOU", x + 79, 181, 7, i ? white : yellow, "center");
+    lettering(i === homeSide() ? "HOME" : "AWAY", x + 79, 192, 6, white, "center");
+  }
+  lettering("VS", 122.5, 186, 8, "#bdd9ea", "center");
   ctx.restore();
   rect(left, 222, w * t, 2, yellow);
   hit(left, 0, w, 224, () => {
@@ -11199,22 +11101,22 @@ function arcadeMenu() {
   previewKits();
   if (!onlineSimEnabled) {
     const hot = hit(12, 199, 328, 27, startExhibition);
-    rect(13, 201, 328, 27, "#9b411d");
-    panel(12, 199, 328, 27, 3, hot ? white : yellow, white);
+    panel(12, 199, 328, 27, 2, hot ? white : yellow);
     if (!touchLayout.matches) {
       panel(20, 205, 30, 15, 2, navy);
       lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
     }
-    lettering("KICK OFF", 176, 212.5, 12, black, "center", 108);
-    for (const d of [-1, 1])
-      for (let j = 0; j < 3; j++)
-        arrow(
-          176 + d * (48 + 9 * j),
-          212,
-          d,
-          ["#091d32", "#805f30", "#c68c30"][j],
-          6,
-        );
+    lettering("START GAME", 176, 212.5, 12, black, "center", 108);
+    for (let k = 0; k < 2; k++) {
+      ctx.beginPath();
+      const x = 310 + k * 8;
+      ctx.moveTo(x, 207);
+      ctx.lineTo(x + 4, 212.5);
+      ctx.lineTo(x, 218);
+      ctx.strokeStyle = k ? black : "#a26a20";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
   } else
     for (const sim of [false, true]) {
       const x = sim ? 179 : 12;
@@ -11235,11 +11137,17 @@ function arcadeMenu() {
       );
       arrow(x + 148, 212, 1, black, 5);
     }
-  button("SHUFFLE", 12, 231, 92, shuffleTeams, navy, sky, 19);
-  button("SWAP JERSEYS", 108, 231, 116, swapKits, navy, sky, 19);
-  button(quarters + " MIN QTR", 228, 231, 112, changeTime, navy, sky, 19);
-  arrow(237, 240, -1, yellow, 3);
-  arrow(330, 240, 1, yellow, 3);
+  for (const [label, x, w, action] of [
+    ["SHUFFLE", 12, 92, shuffleTeams],
+    ["SWAP JERSEYS", 108, 116, swapKits],
+    [quarters + " MIN QTR", 228, 112, changeTime],
+  ]) {
+    const over = hit(x, 231, w, 20, action);
+    panel(x, 231, w, 20, 2, over ? "#24506a" : "#122c43", over ? sky : "#39627c");
+    lettering(label, x + w / 2, 241, 9, white, "center", w - 20);
+  }
+  arrow(238, 241, -1, sky, 3);
+  arrow(330, 241, 1, sky, 3);
 }
 // The result stays in screen space while the field camera settles underneath.
 function resultRibbon(title, detail, accent, age, duration, y, compact = false, size = 1) {
@@ -12882,6 +12790,26 @@ function routePointer(a, cam, color = receiverInk) {
   lettering(last(a.p), px, cy, 7, black, "center", 20);
   if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);
 }
+function broadcastPlate(x, y, w, h, fill, lean = 5) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(x + lean, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - lean, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.fill();
+}
+function teamPlate(side, x, y, w, h) {
+  const primary = club(side).uniforms[0][2];
+  const fill = ctx.createLinearGradient(x, y, x + w, y + h);
+  fill.addColorStop(0, shade(primary, -0.35));
+  fill.addColorStop(0.6, shade(primary, 0.05));
+  fill.addColorStop(1, shade(primary, -0.42));
+  broadcastPlate(x, y, w, h, fill);
+  for (let j = 0; j < 3; j++)
+    broadcastPlate(x + w - 23 + j * 5, y, 8, h, "#ffffff16");
+  rect(x + 5, y, w - 5, 1, "#ffffff44");
+}
 // Full-width broadcast strip. Coordinates use the wide field's 398-unit
 // grid, with a shorter version for phones, classic view and recorded clips.
 function gameBar(top = 212, h = scoreBarHeight()) {
@@ -12900,15 +12828,6 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   const spot = dist === 50 ? "MIDFIELD"
     : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist));
 
-  function slant(x, width, fill) {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(x + 5, 0);
-    ctx.lineTo(x + width, 0);
-    ctx.lineTo(x + width - 5, 21);
-    ctx.lineTo(x, 21);
-    ctx.fill();
-  }
   function text(s, x, size, color, limit) {
     lettering(s, x, 10, size, color, "center", limit);
   }
@@ -12921,14 +12840,8 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   badge(ctx, -179, centerY, 34);
   ctx.restore();
   for (let i = 0; i < 2; i++) {
-    const x = -158 + i * 83, team = club(i), primary = team.uniforms[0][2];
-    const fill = ctx.createLinearGradient(x, 0, x + 85, 21);
-    fill.addColorStop(0, shade(primary, -0.35));
-    fill.addColorStop(0.6, shade(primary, 0.05));
-    fill.addColorStop(1, shade(primary, -0.42));
-    slant(x, 85, fill);
-    for (let j = 0; j < 3; j++) slant(x + 62 + j * 5, 8, "#ffffff16");
-    rect(x + 5, 0, 80, 1, "#ffffff44");
+    const x = -158 + i * 83, team = club(i);
+    teamPlate(i, x, 0, 85, 21);
     ctx.save();
     ctx.scale(1, artScale);
     helmet(selected[i], x + 14, centerY - 11, 22);
@@ -12947,7 +12860,7 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   text(clock(), 57, 11.4, white, 34);
   rect(82, 4, 1, 13, "#315269");
   text(spot, 103, 7, pale, 33);
-  slant(123, 76, gold);
+  broadcastPlate(123, 0, 76, 21, gold);
   text(msg, 161, 10, ink, 64);
   ctx.restore();
 }
@@ -14784,7 +14697,7 @@ function historyCard(game, expanded) {
   card.querySelector("time").dateTime = date.toISOString();
   card.querySelector(".result").textContent = win ? "WIN" : "LOSS";
   card.querySelector(".game-mode").textContent =
-    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Exhibition";
+    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Quick Game";
   card.querySelector(".length").textContent =
     minutes + " MIN QTR" + (ot ? " · OT" : "");
   const sides = card.querySelectorAll(".club");
@@ -16683,7 +16596,7 @@ function createRoadBoard() {
       ay,
       mobile ? 250 : 376,
       58,
-      "KICK OFF",
+      "START GAME",
       true,
       Math.sin(u * 0.006) * 2,
     );
@@ -16790,12 +16703,12 @@ function createRoadBoard() {
   }
   function actionLabel() {
     if (mode === "standings") return rankPage ? "Ranks 1–16" : "Ranks 17–32";
-    if (mode === "result") return "KICK OFF";
+    if (mode === "result") return "START GAME";
     if (mode === "champion") return "SEASON BOARD";
     if (picking) return "START SEASON";
     if (champ) return "NEW SEASON";
     if (save) return "RESUME GAME";
-    if (opponent >= 0) return s.retry ? "RETRY GAME" : "KICK OFF";
+    if (opponent >= 0) return s.retry ? "RETRY GAME" : "START GAME";
     return "DRAW OPPONENT";
   }
   function banner(t) {
@@ -17138,29 +17051,31 @@ function installFilmRoom() {
   field.setAttribute("aria-label", "Defender movement after the snap");
   const filmContext = field.getContext("2d");
 
-  for (const page of ["run", "pass"]) {
-    for (const selector of [defense, offense]) {
-      const defending = selector === defense;
-      const group = document.createElement("optgroup");
-      group.label = page.toUpperCase() + (defending ? " DEFENSE" : " PLAYS");
-      for (const id of (defending ? defenseSlots : playSlots)[page]) {
-        const name = defending ? coverages[id].name : plays[club(1).book[id]].name;
-        group.append(new Option(name, id));
-      }
-      selector.append(group);
-    }
-  }
-  defense.value = "3";
-  offense.value = "12";
   const colors = {
     rush: "#ffb84e", blitz: "#ff5c70", zone: "#61ffdf", man: "#9dcfff",
     spy: "#ffe653", fit: "#e0a7ff", edge: "#ff966e",
   };
-  for (const [role, color] of Object.entries(colors)) {
-    const label = document.createElement("span");
-    label.style.setProperty("--trail", color);
-    label.textContent = role;
-    $("#filmKey").append(label);
+  function setupPractice() {
+    for (const page of ["run", "pass"]) {
+      for (const selector of [defense, offense]) {
+        const defending = selector === defense;
+        const group = document.createElement("optgroup");
+        group.label = page.toUpperCase() + (defending ? " DEFENSE" : " PLAYS");
+        for (const id of (defending ? defenseSlots : playSlots)[page]) {
+          const name = defending ? coverages[id].name : plays[club(1).book[id]].name;
+          group.append(new Option(name, id));
+        }
+        selector.append(group);
+      }
+    }
+    defense.value = "3";
+    offense.value = "12";
+    for (const [role, color] of Object.entries(colors)) {
+      const label = document.createElement("span");
+      label.style.setProperty("--trail", color);
+      label.textContent = role;
+      $("#filmKey").append(label);
+    }
   }
 
   let frames = [], at = 0, running = false, timer = 0, last = 0, animation, clip;
@@ -17310,7 +17225,14 @@ function installFilmRoom() {
     } else loadFilm();
     animation = requestAnimationFrame(update);
   }
-  $("#filmBtn").onclick = () => open(null);
+  // Practice film is a local development tool. Saved highlights share this viewer.
+  if (location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    window.openFilmRoom = () => {
+      if (!atTitle || document.querySelector("dialog[open]")) return;
+      if (!defense.options.length) setupPractice();
+      open(null);
+    };
+  }
   $("#filmClose").onclick = () => filmRoom.close();
   filmRoom.onclose = () => {
     cancelAnimationFrame(animation);
@@ -17551,7 +17473,7 @@ function installTutorial() {
   function draw() {
     const touch = touchLayout.matches;
     const lessons = [
-      ["Your first return", "Start with Exhibition. Pick your teams and choose Kick Off. After the catch, follow the mint triangle and run right with " + (touch ? "the left thumbstick." : "the arrow keys.")],
+      ["Your first return", "Choose Quick Game, pick your teams, then select Start Game. After the catch, follow the mint triangle and run right with " + (touch ? "the left thumbstick." : "the arrow keys.")],
       ["Move the chains", (touch ? "Tap" : "Click") + " Run, then a play. Press [X] to snap. Run past the gold line for a first down. Use [X] to truck or [Z] to dive."],
       ["Find a receiver", "Choose Pass. Press [Z] to cycle the pink route, then [X] to snap. You can still change targets with [Z]. Press [X] again to throw."],
       ["Make the stop", "Pick a defense. Use [X] or [Z] to switch before the snap. Stay with your defender and chase the red marker. [X] hits hard. [Z] dives."],
@@ -17786,58 +17708,41 @@ function changeTime() {
 }
 function menu() {
   lobby();
+  rect(0, 148, 352, 108, black);
   for (let i = 0; i < 2; i++) {
     let t = club(i),
       x = i ? 265 : 87,
       active = side === i,
-      hover = hit(x - 77, 50, 154, 143, () => listOpen(i));
+      left = i ? 180 : 12,
+      hover = hit(left, 50, 160, 144, () => listOpen(i));
+    const edge = hover ? white : active ? yellow : sky;
+    const accent = i ? sky : yellow;
+    lettering(i ? "CPU" : "YOU", x - 6, 58, 8, accent, "right");
+    rect(x, 54, 1, 9, "#7491a8");
+    lettering(i ? "AWAY" : "HOME", x + 7, 58, 8, white);
     rect(x - 41, 142, 82, 4, "#055031");
     rect(x - 30, 146, 60, 2, "#055031");
-    lettering(
-      i ? "COMPUTER   /   VISITOR" : "YOU   /   HOME",
-      x,
-      58,
-      7.6,
-      active || hover ? yellow : white,
-      "center",
-      116,
-    );
     helmet(selected[i], x, 65, 82, !!i);
-    for (let d of [-1, 1]) {
-      const xx = x + d * 55,
-        over = hit(xx - 14, 65, 28, 45, () => change(i, d));
-      panel(
-        xx - 10,
-        73,
-        20,
-        26,
-        4,
-        over ? "#23546c" : "#071829ec",
-        over ? white : "#789bab",
-      );
-      arrow(xx - d * 3, 86, d, over ? white : yellow, 8);
+    for (const d of [-1, 1]) {
+      const xx = x + d * 55;
+      const over = hit(xx - 14, 65, 28, 45, () => change(i, d));
+      panel(xx - 10, 72, 20, 28, 3, over ? "#23546c" : "#071829dc", over ? white : "#476981");
+      ctx.beginPath();
+      ctx.moveTo(xx - d * 2, 80);
+      ctx.lineTo(xx + d * 3, 86);
+      ctx.lineTo(xx - d * 2, 92);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = over ? white : accent;
+      ctx.stroke();
     }
-    const edge = hover ? white : active ? yellow : sky;
-    panel(x - 77, 150, 154, 44, 4, "#041122");
-    panel(x - 77, 148, 154, 43, 4, hover ? "#204960" : "#102942", edge);
-    ribbon(x - 75, 150, 150, 24, shade(t.uniforms[0][2], -0.38));
-    lettering(t.name, x, 162, 12.5, white, "center", 141);
-    rect(x - 75, 174, 150, 1, "#ffffff38");
-    lettering(
-      i ? "CHANGE OPPONENT" : "CHANGE TEAM",
-      x - 6,
-      182.5,
-      8,
-      edge,
-      "center",
-      116,
-    );
-    const caret = x + 58;
-    for (let j = 0; j < 4; j++) rect(caret + j, 181 + j, 7 - 2 * j, 1, edge);
+    panel(left, 149, 160, 44, 3, hover ? "#24506a" : "#122c43", hover ? white : active ? "#d4a74f" : "#39627c");
+    teamPlate(i, left + 2, 151, 156, 22);
+    lettering(t.name, left + 80, 162, 12, white, "center", 132);
+    lettering(i ? "CHANGE OPPONENT" : "CHANGE TEAM", left + 77, 183, 9, edge, "center", 120);
+    for (let j = 0; j < 4; j++) rect(left + 139 + j, 181 + j, 7 - 2 * j, 1, edge);
   }
-  panel(155, 75, 42, 22, 4, black, "#53748e");
-  yardText("VS", 176, 87, 24, yellow, 32);
-  rect(14, 196, 324, 1, "#34509e");
+  broadcastPlate(159, 76, 34, 20, "#061323ec");
+  lettering("VS", 176, 86, 10, white, "center");
   arcadeMenu();
   updateMatchupArt();
 }
@@ -19108,7 +19013,7 @@ $("#exitGame").onclick = () => {
   const road = !!g.road;
   confirmAction(road ? "Save and exit?" : "Exit game?",
     road ? "Return to the season board? You can resume from this down." :
-      "Leave this exhibition and return to the main menu? Your progress in this game will be lost.",
+      "Return to the main menu? You’ll lose your progress in this quick game.",
     road ? "Save and exit" : "Exit game", () => {
       if (g !== match) return;
       if (road) { checkpoint(); leaveRoad(false); }

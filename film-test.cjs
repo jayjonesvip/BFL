@@ -22,7 +22,11 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
       const before = await ev("JSON.stringify(localStorage)");
       await ev("window.originalRandom = gameRandom");
       await picture(mobile ? "title-phone" : "title");
-      await click("filmBtn");
+      assert.equal(await p.locator("#filmBtn").count(), 0);
+      assert.deepEqual(await ev("Array.from(document.querySelectorAll('#titleActions .extras button'), b => b.id)"),
+        ["reelBtn", "trophyBtn"]);
+      assert.equal(await ev("$('#filmDefense').options.length"), 0);
+      await ev("openFilmRoom()");
       await p.waitForFunction(() => Number(document.querySelector("#filmSeek").value) > 0, null, {timeout:5000});
       await click("filmPlay");
       await ev("$('#filmSeek').value=76;$('#filmSeek').oninput()");
@@ -69,7 +73,8 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
       }
       await p.waitForFunction(() => !document.querySelector("#filmScreen canvas"));
       assert.equal(await ev("JSON.stringify(localStorage)"),before);
-      await click("filmBtn");
+      await ev("openFilmRoom()");
+      assert.equal(await ev("$('#filmDefense').options.length"), 16);
       await click("filmClose");
       await click("startBtn");
       assert(await ev("!atTitle && !g && !filmRoom.open && mode==='menu'"));

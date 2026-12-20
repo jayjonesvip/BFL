@@ -511,7 +511,6 @@ function stadiumIntro() {
     w = viewWidth(),
     team = hostClub(),
     t = (180 - g.intro) / 180;
-  const ink = team.uniforms[0][2];
   arena();
   panorama(left, 0, w, 112, t * 78);
   stands(left, 109, w, 53, Math.round(t * 36), 1.25);
@@ -534,30 +533,25 @@ function stadiumIntro() {
   rect(left, 161, w, 2, sky);
   for (let j = -3; j <= 3; j++) badge(ctx, 128 + j * 66, 156, 21);
   ctx.save();
-  if (!quietMotion.matches)
-    ctx.translate(0, Math.round(42 * Math.max(0, 1 - t * 8) ** 3));
-  panel(10, 91, 236, 50, 3, navy, sky);
-  panel(12, 93, 232, 46, 2, shade(ink, -0.55));
-  helmet(selected[homeSide()], 36, 96, 39, false);
-  lettering(parkName(team), 145, 109, 14, white, "center", 170);
-  lettering(team.name + ", " + team.state, 145, 128, 8, yellow, "center", 164);
-  panel(34, 169, 188, 32, 3, navy, "#6d96ad");
-  lettering(
-    club(1).abbr + "   VS   " + club(0).abbr,
-    128,
-    180,
-    10,
-    white,
-    "center",
-  );
-  lettering(
-    homeSide() ? "YOU • AWAY" : "YOU • HOME",
-    128,
-    193,
-    5.5,
-    sky,
-    "center",
-  );
+  // One lower third leaves the host city's landmark visible throughout the intro.
+  const reveal = quietMotion.matches ? 1 : 1 - Math.max(0, 1 - t * 7) ** 3;
+  ctx.translate(0, Math.round((1 - reveal) * 95));
+  broadcastPlate(6, 130, 244, 78, "#02091880", 12);
+  broadcastPlate(6, 127, 244, 78, "#071322", 12);
+  broadcastPlate(18, 127, 232, 2, sky, 0.4);
+  badge(ctx, 43, 150, 37);
+  rect(69, 138, 1, 25, "#34526c");
+  lettering(parkName(team), 78, 144, 13, white, "left", 154);
+  lettering(team.name + ", " + team.state, 78, 160, 7.5, sky, "left", 152);
+  for (let i = 0; i < 2; i++) {
+    const x = i ? 132 : 13;
+    teamPlate(i, x, 172, 100, 29);
+    helmet(selected[i], x + 20, 172, 29, !!i);
+    lettering(club(i).abbr, x + 50, 186, 12, white, "center", 28);
+    lettering(i ? "CPU" : "YOU", x + 79, 181, 7, i ? white : yellow, "center");
+    lettering(i === homeSide() ? "HOME" : "AWAY", x + 79, 192, 6, white, "center");
+  }
+  lettering("VS", 122.5, 186, 8, "#bdd9ea", "center");
   ctx.restore();
   rect(left, 222, w * t, 2, yellow);
   hit(left, 0, w, 224, () => {

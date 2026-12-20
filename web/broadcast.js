@@ -24,22 +24,22 @@ function arcadeMenu() {
   previewKits();
   if (!onlineSimEnabled) {
     const hot = hit(12, 199, 328, 27, startExhibition);
-    rect(13, 201, 328, 27, "#9b411d");
-    panel(12, 199, 328, 27, 3, hot ? white : yellow, white);
+    panel(12, 199, 328, 27, 2, hot ? white : yellow);
     if (!touchLayout.matches) {
       panel(20, 205, 30, 15, 2, navy);
       lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
     }
-    lettering("KICK OFF", 176, 212.5, 12, black, "center", 108);
-    for (const d of [-1, 1])
-      for (let j = 0; j < 3; j++)
-        arrow(
-          176 + d * (48 + 9 * j),
-          212,
-          d,
-          ["#091d32", "#805f30", "#c68c30"][j],
-          6,
-        );
+    lettering("START GAME", 176, 212.5, 12, black, "center", 108);
+    for (let k = 0; k < 2; k++) {
+      ctx.beginPath();
+      const x = 310 + k * 8;
+      ctx.moveTo(x, 207);
+      ctx.lineTo(x + 4, 212.5);
+      ctx.lineTo(x, 218);
+      ctx.strokeStyle = k ? black : "#a26a20";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
   } else
     for (const sim of [false, true]) {
       const x = sim ? 179 : 12;
@@ -60,11 +60,17 @@ function arcadeMenu() {
       );
       arrow(x + 148, 212, 1, black, 5);
     }
-  button("SHUFFLE", 12, 231, 92, shuffleTeams, navy, sky, 19);
-  button("SWAP JERSEYS", 108, 231, 116, swapKits, navy, sky, 19);
-  button(quarters + " MIN QTR", 228, 231, 112, changeTime, navy, sky, 19);
-  arrow(237, 240, -1, yellow, 3);
-  arrow(330, 240, 1, yellow, 3);
+  for (const [label, x, w, action] of [
+    ["SHUFFLE", 12, 92, shuffleTeams],
+    ["SWAP JERSEYS", 108, 116, swapKits],
+    [quarters + " MIN QTR", 228, 112, changeTime],
+  ]) {
+    const over = hit(x, 231, w, 20, action);
+    panel(x, 231, w, 20, 2, over ? "#24506a" : "#122c43", over ? sky : "#39627c");
+    lettering(label, x + w / 2, 241, 9, white, "center", w - 20);
+  }
+  arrow(238, 241, -1, sky, 3);
+  arrow(330, 241, 1, sky, 3);
 }
 // The result stays in screen space while the field camera settles underneath.
 function resultRibbon(title, detail, accent, age, duration, y, compact = false, size = 1) {
@@ -1707,6 +1713,26 @@ function routePointer(a, cam, color = receiverInk) {
   lettering(last(a.p), px, cy, 7, black, "center", 20);
   if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);
 }
+function broadcastPlate(x, y, w, h, fill, lean = 5) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(x + lean, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - lean, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.fill();
+}
+function teamPlate(side, x, y, w, h) {
+  const primary = club(side).uniforms[0][2];
+  const fill = ctx.createLinearGradient(x, y, x + w, y + h);
+  fill.addColorStop(0, shade(primary, -0.35));
+  fill.addColorStop(0.6, shade(primary, 0.05));
+  fill.addColorStop(1, shade(primary, -0.42));
+  broadcastPlate(x, y, w, h, fill);
+  for (let j = 0; j < 3; j++)
+    broadcastPlate(x + w - 23 + j * 5, y, 8, h, "#ffffff16");
+  rect(x + 5, y, w - 5, 1, "#ffffff44");
+}
 // Full-width broadcast strip. Coordinates use the wide field's 398-unit
 // grid, with a shorter version for phones, classic view and recorded clips.
 function gameBar(top = 212, h = scoreBarHeight()) {
@@ -1725,15 +1751,6 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   const spot = dist === 50 ? "MIDFIELD"
     : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist));
 
-  function slant(x, width, fill) {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(x + 5, 0);
-    ctx.lineTo(x + width, 0);
-    ctx.lineTo(x + width - 5, 21);
-    ctx.lineTo(x, 21);
-    ctx.fill();
-  }
   function text(s, x, size, color, limit) {
     lettering(s, x, 10, size, color, "center", limit);
   }
@@ -1746,14 +1763,8 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   badge(ctx, -179, centerY, 34);
   ctx.restore();
   for (let i = 0; i < 2; i++) {
-    const x = -158 + i * 83, team = club(i), primary = team.uniforms[0][2];
-    const fill = ctx.createLinearGradient(x, 0, x + 85, 21);
-    fill.addColorStop(0, shade(primary, -0.35));
-    fill.addColorStop(0.6, shade(primary, 0.05));
-    fill.addColorStop(1, shade(primary, -0.42));
-    slant(x, 85, fill);
-    for (let j = 0; j < 3; j++) slant(x + 62 + j * 5, 8, "#ffffff16");
-    rect(x + 5, 0, 80, 1, "#ffffff44");
+    const x = -158 + i * 83, team = club(i);
+    teamPlate(i, x, 0, 85, 21);
     ctx.save();
     ctx.scale(1, artScale);
     helmet(selected[i], x + 14, centerY - 11, 22);
@@ -1772,7 +1783,7 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   text(clock(), 57, 11.4, white, 34);
   rect(82, 4, 1, 13, "#315269");
   text(spot, 103, 7, pale, 33);
-  slant(123, 76, gold);
+  broadcastPlate(123, 0, 76, 21, gold);
   text(msg, 161, 10, ink, 64);
   ctx.restore();
 }

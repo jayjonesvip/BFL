@@ -8,7 +8,7 @@ Open Controls → First game tutorial for five quick tips on movement, passing, 
 
 ## Cities
 
-Exhibition and Road to Glory share the same four regional groups. Your saved teams, season progress and highlights follow their helmets to the new cities.
+Quick Game and Road to Glory share the same four regional groups. Your saved teams, season progress and highlights follow their helmets to the new cities.
 
 - **Northeast** — Hartford, Albany, Rochester, Syracuse, Providence, Portland (ME), Scranton, Allentown
 - **Midwest** — Akron, Dayton, Toledo, Grand Rapids, Fort Wayne, Madison, Des Moines, Branson
@@ -17,7 +17,7 @@ Exhibition and Road to Glory share the same four regional groups. Your saved tea
 
 ## Coach’s Office
 
-Open **Coach’s Office** below the Exhibition matchup or on the Road to Glory board. Use the city selector to scout another team without changing your matchup.
+Open **Coach’s Office** below the Quick Game matchup or on the Road to Glory board. Use the city selector to scout another team without changing your matchup.
 
 - **Coach** shows the city identity, play-calling tendencies, scouting notes and projected chances against another team at home and away.
 - **Roster** shows the eight starters on each side, specialists and reserves. Select a player to see their jersey, role, draft pick, attributes and any recorded stats for your current Road to Glory season.
@@ -27,7 +27,7 @@ All 32 teams share one fixed founding draft. The first 16 rounds filled the offe
 
 ## Getting started
 
-Choose **Exhibition** or press **Enter** for a standalone game with any two teams. You can play an exhibition at any point in a season, even against a team you already defeated. Use **Home** or **Esc** at team selection to return to the title screen.
+Choose **Quick Game** or press **Enter** for a standalone game with any two teams. You can play a quick game at any point in a season, even against a team you already defeated. Use **Home** or **Esc** at team selection to return to the title screen.
 
 **Your record** counts wins and losses in completed games against the CPU, including overtime, in both modes. Each result shows its mode and season games include the season and game numbers. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
 
@@ -41,26 +41,20 @@ Open **Instant Replay** after a play and choose **Save highlight**. Watch your s
 
 Only plays you save are kept. Highlights use IndexedDB in this browser on this device. They stay separate from your season and disappear if you clear site data.
 
-## Film Room
-
-Select **Film Room** next to **Trophy Case** on the main menu. Your selected team plays defense against your exhibition opponent. Pick any of the 16 defensive calls and 16 offensive plays. Colored trails follow the defenders for up to three seconds after the snap, ending early at the whistle or a change of possession.
-
-Pause, scrub the timeline, step one frame in either direction, or replay at quarter, half or full speed. The viewer works in portrait and landscape. Choose **Done** or press **Esc** to return. Practice snaps leave your record and season untouched.
-
 ## Road to Glory
 
 Each of the 32 cities has its own offensive and defensive tendencies in both modes. The Road to Glory opponent reveal includes a scouting report and a matchup tip. Down, distance, late-game urgency and your recent play calls can all change how the CPU responds.
 
-Exhibition always puts you at home. Each city has its own stadium, skyline and landmarks. Tap or click to skip the introduction. Road to Glory divides its 31 opponents into 15 home games and 16 away games or the reverse, chosen randomly each season. Retries and resumed games keep their original venue.
+Quick Game always puts you at home. Each city has its own stadium, skyline and landmarks. Tap or click to skip the introduction. Road to Glory divides its 31 opponents into 15 home games and 16 away games or the reverse, chosen randomly each season. Retries and resumed games keep their original venue.
 
 Each finished Road to Glory game advances one week, including losses and retries. The other 30 teams play 15 simulated games based on their rosters, coaching styles, home advantage and quarter length. Open **Standings** to see records, points for and against and streaks. Teams are ranked by wins, then point differential, points scored and city name. A flame marks three or more consecutive wins. Select **Scores** on the weekly headline to browse all 16 results for each week. Older seasons use saved results where available. Missing scores count toward records only.
 
-Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Kick Off**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
+Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Start Game**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
 
 - **Save & Exit** at play selection returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
 - **Restart / Change team** lets you pick your current team or a new one. Confirm **Start over** to replace your active season and saved game. Your lifetime record, completed game history, trophies and highlights carry over.
 - Select a crossed-off helmet to see the final score and team stats from that win. Select either team’s **Players** button to see individual stats for that game.
-- **Season Stats** tracks your players and winning streaks across completed season games. Exhibition results never change these totals or your next opponent.
+- **Season Stats** tracks your players and winning streaks across completed season games. Quick Game results never change these totals or your next opponent.
 - The CPU progresses from Rookie to Pro at 8 wins, All-Pro at 16, Elite at 24 and Championship at 30. Higher tiers make more situational play calls, check coverage when choosing receivers and react faster to running lanes. Player ratings stay the same.
 - Beat all 31 opponents to earn a championship in the **Trophy Case**. Finishing 31–0 earns a perfect season designation. Tap a trophy to review that season’s player stats. Start another season from the completed board.
 
@@ -68,11 +62,11 @@ Progress and trophies are local to this browser and site. The offline copy and G
 
 ## Play offline
 
-Open [bfl.rocks](https://bfl.rocks/) online once in the browser or installed app you plan to use. Wait for **Offline ready** under the version in Settings. You can then close and reopen the game without a connection. Road to Glory, Exhibition, replays and settings use the same local data as online play. Reconnect for automatic updates at the main menu. If the device removes site data, open the game online again to download it. Clearing site data can also erase your saves.
+Open [bfl.rocks](https://bfl.rocks/) online once in the browser or installed app you plan to use. Wait for **Offline ready** under the version in Settings. You can then close and reopen the game without a connection. Road to Glory, Quick Game, replays and settings use the same local data as online play. Reconnect for automatic updates at the main menu. If the device removes site data, open the game online again to download it. Clearing site data can also erase your saves.
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Bigtime%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
-In Exhibition, pick both helmets and press **Enter** or choose **Kick Off** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+In Quick Game, pick both helmets and press **Enter** or choose **Start Game** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
 ## Scramble drill
 
@@ -120,7 +114,7 @@ On an onside kick, **neither team can recover before 10 yards**. Once the ball c
 
 ## Controls
 
-On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Kick Off** to play upright with the field above the stats and controls, or rotate for landscape with the controls on either side. You can rotate during play. Lift and reposition your thumbs to resume steering. Tap the expand icon if fullscreen does not start automatically. Desktop keeps its field options and live stats panel.
+On mobile, use portrait for the home screen, team selection and Road to Glory board. Tap **Start Game** to play upright with the field above the stats and controls, or rotate for landscape with the controls on either side. You can rotate during play. Lift and reposition your thumbs to resume steering. Tap the expand icon if fullscreen does not start automatically. Desktop keeps its field options and live stats panel.
 
 Steer in eight directions with the **thumbstick** at the bottom left. Lift your thumb to center it. Your player or target number appears above it. The bottom right has **X** above **Z**, with the current action under each button.
 
@@ -178,7 +172,7 @@ Release the controls after the whistle so your next input counts as a fresh play
 
 ## Future ideas
 
-Keep every addition playable with two buttons. Keep Exhibition quick to start without roster management. Reward skill with trophies and cosmetics while keeping matchups fair.
+Keep every addition playable with two buttons. Keep Quick Game easy to start without roster management. Reward skill with trophies and cosmetics while keeping matchups fair.
 
 ### Next priorities
 
@@ -227,7 +221,7 @@ Keep every addition playable with two buttons. Keep Exhibition quick to start wi
 | Perfect Storm | Complete Road to Glory undefeated |
 | Desert Heat | Win a championship with Tucson |
 
-### Film Room
+### Film Room development ideas
 
 - Match the animated play cards used in the game’s playbook.
 - Show offensive routes and blocking assignments.
@@ -246,6 +240,10 @@ npm test
 ```
 
 GitHub Pages serves `index.html` from the root of `main`. The build uses `template.html` for both editions. The standalone **BFL - Bigtime Football League.html** embeds its icon and asks search engines to skip the duplicate. Rebuild and commit both editions and the generated `web/` directory after editing the source. Edit the source files listed in `build.cjs` rather than generated assets. Each asset URL includes a content fingerprint so unchanged files can stay cached.
+
+### Local Film Room
+
+Open a local build from a file or localhost. At the main menu, run `openFilmRoom()` in the browser console to review the first three seconds of a practice snap with defender trails. Run `node film-test.cjs` to check all 256 standard play combinations. Highlight Reel uses the same playback controls.
 
 ### Publishing on bfl.rocks
 

@@ -319,6 +319,26 @@ function routePointer(a, cam, color = receiverInk) {
   lettering(last(a.p), px, cy, 7, black, "center", 20);
   if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);
 }
+function broadcastPlate(x, y, w, h, fill, lean = 5) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(x + lean, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - lean, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.fill();
+}
+function teamPlate(side, x, y, w, h) {
+  const primary = club(side).uniforms[0][2];
+  const fill = ctx.createLinearGradient(x, y, x + w, y + h);
+  fill.addColorStop(0, shade(primary, -0.35));
+  fill.addColorStop(0.6, shade(primary, 0.05));
+  fill.addColorStop(1, shade(primary, -0.42));
+  broadcastPlate(x, y, w, h, fill);
+  for (let j = 0; j < 3; j++)
+    broadcastPlate(x + w - 23 + j * 5, y, 8, h, "#ffffff16");
+  rect(x + 5, y, w - 5, 1, "#ffffff44");
+}
 // Full-width broadcast strip. Coordinates use the wide field's 398-unit
 // grid, with a shorter version for phones, classic view and recorded clips.
 function gameBar(top = 212, h = scoreBarHeight()) {
@@ -337,15 +357,6 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   const spot = dist === 50 ? "MIDFIELD"
     : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist));
 
-  function slant(x, width, fill) {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(x + 5, 0);
-    ctx.lineTo(x + width, 0);
-    ctx.lineTo(x + width - 5, 21);
-    ctx.lineTo(x, 21);
-    ctx.fill();
-  }
   function text(s, x, size, color, limit) {
     lettering(s, x, 10, size, color, "center", limit);
   }
@@ -358,14 +369,8 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   badge(ctx, -179, centerY, 34);
   ctx.restore();
   for (let i = 0; i < 2; i++) {
-    const x = -158 + i * 83, team = club(i), primary = team.uniforms[0][2];
-    const fill = ctx.createLinearGradient(x, 0, x + 85, 21);
-    fill.addColorStop(0, shade(primary, -0.35));
-    fill.addColorStop(0.6, shade(primary, 0.05));
-    fill.addColorStop(1, shade(primary, -0.42));
-    slant(x, 85, fill);
-    for (let j = 0; j < 3; j++) slant(x + 62 + j * 5, 8, "#ffffff16");
-    rect(x + 5, 0, 80, 1, "#ffffff44");
+    const x = -158 + i * 83, team = club(i);
+    teamPlate(i, x, 0, 85, 21);
     ctx.save();
     ctx.scale(1, artScale);
     helmet(selected[i], x + 14, centerY - 11, 22);
@@ -384,7 +389,7 @@ function gameBar(top = 212, h = scoreBarHeight()) {
   text(clock(), 57, 11.4, white, 34);
   rect(82, 4, 1, 13, "#315269");
   text(spot, 103, 7, pale, 33);
-  slant(123, 76, gold);
+  broadcastPlate(123, 0, 76, 21, gold);
   text(msg, 161, 10, ink, 64);
   ctx.restore();
 }

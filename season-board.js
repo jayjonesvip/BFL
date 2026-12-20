@@ -1073,7 +1073,7 @@ function createRoadBoard() {
       ay,
       mobile ? 250 : 376,
       58,
-      "KICK OFF",
+      "START GAME",
       true,
       Math.sin(u * 0.006) * 2,
     );
@@ -1180,12 +1180,12 @@ function createRoadBoard() {
   }
   function actionLabel() {
     if (mode === "standings") return rankPage ? "Ranks 1–16" : "Ranks 17–32";
-    if (mode === "result") return "KICK OFF";
+    if (mode === "result") return "START GAME";
     if (mode === "champion") return "SEASON BOARD";
     if (picking) return "START SEASON";
     if (champ) return "NEW SEASON";
     if (save) return "RESUME GAME";
-    if (opponent >= 0) return s.retry ? "RETRY GAME" : "KICK OFF";
+    if (opponent >= 0) return s.retry ? "RETRY GAME" : "START GAME";
     return "DRAW OPPONENT";
   }
   function banner(t) {

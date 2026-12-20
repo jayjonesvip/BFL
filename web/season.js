@@ -233,7 +233,7 @@ function historyCard(game, expanded) {
   card.querySelector("time").dateTime = date.toISOString();
   card.querySelector(".result").textContent = win ? "WIN" : "LOSS";
   card.querySelector(".game-mode").textContent =
-    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Exhibition";
+    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Quick Game";
   card.querySelector(".length").textContent =
     minutes + " MIN QTR" + (ot ? " · OT" : "");
   const sides = card.querySelectorAll(".club");
@@ -2132,7 +2132,7 @@ function createRoadBoard() {
       ay,
       mobile ? 250 : 376,
       58,
-      "KICK OFF",
+      "START GAME",
       true,
       Math.sin(u * 0.006) * 2,
     );
@@ -2239,12 +2239,12 @@ function createRoadBoard() {
   }
   function actionLabel() {
     if (mode === "standings") return rankPage ? "Ranks 1–16" : "Ranks 17–32";
-    if (mode === "result") return "KICK OFF";
+    if (mode === "result") return "START GAME";
     if (mode === "champion") return "SEASON BOARD";
     if (picking) return "START SEASON";
     if (champ) return "NEW SEASON";
     if (save) return "RESUME GAME";
-    if (opponent >= 0) return s.retry ? "RETRY GAME" : "KICK OFF";
+    if (opponent >= 0) return s.retry ? "RETRY GAME" : "START GAME";
     return "DRAW OPPONENT";
   }
   function banner(t) {
@@ -2587,29 +2587,31 @@ function installFilmRoom() {
   field.setAttribute("aria-label", "Defender movement after the snap");
   const filmContext = field.getContext("2d");
 
-  for (const page of ["run", "pass"]) {
-    for (const selector of [defense, offense]) {
-      const defending = selector === defense;
-      const group = document.createElement("optgroup");
-      group.label = page.toUpperCase() + (defending ? " DEFENSE" : " PLAYS");
-      for (const id of (defending ? defenseSlots : playSlots)[page]) {
-        const name = defending ? coverages[id].name : plays[club(1).book[id]].name;
-        group.append(new Option(name, id));
-      }
-      selector.append(group);
-    }
-  }
-  defense.value = "3";
-  offense.value = "12";
   const colors = {
     rush: "#ffb84e", blitz: "#ff5c70", zone: "#61ffdf", man: "#9dcfff",
     spy: "#ffe653", fit: "#e0a7ff", edge: "#ff966e",
   };
-  for (const [role, color] of Object.entries(colors)) {
-    const label = document.createElement("span");
-    label.style.setProperty("--trail", color);
-    label.textContent = role;
-    $("#filmKey").append(label);
+  function setupPractice() {
+    for (const page of ["run", "pass"]) {
+      for (const selector of [defense, offense]) {
+        const defending = selector === defense;
+        const group = document.createElement("optgroup");
+        group.label = page.toUpperCase() + (defending ? " DEFENSE" : " PLAYS");
+        for (const id of (defending ? defenseSlots : playSlots)[page]) {
+          const name = defending ? coverages[id].name : plays[club(1).book[id]].name;
+          group.append(new Option(name, id));
+        }
+        selector.append(group);
+      }
+    }
+    defense.value = "3";
+    offense.value = "12";
+    for (const [role, color] of Object.entries(colors)) {
+      const label = document.createElement("span");
+      label.style.setProperty("--trail", color);
+      label.textContent = role;
+      $("#filmKey").append(label);
+    }
   }
 
   let frames = [], at = 0, running = false, timer = 0, last = 0, animation, clip;
@@ -2759,7 +2761,14 @@ function installFilmRoom() {
     } else loadFilm();
     animation = requestAnimationFrame(update);
   }
-  $("#filmBtn").onclick = () => open(null);
+  // Practice film is a local development tool. Saved highlights share this viewer.
+  if (location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    window.openFilmRoom = () => {
+      if (!atTitle || document.querySelector("dialog[open]")) return;
+      if (!defense.options.length) setupPractice();
+      open(null);
+    };
+  }
   $("#filmClose").onclick = () => filmRoom.close();
   filmRoom.onclose = () => {
     cancelAnimationFrame(animation);

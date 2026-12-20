@@ -63,7 +63,7 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
     await ev(`startSeason(0); season().wins.push("ABQ"); season().opponent="RNO";
       storeRecord(roadRecord());localStorage.setItem("bfl.roadCheckpoint","{}")`);
     await click("#roadBtn");
-    await p.waitForFunction("$('#roadAction').getAttribute('aria-label')==='KICK OFF'");
+    await p.waitForFunction("$('#roadAction').getAttribute('aria-label')==='START GAME'");
     await pic("road");
     await click("#roadRestart");
     await click("#roadHome");

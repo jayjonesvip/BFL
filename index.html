@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BFL – Bigtime Football League | Free Retro Football Game</title>
-<meta name="description" content="Play free 8-bit arcade football online or offline. Pick one of 32 teams for Exhibition or a Road to Glory season. No ads. No signup.">
+<meta name="description" content="Play free 8-bit arcade football online or offline. Pick one of 32 teams for Quick Game or a Road to Glory season. No ads. No signup.">
 <meta name="theme-color" content="#081931">
 <meta name="application-name" content="BFL">
 <link rel="canonical" href="https://bfl.rocks/">
@@ -36,9 +36,9 @@
 <meta name="apple-mobile-web-app-title" content="BFL">
 <meta name="msapplication-TileColor" content="#081931">
 <meta name="msapplication-TileImage" content="mstile-150x150.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://bfl.rocks/#site","url":"https://bfl.rocks/","name":"Bigtime Football League","alternateName":"BFL","inLanguage":"en","mainEntity":{"@id":"https://bfl.rocks/#game"}},{"@type":"VideoGame","@id":"https://bfl.rocks/#game","name":"Bigtime Football League","alternateName":"BFL","url":"https://bfl.rocks/","description":"Play free 8-bit arcade football online or offline. Pick one of 32 teams for Exhibition or a Road to Glory season. No ads. No signup.","inLanguage":"en","image":"https://bfl.rocks/bfl-share.png?v=bigtime","isAccessibleForFree":true,"genre":["American football","Arcade"],"playMode":"https://schema.org/SinglePlayer","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"JavaScript and HTML5 canvas","numberOfPlayers":{"@type":"QuantitativeValue","value":1}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://bfl.rocks/#site","url":"https://bfl.rocks/","name":"Bigtime Football League","alternateName":"BFL","inLanguage":"en","mainEntity":{"@id":"https://bfl.rocks/#game"}},{"@type":"VideoGame","@id":"https://bfl.rocks/#game","name":"Bigtime Football League","alternateName":"BFL","url":"https://bfl.rocks/","description":"Play free 8-bit arcade football online or offline. Pick one of 32 teams for Quick Game or a Road to Glory season. No ads. No signup.","inLanguage":"en","image":"https://bfl.rocks/bfl-share.png?v=bigtime","isAccessibleForFree":true,"genre":["American football","Arcade"],"playMode":"https://schema.org/SinglePlayer","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"JavaScript and HTML5 canvas","numberOfPlayers":{"@type":"QuantitativeValue","value":1}}]}</script>
 <link rel="stylesheet" href="web/fonts.css?v=af20b6213f">
-<link rel="stylesheet" href="web/game.css?v=355efbdf17">
+<link rel="stylesheet" href="web/game.css?v=7f54df00d7">
 <style>.oPhoto .atlas0{background-image:url(coaches-0.png?v=c46231f0ef)}
 .oPhoto .atlas1{background-image:url(coaches-1.png?v=cf07b83b22)}</style><!-- Anton
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
@@ -278,7 +278,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </svg>
   <span>Bigtime Football League</span>
   </h1>
-  <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
+  <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play a quick game or start a Road to Glory season.</noscript>
   <div id="titleActions">
     <section id="rookie" hidden aria-label="First game tutorial">
       <div aria-live="polite">
@@ -293,11 +293,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </footer>
     </section>
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
-    <button id="startBtn"><i></i>Exhibition<i></i></button>
-    <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
+    <button id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C1 10 10 1 21 3c2 11-7 20-18 18ZM4 13l7 7m2-16 7 7m-11 4 6-6m-5 3 2 2m0-4 2 2"/></svg>Quick Game<i aria-hidden="true"></i></button>
+    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
     <div class="tools extras"><button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
       <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
-      <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
     </div>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg>Settings</button></div>
     <small id="menuOffline" role="status">Preparing offline play…</small>
@@ -328,7 +327,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <p id="reelStatus" role="status"></p>
   <section id="reelEmpty" hidden>
     <ol>
-      <li>Finish a play in <b>Exhibition</b> or <b>Road to Glory</b>.</li>
+      <li>Finish a play in <b>Quick Game</b> or <b>Road to Glory</b>.</li>
       <li>At play selection, choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
       <li>Choose <b>Save highlight</b> in Instant Replay.</li>
     </ol>
@@ -342,7 +341,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog id="film" aria-labelledby="filmTitle">
   <header>
-    <h2 id="filmTitle">Film Room</h2>
+    <h2 id="filmTitle">Highlight Reel</h2>
     <label>Defense<select id="filmDefense"></select></label>
     <label>Offense<select id="filmOffense"></select></label>
     <button id="filmClose" autofocus>Done</button>
@@ -394,7 +393,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <header>Controls<button id="closeGuide">Done</button></header>
     <button id="learn">First game tutorial</button>
     <div id="guideList"></div>
-    <p class="game-intro">For a single game, choose Exhibition and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
+    <p class="game-intro">For a single game, choose Quick Game and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
 <main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
 <div id="playTools" role="group" aria-label="Between plays" hidden>
@@ -462,7 +461,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.42+f7ec4df404</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.43+eb680f311e</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -500,10 +499,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script defer src="web/audio.js?v=c1e7d111f0"></script>
 <script defer src="web/replay.js?v=49f7554509"></script>
 <script defer src="web/motion.js?v=5ae0d3390d"></script>
-<script defer src="web/field.js?v=b23426db30"></script>
-<script defer src="web/broadcast.js?v=bd673e8d5c"></script>
+<script defer src="web/field.js?v=bb002f3ba0"></script>
+<script defer src="web/broadcast.js?v=70cc3b7945"></script>
 <script defer src="web/sideline.js?v=48ead44ab1"></script>
-<script defer src="web/season.js?v=9c4c8786de"></script>
-<script defer src="web/game.js?v=ded516923a"></script>
+<script defer src="web/season.js?v=b5bad88e19"></script>
+<script defer src="web/game.js?v=2e26499c25"></script>
 <script defer src="web/updates.js?v=17ae0677c0"></script>
 </body></html>

@@ -40,7 +40,7 @@ __STYLES__</head>
   </svg>
   <span>Bigtime Football League</span>
   </h1>
-  <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play an exhibition or start a Road to Glory season.</noscript>
+  <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play a quick game or start a Road to Glory season.</noscript>
   <div id="titleActions">
     <section id="rookie" hidden aria-label="First game tutorial">
       <div aria-live="polite">
@@ -55,11 +55,10 @@ __STYLES__</head>
       </footer>
     </section>
     <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
-    <button id="startBtn"><i></i>Exhibition<i></i></button>
-    <button id="roadBtn" aria-haspopup="dialog"><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
+    <button id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C1 10 10 1 21 3c2 11-7 20-18 18ZM4 13l7 7m2-16 7 7m-11 4 6-6m-5 3 2 2m0-4 2 2"/></svg>Quick Game<i aria-hidden="true"></i></button>
+    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
     <div class="tools extras"><button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
       <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
-      <button id="filmBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 3v18M18 3v18M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Film Room</button>
     </div>
     <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg>Settings</button></div>
     <small id="menuOffline" role="status">__OFFLINE__</small>
@@ -90,7 +89,7 @@ __STYLES__</head>
   <p id="reelStatus" role="status"></p>
   <section id="reelEmpty" hidden>
     <ol>
-      <li>Finish a play in <b>Exhibition</b> or <b>Road to Glory</b>.</li>
+      <li>Finish a play in <b>Quick Game</b> or <b>Road to Glory</b>.</li>
       <li>At play selection, choose <b>Replay</b>. On a keyboard, press <kbd>R</kbd>.</li>
       <li>Choose <b>Save highlight</b> in Instant Replay.</li>
     </ol>
@@ -104,7 +103,7 @@ __STYLES__</head>
 </dialog>
 <dialog id="film" aria-labelledby="filmTitle">
   <header>
-    <h2 id="filmTitle">Film Room</h2>
+    <h2 id="filmTitle">Highlight Reel</h2>
     <label>Defense<select id="filmDefense"></select></label>
     <label>Offense<select id="filmOffense"></select></label>
     <button id="filmClose" autofocus>Done</button>
@@ -156,7 +155,7 @@ __STYLES__</head>
     <header>Controls<button id="closeGuide">Done</button></header>
     <button id="learn">First game tutorial</button>
     <div id="guideList"></div>
-    <p class="game-intro">For a single game, choose Exhibition and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
+    <p class="game-intro">For a single game, choose Quick Game and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
 <main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
 <div id="playTools" role="group" aria-label="Between plays" hidden>

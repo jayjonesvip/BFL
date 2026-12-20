@@ -233,7 +233,7 @@ function historyCard(game, expanded) {
   card.querySelector("time").dateTime = date.toISOString();
   card.querySelector(".result").textContent = win ? "WIN" : "LOSS";
   card.querySelector(".game-mode").textContent =
-    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Exhibition";
+    game.season ? "Road to Glory · S" + game.season + " · Game " + game.round : "Quick Game";
   card.querySelector(".length").textContent =
     minutes + " MIN QTR" + (ot ? " · OT" : "");
   const sides = card.querySelectorAll(".club");

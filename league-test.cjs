@@ -112,7 +112,7 @@ const { chromium } = require("playwright-core"),
       await p.waitForFunction(
         () =>
           !document.querySelector("#roadAction").disabled && document.querySelector("#roadAction").getAttribute("aria-label") ===
-          "KICK OFF",
+          "START GAME",
       );
       assert.deepEqual(errors, []);
       await p.close();

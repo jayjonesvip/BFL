@@ -157,58 +157,41 @@ function changeTime() {
 }
 function menu() {
   lobby();
+  rect(0, 148, 352, 108, black);
   for (let i = 0; i < 2; i++) {
     let t = club(i),
       x = i ? 265 : 87,
       active = side === i,
-      hover = hit(x - 77, 50, 154, 143, () => listOpen(i));
+      left = i ? 180 : 12,
+      hover = hit(left, 50, 160, 144, () => listOpen(i));
+    const edge = hover ? white : active ? yellow : sky;
+    const accent = i ? sky : yellow;
+    lettering(i ? "CPU" : "YOU", x - 6, 58, 8, accent, "right");
+    rect(x, 54, 1, 9, "#7491a8");
+    lettering(i ? "AWAY" : "HOME", x + 7, 58, 8, white);
     rect(x - 41, 142, 82, 4, "#055031");
     rect(x - 30, 146, 60, 2, "#055031");
-    lettering(
-      i ? "COMPUTER   /   VISITOR" : "YOU   /   HOME",
-      x,
-      58,
-      7.6,
-      active || hover ? yellow : white,
-      "center",
-      116,
-    );
     helmet(selected[i], x, 65, 82, !!i);
-    for (let d of [-1, 1]) {
-      const xx = x + d * 55,
-        over = hit(xx - 14, 65, 28, 45, () => change(i, d));
-      panel(
-        xx - 10,
-        73,
-        20,
-        26,
-        4,
-        over ? "#23546c" : "#071829ec",
-        over ? white : "#789bab",
-      );
-      arrow(xx - d * 3, 86, d, over ? white : yellow, 8);
+    for (const d of [-1, 1]) {
+      const xx = x + d * 55;
+      const over = hit(xx - 14, 65, 28, 45, () => change(i, d));
+      panel(xx - 10, 72, 20, 28, 3, over ? "#23546c" : "#071829dc", over ? white : "#476981");
+      ctx.beginPath();
+      ctx.moveTo(xx - d * 2, 80);
+      ctx.lineTo(xx + d * 3, 86);
+      ctx.lineTo(xx - d * 2, 92);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = over ? white : accent;
+      ctx.stroke();
     }
-    const edge = hover ? white : active ? yellow : sky;
-    panel(x - 77, 150, 154, 44, 4, "#041122");
-    panel(x - 77, 148, 154, 43, 4, hover ? "#204960" : "#102942", edge);
-    ribbon(x - 75, 150, 150, 24, shade(t.uniforms[0][2], -0.38));
-    lettering(t.name, x, 162, 12.5, white, "center", 141);
-    rect(x - 75, 174, 150, 1, "#ffffff38");
-    lettering(
-      i ? "CHANGE OPPONENT" : "CHANGE TEAM",
-      x - 6,
-      182.5,
-      8,
-      edge,
-      "center",
-      116,
-    );
-    const caret = x + 58;
-    for (let j = 0; j < 4; j++) rect(caret + j, 181 + j, 7 - 2 * j, 1, edge);
+    panel(left, 149, 160, 44, 3, hover ? "#24506a" : "#122c43", hover ? white : active ? "#d4a74f" : "#39627c");
+    teamPlate(i, left + 2, 151, 156, 22);
+    lettering(t.name, left + 80, 162, 12, white, "center", 132);
+    lettering(i ? "CHANGE OPPONENT" : "CHANGE TEAM", left + 77, 183, 9, edge, "center", 120);
+    for (let j = 0; j < 4; j++) rect(left + 139 + j, 181 + j, 7 - 2 * j, 1, edge);
   }
-  panel(155, 75, 42, 22, 4, black, "#53748e");
-  yardText("VS", 176, 87, 24, yellow, 32);
-  rect(14, 196, 324, 1, "#34509e");
+  broadcastPlate(159, 76, 34, 20, "#061323ec");
+  lettering("VS", 176, 86, 10, white, "center");
   arcadeMenu();
   updateMatchupArt();
 }
@@ -1479,7 +1462,7 @@ $("#exitGame").onclick = () => {
   const road = !!g.road;
   confirmAction(road ? "Save and exit?" : "Exit game?",
     road ? "Return to the season board? You can resume from this down." :
-      "Leave this exhibition and return to the main menu? Your progress in this game will be lost.",
+      "Return to the main menu? You’ll lose your progress in this quick game.",
     road ? "Save and exit" : "Exit game", () => {
       if (g !== match) return;
       if (road) { checkpoint(); leaveRoad(false); }

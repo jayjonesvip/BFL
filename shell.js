@@ -88,7 +88,7 @@ function installTutorial() {
   function draw() {
     const touch = touchLayout.matches;
     const lessons = [
-      ["Your first return", "Start with Exhibition. Pick your teams and choose Kick Off. After the catch, follow the mint triangle and run right with " + (touch ? "the left thumbstick." : "the arrow keys.")],
+      ["Your first return", "Choose Quick Game, pick your teams, then select Start Game. After the catch, follow the mint triangle and run right with " + (touch ? "the left thumbstick." : "the arrow keys.")],
       ["Move the chains", (touch ? "Tap" : "Click") + " Run, then a play. Press [X] to snap. Run past the gold line for a first down. Use [X] to truck or [Z] to dive."],
       ["Find a receiver", "Choose Pass. Press [Z] to cycle the pink route, then [X] to snap. You can still change targets with [Z]. Press [X] again to throw."],
       ["Make the stop", "Pick a defense. Use [X] or [Z] to switch before the snap. Stay with your defender and chase the red marker. [X] hits hard. [Z] dives."],

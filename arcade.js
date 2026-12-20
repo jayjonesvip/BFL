@@ -24,22 +24,22 @@ function arcadeMenu() {
   previewKits();
   if (!onlineSimEnabled) {
     const hot = hit(12, 199, 328, 27, startExhibition);
-    rect(13, 201, 328, 27, "#9b411d");
-    panel(12, 199, 328, 27, 3, hot ? white : yellow, white);
+    panel(12, 199, 328, 27, 2, hot ? white : yellow);
     if (!touchLayout.matches) {
       panel(20, 205, 30, 15, 2, navy);
       lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
     }
-    lettering("KICK OFF", 176, 212.5, 12, black, "center", 108);
-    for (const d of [-1, 1])
-      for (let j = 0; j < 3; j++)
-        arrow(
-          176 + d * (48 + 9 * j),
-          212,
-          d,
-          ["#091d32", "#805f30", "#c68c30"][j],
-          6,
-        );
+    lettering("START GAME", 176, 212.5, 12, black, "center", 108);
+    for (let k = 0; k < 2; k++) {
+      ctx.beginPath();
+      const x = 310 + k * 8;
+      ctx.moveTo(x, 207);
+      ctx.lineTo(x + 4, 212.5);
+      ctx.lineTo(x, 218);
+      ctx.strokeStyle = k ? black : "#a26a20";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
   } else
     for (const sim of [false, true]) {
       const x = sim ? 179 : 12;
@@ -60,11 +60,17 @@ function arcadeMenu() {
       );
       arrow(x + 148, 212, 1, black, 5);
     }
-  button("SHUFFLE", 12, 231, 92, shuffleTeams, navy, sky, 19);
-  button("SWAP JERSEYS", 108, 231, 116, swapKits, navy, sky, 19);
-  button(quarters + " MIN QTR", 228, 231, 112, changeTime, navy, sky, 19);
-  arrow(237, 240, -1, yellow, 3);
-  arrow(330, 240, 1, yellow, 3);
+  for (const [label, x, w, action] of [
+    ["SHUFFLE", 12, 92, shuffleTeams],
+    ["SWAP JERSEYS", 108, 116, swapKits],
+    [quarters + " MIN QTR", 228, 112, changeTime],
+  ]) {
+    const over = hit(x, 231, w, 20, action);
+    panel(x, 231, w, 20, 2, over ? "#24506a" : "#122c43", over ? sky : "#39627c");
+    lettering(label, x + w / 2, 241, 9, white, "center", w - 20);
+  }
+  arrow(238, 241, -1, sky, 3);
+  arrow(330, 241, 1, sky, 3);
 }
 // The result stays in screen space while the field camera settles underneath.
 function resultRibbon(title, detail, accent, age, duration, y, compact = false, size = 1) {
