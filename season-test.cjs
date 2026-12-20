@@ -73,6 +73,23 @@ const url =
     await click("confirmYes");
     await portrait();
     await p.waitForFunction("!document.fullscreenElement");
+    await p.waitForSelector('#roadAction[aria-label="RESUME GAME"]');
+    assert.match(await p.textContent("#roadStatus"), /Q3.*HFD 10.*14/);
+    for (const [width, height] of [[320, 568], [390, 710], [390, 844]]) {
+      await p.setViewportSize({ width, height });
+      assert(await ev(`(() => {
+        const road = $("#road"), bounds = road.getBoundingClientRect();
+        const buttons = [...document.querySelectorAll("#roadNav button:not([hidden])")];
+        return bounds.width === innerWidth && bounds.height === innerHeight &&
+          getComputedStyle(road).borderWidth === "0px" &&
+          road.scrollHeight === road.clientHeight &&
+          buttons.length === 4 && buttons.every(btn => {
+            const b = btn.getBoundingClientRect();
+            return b.height >= 44 && b.bottom <= innerHeight && b.right <= innerWidth &&
+              btn.scrollWidth <= btn.clientWidth && btn.scrollHeight <= btn.clientHeight;
+          });
+      })()`), "Season board and footer fit " + width + "x" + height);
+    }
     await click("roadHome");
     const snap = await ev("JSON.stringify(season())");
     await click("startBtn");

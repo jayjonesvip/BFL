@@ -52,11 +52,11 @@ Each finished Road to Glory game advances one week, including losses and retries
 Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Start Game**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
 
 - **Save & Exit** at play selection returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
-- **Restart / Change team** lets you pick your current team or a new one. Confirm **Start over** to replace your active season and saved game. Your lifetime record, completed game history, trophies and highlights carry over.
+- **Restart** lets you pick your current team or a new one. Confirm **Start over** to replace your active season and saved game. Your lifetime record, completed game history, trophies and highlights carry over.
 - Select a crossed-off helmet to see the final score and team stats from that win. Select either team’s **Players** button to see individual stats for that game.
 - **Season Stats** tracks your players and winning streaks across completed season games. Quick Game results never change these totals or your next opponent.
 - The CPU progresses from Rookie to Pro at 8 wins, All-Pro at 16, Elite at 24 and Championship at 30. Higher tiers make more situational play calls, check coverage when choosing receivers and react faster to running lanes. Player ratings stay the same.
-- Beat all 31 opponents to earn a championship in the **Trophy Case**. Finishing 31–0 earns a perfect season designation. Tap a trophy to review that season’s player stats. Start another season from the completed board.
+- Beat all 31 opponents to earn a championship in the **Trophy Case** on the main menu. Finishing 31–0 earns a perfect season designation. Tap a trophy to review that season’s player stats. Start another season from the completed board.
 
 Progress and trophies are local to this browser and site. The offline copy and GitHub Pages have separate saves.
 

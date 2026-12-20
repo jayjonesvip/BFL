@@ -114,6 +114,12 @@ const { chromium } = require("playwright-core"),
           !document.querySelector("#roadAction").disabled && document.querySelector("#roadAction").getAttribute("aria-label") ===
           "START GAME",
       );
+      // The reveal fills the viewport even when the buttons are in a narrower column.
+      const banner = await p.locator("#roadStage canvas").boundingBox();
+      assert(Math.abs(banner.x) < 1 && Math.abs(banner.width - p.viewportSize().width) < 1);
+      assert(await p.locator("#road").evaluate(d => d.scrollHeight === d.clientHeight));
+      await p.click("#roadBack");
+      assert(await p.isVisible('#roadBack[aria-label="Standings"]'));
       assert.deepEqual(errors, []);
       await p.close();
     }

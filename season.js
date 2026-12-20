@@ -395,7 +395,7 @@ function initRoad(record) {
   onRoadCheckpoint = checkpoint;
   roadBoard = createRoadBoard();
   $("#roadBtn").onclick = () => roadBoard.open();
-  $("#trophyBtn").onclick = $("#roadCase").onclick = () => roadPanel(false);
+  $("#trophyBtn").onclick = () => roadPanel(false);
   $("#roadStats").onclick = () => roadPanel(true);
   $("#roadDone").onclick = () => $("#roadPanel").close();
   refreshRoad();

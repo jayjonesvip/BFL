@@ -2988,7 +2988,7 @@ function drawHalftime(game) {
 function stadiumBackdrop(w, h) {
   return stadiumCanvas(w, h).toDataURL();
 }
-function stadiumCanvas(w, h) {
+function stadiumCanvas(w, h, seasonBoard = false) {
   const rnd = seedStream(8315),
     px = Math.max(1.7, Math.min(w / 200, h / 296));
   const W = Math.round(w / px),
@@ -3020,8 +3020,9 @@ function stadiumCanvas(w, h) {
     box(x - 1, y - 1, 3, 3, snow);
   }
   const grass = R(H * (portrait ? 0.774 : 0.746)),
-    horizon = R(H * 0.575),
-    sun = R(Math.min(H * 0.094, W * 0.089)),
+    // On the season board, frame the skyline behind the title and the crowd behind the tiles.
+    horizon = R(H * (seasonBoard ? 0.165 : 0.575)),
+    sun = R(Math.min(H * (seasonBoard ? 0.046 : 0.094), W * 0.089)),
     sx = R(W * (portrait ? 0.84 : 0.749)),
     sy = horizon - sun * (portrait ? 1.55 : 1.07);
   const sky = c.createLinearGradient(0, 0, 0, horizon);
@@ -3089,7 +3090,7 @@ function stadiumCanvas(w, h) {
         roof =
           horizon -
           R(
-            (0.015 + rnd() * 0.1) *
+            (0.015 + rnd() * (seasonBoard ? 0.038 : 0.1)) *
               H *
               (Math.abs(x - cx) < W * 0.155 ? 0.6 : 1),
           ) +
@@ -3115,7 +3116,7 @@ function stadiumCanvas(w, h) {
     const far = portrait ? 0.43 : 0.39;
     for (const rear of [true, false]) {
       const x = R(cx + side * W * (far - (rear ? 0.052 : 0))),
-        y = R(H * (rear ? 0.48 : portrait ? 0.32 : 0.298));
+        y = R(H * (seasonBoard ? (rear ? 0.115 : 0.042) : rear ? 0.48 : portrait ? 0.32 : 0.298));
       const cell = rear ? 2 : portrait ? 3 : 5,
         cols = rear ? 7 : portrait ? 8 : 11,
         rows = rear ? 3 : 4;
@@ -3152,7 +3153,7 @@ function stadiumCanvas(w, h) {
     "#68bacc",
     "#47b9aa",
   ];
-  const edge = (x) => R(horizon + 9 - ((x - cx) / cx) ** 2 * H * 0.139);
+  const edge = (x) => R(horizon + 9 - ((x - cx) / cx) ** 2 * H * (seasonBoard ? 0.065 : 0.139));
   for (let x = 0; x < W; x++) {
     const top = edge(x),
       split = R((top + grass) * 0.51);

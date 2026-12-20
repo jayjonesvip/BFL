@@ -1,15 +1,10 @@
 /* Coach’s Office shares the menu palette and opens above either team picker. */
-#officeBtn,
-#roadOffice {
+#officeBtn {
   color: var(--mint);
   white-space: nowrap;
 }
 main.live #officeBtn {
   display: none !important;
-}
-#roadNav #roadOffice {
-  white-space: normal;
-  line-height: 1.15;
 }
 #office {
   width: min(96vw, 970px);

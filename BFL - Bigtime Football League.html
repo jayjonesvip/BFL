@@ -1053,7 +1053,7 @@ summary:hover .match-line {
  #mast{width:min(85vw,64dvh);min-width:min(88vw,320px);gap:14px}
 }
 .game-mode {display:block;background:#0c263d;color:var(--mint);text-transform:uppercase;text-align:center;letter-spacing:.09em;font-size:13px;padding:5px}
-#road,#roadPanel {
+#roadPanel {
   padding:0;
   color:var(--paper);
   font-family:var(--type);
@@ -1063,13 +1063,64 @@ summary:hover .match-line {
   max-width:100vw;
   border-radius:8px;
 }
-#road{width:min(99vw,calc((100dvh - 92px)*1.37142),1180px)}
-@media(max-aspect-ratio:9/10){
-  #road{width:min(100vw,calc((100dvh - 92px)*.54545))}
+#roadPanel::backdrop{background:#020b19e8;backdrop-filter:blur(6px)}
+/* Size the interactive surface independently from the edge-to-edge stadium. */
+#road {
+  --board-ratio: 1.37142;
+  --nav-height: clamp(56px,8dvh,78px);
+  --stage-width: min(100%,calc((100cqh - var(--nav-height)) * var(--board-ratio)),1240px);
+  position:fixed;
+  inset:0;
+  margin:0;
+  width:100%;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border:0;
+  border-radius:0;
+  overflow:hidden;
+  background:#061426;
+  font-family:var(--type);
+  color:var(--paper);
+  container-type:size;
 }
-#road::backdrop,#roadPanel::backdrop{background:#020b19e8;backdrop-filter:blur(6px)}
-#roadStage{position:relative}
-#roadStage canvas{width:100%;aspect-ratio:auto;box-shadow:none;outline:none}
+#road[open] {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+#road::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(#031227cf 4%,#06182e70 11%,#04162be3 23%,#04162be3 70%,#031627a8 85%),
+    var(--stadium,none) center / 100% 100%;
+  image-rendering:pixelated;
+  pointer-events:none;
+}
+#roadStage {
+  position:relative;
+  width:var(--stage-width);
+  flex:none;
+}
+#roadStage canvas {
+  width:100%;
+  aspect-ratio:auto;
+  background:transparent;
+  box-shadow:none;
+  outline:none;
+}
+#roadStage canvas.matchup {
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:calc(100vw + env(safe-area-inset-left) + env(safe-area-inset-right));
+  height:100%;
+}
 #roadStage button{position:absolute;border:0;box-shadow:none;background:none;min-height:0;padding:0}
 #roadStage button:hover{box-shadow:0 0 10px #ffe79780}
 #roadStage button:focus-visible{outline-offset:0}
@@ -1081,9 +1132,53 @@ summary:hover .match-line {
 }
 #roadDetails .stat-views button {min-height: 38px}
 #roadDetails .past-game {line-height: 1.3}
-#roadNav{display:flex;justify-content:center;padding:8px;gap:6px;background:#0c2338}
-#roadNav button{font-size:clamp(13px,3.6vw,17px);min-height:40px;padding:6px 3px;flex:1;max-width:240px}
-#roadNav #roadRestart {color:var(--amber);flex:1.4;line-height:1.15}
+#roadNav {
+  display:flex;
+  width:var(--stage-width);
+  height:var(--nav-height);
+  flex:none;
+  justify-content:center;
+  align-items:center;
+  gap:clamp(5px,1vw,12px);
+  padding-inline:calc(var(--stage-width) / 30);
+}
+#roadNav button {
+  flex:1;
+  max-width:280px;
+  min-width:0;
+  min-height:44px;
+  height:calc(100% - 10px);
+  padding:4px 2px;
+  gap:7px;
+  font-size:clamp(13px,2.25dvh,20px);
+  line-height:1.15;
+  letter-spacing:.02em;
+  background:linear-gradient(#19384f,#10283e);
+  border:1px solid #41647e;
+  border-radius:4px;
+  box-shadow:inset 0 2px #ffffff0a;
+}
+#roadNav button:is(:hover,:focus-visible){border-color:var(--mint);background:#20485c}
+#roadNav svg {width:1.2em;height:1.2em;flex:none}
+#roadRestart svg {stroke:var(--amber)}
+#roadStatus {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+@media(max-aspect-ratio:9/10) {
+  #road {--board-ratio:.54545; --nav-height:clamp(62px,8.5dvh,86px)}
+  #roadNav {width:min(100%,620px);padding-inline:2.5%;gap:1.5%}
+  #roadNav:has(#roadRestart:not([hidden])) :is(#roadOffice,#roadStats) {flex:1.24}
+  #roadNav button {flex-direction:column;gap:5px;font-size:clamp(11px,3.22vw,19px);white-space:nowrap}
+  #roadNav svg {width:1.4em;height:1.4em}
+}
+@media(min-aspect-ratio:9/10) and (max-height:520px) {
+  #roadNav {width:min(100%,600px);gap:5px}
+  #roadNav button {gap:4px}
+}
 #review #saveHighlight {background:var(--mint);color:var(--ink);white-space:nowrap}
 #review #saveHighlight:disabled {background:#183950;color:var(--mint)}
 #confirmAction,#reel {
@@ -1123,7 +1218,6 @@ summary:hover .match-line {
 @media (max-height:800px){
   #mast {gap:14px;padding:10px 0}
 }
-#roadStatus:not(:empty){padding:1px 0 6px;text-align:center;font-size:15px;color:var(--mint)}
 #roadPanel{width:min(94vw,496px);max-height:90dvh}
 #roadPanel header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-left:4px solid var(--mint);background:#163952;text-transform:uppercase;font-size:22px}
 #roadDone{background:var(--amber);color:var(--ink);font-size:16px}
@@ -1530,17 +1624,12 @@ main.city-list:not(.live) #matchup-art{display:none}
 main.city-list:not(.live){width:min(100vw,calc((100dvh - 75px)*352/540))}
 
 /* Coach’s Office shares the menu palette and opens above either team picker. */
-#officeBtn,
-#roadOffice {
+#officeBtn {
   color: var(--mint);
   white-space: nowrap;
 }
 main.live #officeBtn {
   display: none !important;
-}
-#roadNav #roadOffice {
-  white-space: normal;
-  line-height: 1.15;
 }
 #office {
   width: min(96vw, 970px);
@@ -2515,11 +2604,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="roadWins"></div>
   </div>
   <div id="roadNav">
-    <button id="roadHome">Home</button>
-    <button id="roadOffice" aria-haspopup="dialog">Coach’s Office</button>
-    <button id="roadStats">Season stats</button>
-    <button id="roadRestart" hidden>Restart / Change team</button>
-    <button id="roadCase">Trophy case</button>
+    <button id="roadHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg><span>Home</span></button>
+    <button id="roadOffice" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 11l4 4m0-4-4 4m7 2v-6l-2 2m2-2 2 2"/></svg>Coach’s Office</button>
+    <button id="roadStats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 17v-5h3v5m3 0V8h3v9m3 0V3h3v14"/></svg>Season stats</button>
+    <button id="roadRestart" hidden title="Restart or change team" aria-label="Restart or change team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .6 6"/></svg>Restart</button>
   </div>
   <div id="roadStatus" aria-live="polite"></div>
 </dialog>
@@ -2528,7 +2616,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.43+eb680f311e</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.44+a97381fc78</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -14065,7 +14153,7 @@ function drawHalftime(game) {
 function stadiumBackdrop(w, h) {
   return stadiumCanvas(w, h).toDataURL();
 }
-function stadiumCanvas(w, h) {
+function stadiumCanvas(w, h, seasonBoard = false) {
   const rnd = seedStream(8315),
     px = Math.max(1.7, Math.min(w / 200, h / 296));
   const W = Math.round(w / px),
@@ -14097,8 +14185,9 @@ function stadiumCanvas(w, h) {
     box(x - 1, y - 1, 3, 3, snow);
   }
   const grass = R(H * (portrait ? 0.774 : 0.746)),
-    horizon = R(H * 0.575),
-    sun = R(Math.min(H * 0.094, W * 0.089)),
+    // On the season board, frame the skyline behind the title and the crowd behind the tiles.
+    horizon = R(H * (seasonBoard ? 0.165 : 0.575)),
+    sun = R(Math.min(H * (seasonBoard ? 0.046 : 0.094), W * 0.089)),
     sx = R(W * (portrait ? 0.84 : 0.749)),
     sy = horizon - sun * (portrait ? 1.55 : 1.07);
   const sky = c.createLinearGradient(0, 0, 0, horizon);
@@ -14166,7 +14255,7 @@ function stadiumCanvas(w, h) {
         roof =
           horizon -
           R(
-            (0.015 + rnd() * 0.1) *
+            (0.015 + rnd() * (seasonBoard ? 0.038 : 0.1)) *
               H *
               (Math.abs(x - cx) < W * 0.155 ? 0.6 : 1),
           ) +
@@ -14192,7 +14281,7 @@ function stadiumCanvas(w, h) {
     const far = portrait ? 0.43 : 0.39;
     for (const rear of [true, false]) {
       const x = R(cx + side * W * (far - (rear ? 0.052 : 0))),
-        y = R(H * (rear ? 0.48 : portrait ? 0.32 : 0.298));
+        y = R(H * (seasonBoard ? (rear ? 0.115 : 0.042) : rear ? 0.48 : portrait ? 0.32 : 0.298));
       const cell = rear ? 2 : portrait ? 3 : 5,
         cols = rear ? 7 : portrait ? 8 : 11,
         rows = rear ? 3 : 4;
@@ -14229,7 +14318,7 @@ function stadiumCanvas(w, h) {
     "#68bacc",
     "#47b9aa",
   ];
-  const edge = (x) => R(horizon + 9 - ((x - cx) / cx) ** 2 * H * 0.139);
+  const edge = (x) => R(horizon + 9 - ((x - cx) / cx) ** 2 * H * (seasonBoard ? 0.065 : 0.139));
   for (let x = 0; x < W; x++) {
     const top = edge(x),
       split = R((top + grass) * 0.51);
@@ -15402,7 +15491,7 @@ function initRoad(record) {
   onRoadCheckpoint = checkpoint;
   roadBoard = createRoadBoard();
   $("#roadBtn").onclick = () => roadBoard.open();
-  $("#trophyBtn").onclick = $("#roadCase").onclick = () => roadPanel(false);
+  $("#trophyBtn").onclick = () => roadPanel(false);
   $("#roadStats").onclick = () => roadPanel(true);
   $("#roadDone").onclick = () => $("#roadPanel").close();
   refreshRoad();
@@ -15542,9 +15631,7 @@ function createRoadBoard() {
     noticeTime,
     milestone,
     save,
-    frameId,
-    portrait,
-    images;
+    frameId;
   const narrow = matchMedia("(max-aspect-ratio: 9/10)");
   function helmet(i, x, y, w, flip = false) {
     ctx.save();
@@ -15567,9 +15654,8 @@ function createRoadBoard() {
   let W,
     H,
     C,
+    bleed = 0,
     mobile,
-    bg,
-    wideBg,
     base,
     begin = null,
     mode = "board",
@@ -15730,26 +15816,11 @@ function createRoadBoard() {
         );
       }
   }
-  function load(src) {
-    return new Promise((ok) => {
-      const im = new Image();
-      im.onload = () => ok(im);
-      im.src = src;
-    });
-  }
   function head() {
     const label = "SEASON " + String(number).padStart(2, "0"),
       record = picking
         ? "PICK TEAM"
         : beaten.length + " W   " + s.losses + " L";
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, W, 125);
-    ctx.clip();
-    ctx.drawImage(wideBg, 0, mobile ? -83 : -114, W, mobile ? 346 : 447);
-    ctx.restore();
-    rect(0, 0, W, 104, grad(0, 104, "#03122bee", "#08162f7c"));
-    rect(0, 74, W, 45, grad(74, 45, "#03122600", navy));
     const y = mobile ? 60 : 49,
       sz = mobile ? 40 : 54;
     if (mobile) {
@@ -15872,13 +15943,18 @@ function createRoadBoard() {
     if (row.run >= 3) fire(x + w - 7, y + 7);
     rect(x + 8, y + h - 3, w - 16, 2, teams[i].uniforms[0][2]);
   }
+  function savedScore() {
+    const { q, score } = save.data;
+    return "SAVED  •  " + (q === 5 ? "OT" : "Q" + q) + "   " +
+      teams[YOU].abbr + " " + score[0] + " – " + score[1] + " " + teams[opponent].abbr;
+  }
   function leagueBar() {
     const x = mobile ? 12 : 32,
       y = mobile ? 722 : 558,
       w = W - 2 * x;
     box(x, y, w, 36, "#07192deb", "#335975", 1);
     txt("WEEK " + (s.weeks.length || 1), x + 12, y + 18, 15, gold, "left");
-    txt(headline, C, y + 18, 16, white, "center", w - 180);
+    txt(save ? savedScore() : headline, C, y + 18, 16, white, "center", w - 180);
     txt(
       s.weeks.length ? "SCORES  ›" : "",
       W - x - 12,
@@ -15891,7 +15967,7 @@ function createRoadBoard() {
     if (!mobile) {
       helmet(YOU, 63, q + 3, 56);
       txt(
-        "#" + rowFor(YOU).rank + "   " + teams[YOU].name,
+        (rowFor(YOU).rank > 0 ? "#" + rowFor(YOU).rank + "   " : "") + teams[YOU].name,
         105,
         q + 18,
         23,
@@ -15922,8 +15998,7 @@ function createRoadBoard() {
     txt("3+ STRAIGHT WINS", C + 86, cy, 14, white);
   }
   function rankings(page) {
-    ctx.drawImage(bg, 0, 0, W, H);
-    rect(0, 0, W, H, "#031227ca");
+    ctx.clearRect(0, 0, W, H);
     badge(ctx, mobile ? 48 : 82, 42, mobile ? 72 : 110);
     txt(
       "STANDINGS",
@@ -16014,9 +16089,6 @@ function createRoadBoard() {
   }
 
   function staticBoard() {
-    rect(0, 0, W, H, navy);
-    ctx.drawImage(bg, 0, 0, W, H);
-    rect(0, 0, W, H, grad(0, H, "#02132af7", "#001022ab"));
     head();
     const pad = mobile ? 12 : 32,
       w = W - pad * 2,
@@ -16074,8 +16146,8 @@ function createRoadBoard() {
     divisions.forEach((name, i) => {
       const y = mobile ? 175 + i * 136 : 178 + i * 92;
       rect(pad, y - 6, 4, 12, gold);
-      txt(name, pad + 10, y, 14, mint, "left");
-      rect(pad + 96, y, w - 96, 1, "#517584");
+      txt(name, pad + 10, y, 15, mint, "left");
+      rect(pad + 92, y, w - 92, 1, "#517584");
     });
     for (let i = 0; i < teams.length; i++) tile(i, 0);
     const ky = mobile ? 730 : 566;
@@ -16102,52 +16174,21 @@ function createRoadBoard() {
     cityCard(ctx, i, ...pos(i), i === YOU, !!power, beaten.includes(i));
   }
   function action(x, y, w, h, label, selected = true, move = 0) {
-    const color = selected ? gold : "#193950";
-    box(x, y + 5, w, h, selected ? "#a25820" : "#030c19");
-    box(
-      x,
-      y,
-      w,
-      h,
-      grad(
-        y,
-        h,
-        selected ? "#ffdd70" : "#22455f",
-        selected ? "#ffb933" : "#102b40",
-      ),
-      selected ? sun : "#426c86",
-      2,
-    );
-    txt(
-      label,
-      x + w / 2,
-      y + h / 2,
-      selected ? (mobile ? 24 : 26) : 20,
-      selected ? navy : white,
-      "center",
-      w - 60,
-    );
-    if (selected)
-      for (const side of [-1, 1])
-        for (let j = 0; j < 2; j++) {
-          const px = x + w / 2 + side * (w / 2 - 20 - j * 10 - move),
-            py = y + h / 2;
-          poly(
-            j ? "#69431e" : "#bc8123",
-            px + side * 3,
-            py - 8,
-            px - side * 3,
-            py - 8,
-            px - side * 10,
-            py,
-            px - side * 3,
-            py + 8,
-            px + side * 3,
-            py + 8,
-            px - side * 4,
-            py,
-          );
-        }
+    box(x, y, w, h, selected ? gold : grad(y, h, "#19384f", "#10283e"),
+      selected ? sun : "#41647e", 1.5, 4);
+    if (selected) {
+      const right = x + w - 2;
+      poly("#ffc043", right - 53, y + 2, right - 2, y + 2, right, y + 4,
+        right, y + h - 4, right - 2, y + h - 2, right - 66, y + h - 2);
+      for (let j = 0; j < 2; j++) {
+        const px = right - 37 + j * 12 + move, py = y + h / 2;
+        poly(j ? ink : "#a26a20", px, py - 8, px + 7, py - 8, px + 13, py,
+          px + 7, py + 8, px, py + 8, px + 6, py);
+      }
+    }
+    txt(label, x + w / 2 - (selected ? 13 : 0), y + h / 2,
+      selected ? (mobile ? 24 : 26) : 20, selected ? navy : white,
+      "center", w - (selected ? 94 : 30));
   }
   function bar(active, lock, t) {
     const pad = mobile ? 12 : 32,
@@ -16330,8 +16371,8 @@ function createRoadBoard() {
       );
   }
   function showdown(i, u) {
-    ctx.drawImage(bg, 0, 0, W, H);
-    rect(0, 0, W, H, grad(0, H, "#050c23ab", "#05112a18"));
+    ctx.clearRect(-bleed, 0, W + 2 * bleed, H);
+    const half = C + bleed;
     let v = ease((u - 55) / 375),
       a = ease((u - 400) / 250);
     const top = mobile ? 191 : 145,
@@ -16368,7 +16409,7 @@ function createRoadBoard() {
     );
     for (let side of [-1, 1]) {
       ctx.save();
-      ctx.translate(C + side * (1 - v) * (C + 120), mid);
+      ctx.translate(C + side * (1 - v) * (half + 120), mid);
       ctx.scale(side, 1);
       poly(
         grad(
@@ -16379,15 +16420,15 @@ function createRoadBoard() {
         ),
         32,
         -h / 2,
-        C + 40,
+        half + 40,
         -h / 2,
-        C + 40,
+        half + 40,
         h / 2,
         -32,
         h / 2,
       );
-      for (let j = 0; j < 13; j++) {
-        let x = 46 + ((j * 39 + u * 0.04) % (C + 55));
+      for (let j = 0; j < Math.ceil((half + 55) / 39); j++) {
+        const x = 46 + j * 39 + ((u * 0.04) % 39);
         poly(
           "#ffffff0c",
           x,
@@ -16400,17 +16441,17 @@ function createRoadBoard() {
           h / 2,
         );
       }
-      rect(32, -h / 2, C, 4, side === 1 ? shade(rgb, 0.65) : "#d3e2f7");
+      rect(32, -h / 2, half, 4, side === 1 ? shade(rgb, 0.65) : "#d3e2f7");
       rect(
         -32,
         h / 2 - 3,
-        C + 44,
+        half + 44,
         4,
         side === 1 ? shade(rgb, 0.65) : "#d3e2f7",
       );
       for (let j = 0; j < 32; j++) {
         const x =
-          45 + ((rnd() * (C + 170) - ((u * 0.65) % 180) + 180) % (C + 120));
+          45 + ((rnd() * (half + 170) - ((u * 0.65) % 180) + 180) % (half + 120));
         rect(
           x,
           -h / 2 + 10 + rnd() * (h - 20),
@@ -16427,7 +16468,7 @@ function createRoadBoard() {
         C +
         side *
           ((mobile ? 125 : 218) +
-            (1 - v) * (C + 200) -
+            (1 - v) * (half + 200) -
             Math.sin(clamp((u - 370) / 170) * Math.PI) * 14);
       const yy = mid - size * 0.46;
       ctx.fillStyle = "#04111f88";
@@ -16603,13 +16644,15 @@ function createRoadBoard() {
     ctx.restore();
   }
   function paint(t, elapsed = -1) {
-    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    ctx.setTransform(2, 0, 0, 2, bleed * 2, 0);
     ctx.imageSmoothingEnabled = false;
     if (mode === "standings") return;
     if (mode === "champion") return celebration(t);
     const win = order.at(-1),
       u = elapsed - switchAt;
     if (u < 240) {
+      // The full-screen stadium sits behind the transparent board.
+      ctx.clearRect(-bleed, 0, W + 2 * bleed, H);
       ctx.drawImage(base, 0, 0, W, H);
       const index = times.findLastIndex((x) => x <= elapsed),
         id = index < 0 ? opponent : order[index],
@@ -16630,15 +16673,15 @@ function createRoadBoard() {
       if (mode === "board" && milestone && t - noticeTime < 2350)
         banner(t - noticeTime);
     }
-    const x = ((u + 240) / 480) * (W + H * 0.32 + 360) - 200;
+    const x = ((u + 240) / 480) * (W + 2 * bleed + H * 0.32 + 360) - 200 - bleed;
     if (u >= -240) {
       ctx.save();
       if (u < 240) {
         ctx.beginPath();
-        ctx.moveTo(-1, 0);
+        ctx.moveTo(-bleed - 1, 0);
         ctx.lineTo(x + 50, 0);
         ctx.lineTo(x + 50 - H * 0.32, H);
-        ctx.lineTo(-1, H);
+        ctx.lineTo(-bleed - 1, H);
         ctx.clip();
       }
       showdown(win, u);
@@ -16730,8 +16773,7 @@ function createRoadBoard() {
   }
   function celebration(t) {
     const time = t - noticeTime;
-    ctx.drawImage(bg, 0, 0, W, H);
-    rect(0, 0, W, H, "#0313288c");
+    ctx.clearRect(0, 0, W, H);
     const rnd = seedStream(17);
     for (let j = 0; j < 155; j++) {
       const x = (rnd() * W + 20 * Math.sin(time * 0.002 + j)) % W,
@@ -16808,6 +16850,7 @@ function createRoadBoard() {
     order.push(opponent);
     begin = performance.now();
     mode = "spin";
+    fitMatchup();
     buttons();
     statusText.textContent = "Drawing opponent";
     music();
@@ -16827,22 +16870,36 @@ function createRoadBoard() {
     if (opponent >= 0) return playRoad();
     drawOpponent();
   }
+  // Extend the reveal beyond the board without stretching helmets or moving hit targets.
+  function fitMatchup() {
+    if (mode !== "spin" && mode !== "result") return;
+    cv.classList.add("matchup");
+    const scale = stage.getBoundingClientRect().width / W;
+    if (!scale) return;
+    bleed = max(0, Math.ceil((cv.getBoundingClientRect().width / scale - W) / 2));
+    const width = 2 * (W + 2 * bleed);
+    if (cv.width !== width) cv.width = width;
+  }
   function layout() {
     mobile = narrow.matches;
     W = mobile ? 480 : 960;
     H = mobile ? 880 : 700;
     C = W / 2;
+    bleed = 0;
+    cv.classList.remove("matchup");
+    stage.style.aspectRatio = W + " / " + H;
     cv.width = W * 2;
     cv.height = H * 2;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    bg = mobile ? portrait : wideBg;
+    ctx.clearRect(0, 0, W, H);
     if (mode === "standings") rankings(rankPage);
     else staticBoard();
     base = document.createElement("canvas");
     base.width = cv.width;
     base.height = cv.height;
     base.getContext("2d").drawImage(cv, 0, 0);
+    fitMatchup();
     buttons();
     if (mode === "champion") controls(draw, C - 145, H - 80, 290, 53);
     cv.setAttribute(
@@ -16917,23 +16974,12 @@ function createRoadBoard() {
     begin = null;
     $("#roadStats").hidden = picking;
     $("#roadRestart").hidden = picking || champ;
-    $("#roadHome").textContent = fresh ? "Back" : "Home";
-    statusText.textContent =
-      save && !picking
-        ? "Saved • " +
-          (save.data.q === 5 ? "OT" : "Q" + save.data.q) +
-          " • " +
-          save.data.score.join(" – ")
-        : "";
+    $("#roadHome span").textContent = fresh ? "Back" : "Home";
+    statusText.textContent = save && !picking ? savedScore() : "";
     stage.prepend(cv);
     if (!dialog.open) dialog.showModal();
     if (celebrate && champ) music();
-    images ??= Promise.all([
-      load(stadiumBackdrop(960, 700)),
-      load(stadiumBackdrop(480, 880)),
-      document.fonts.load("30px Anton"),
-    ]);
-    [wideBg, portrait] = await images;
+    await document.fonts.load("30px Anton");
     if (!dialog.open) return;
     cancelAnimationFrame(frameId);
     noticeTime = performance.now();
@@ -17006,6 +17052,17 @@ function createRoadBoard() {
     if (mode === "standings") open();
     else close();
   };
+  // Redraw only on size changes. The artwork spans the entire dialog, even on ultrawide screens.
+  let artSize = "";
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    const size = width + "x" + height;
+    if (!width || !height || size === artSize) return;
+    if (base) fitMatchup();
+    const art = stadiumCanvas(width, height, true);
+    dialog.style.setProperty("--stadium", "url(" + art.toDataURL() + ")");
+    artSize = size;
+  }).observe(dialog);
   narrow.addEventListener("change", () => {
     if (dialog.open && base) layout();
   });
