@@ -180,7 +180,7 @@ function playSummary() {
   resultRibbon(title, detail, color, g.age+2, toastDuration()+2, y, false, size);
 }
 
-// The booth sits below the score bug and never follows the field camera.
+// The booth sits above the field and never follows the field camera.
 function drawBooth() {
   const moment = g.boothCall || g.moment;
   if (!moment?.announce || (mode !== "live" && mode !== "dead")) return;
@@ -195,7 +195,7 @@ function drawBooth() {
   c.save();
   c.translate(
     x + (moment.right ? 1 : -1) * 336 * scale * (1 - anim) ** 3,
-    (mobileField ? 18 : 23) - fieldInset(),
+    3 - fieldInset(),
   );
   c.scale(scale, scale);
   c.textAlign = "left";
@@ -615,14 +615,15 @@ function panel(x, y, w, h, r, fill, stroke) {
     ctx.stroke();
   }
 }
+function downAndDistance() {
+  const distance = g.line === 0 || g.line === 800
+    ? "GOAL" : Math.round(Math.abs(g.line - g.spot) / 8);
+  return ["", "1ST", "2ND", "3RD", "4TH"][g.down] + " & " + distance;
+}
 function playHeader(left, width, who) {
   const attack = who === g.off;
   const home = club(0),
     away = club(1);
-  const toGo =
-    g.line === 0 || g.line === 800
-      ? "GOAL"
-      : Math.round(Math.abs(g.line - g.spot) / 8);
   const yards = yard(g.spot, g.off);
   const field =
     yards === 50
@@ -669,7 +670,7 @@ function playHeader(left, width, who) {
     101,
   );
   lettering(
-    ["", "1ST", "2ND", "3RD", "4TH"][g.down] + " & " + toGo,
+    downAndDistance(),
     128,
     19.2,
     9.3,
@@ -1553,7 +1554,7 @@ function playerShields(cam, carrier, defender) {
   const zoom = runZoom(), inset = 1 - 1 / zoom;
   const left = -pad + (runCamera.x + pad) * inset + 10 * size;
   const right = left + viewWidth() / zoom - 20 * size;
-  const top = (23 * (mobileField ? scoreScale : 1) - fieldInset()) / zoom +
+  const top = (2 - fieldInset()) / zoom +
     runCamera.y * inset + 18 * size;
   const age = g.shieldAt == null ? -1 : g.frame - g.shieldAt;
   const pop = !quietMotion.matches && mode === "live" && age >= 0 && age < 16
@@ -1561,7 +1562,7 @@ function playerShields(cam, carrier, defender) {
   function position(a, color) {
     const lift = g.highCatch?.a === a ? g.highCatch.lift : jumpHeight(a);
     const anchor = clamp(a.x - cam, left, right), tip = 47 + a.y - lift - 19;
-    // A high catch on the top sideline can put a crest behind the score strip.
+    // A high catch on the top sideline can put a crest above the visible field.
     // Move it beside the helmet before testing for a collision with another crest.
     const offset = clamp((top - tip) * 3, 0, 16);
     const x = anchor < 128 ? anchor + offset : anchor - offset;
@@ -1754,107 +1755,76 @@ function routePointer(a, cam, color = receiverInk) {
   lettering(last(a.p), px, cy, 7, black, "center", 20);
   if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);
 }
+// Full-width broadcast strip. Coordinates use the wide field's 398-unit
+// grid, with a shorter version for phones, classic view and recorded clips.
 function gameBar() {
-  const w = viewWidth(),
-    l = -fieldPad(),
-    wide = w > 340,
-    sw = wide ? 100 : 71;
-  rect(l, 0, w, 21, black);
-  for (let i = 0; i < 2; i++) {
-    const team = club(i),
-      d = dir(i),
-      edge = l + w * i,
-      end = edge + d * sw;
-    const color = team.uniforms[0][2];
-    const plate = surface("score" + i + "-" + sw, sw * 2, 40, (c, r) => {
-      if (i) {
-        c.translate(sw * 2, 0);
-        c.scale(-1, 1);
-      }
-      r(0, 0, sw * 2, 40, shade(color, -0.33));
-      for (let j = 0; j < sw * 2; j += 5)
-        r(j, 0, 5, 40, "rgba(0,8,27," + j / (sw * 4) + ")");
-      for (let j = 0; j < 40; j++) {
-        r(sw * 2 - 50 - j * 0.19, j, 58, 1, "#02061269");
-        r(sw * 2 - 51 - j * 0.19, j, 1, 1, "#ffffff45");
-        if (sw === 100)
-          for (let k = 0; k < 3; k++)
-            r(110 + k * 11 - j * 0.34, j, 5, 1, "#ffffff15");
-      }
-      r(0, 0, sw * 2, 2, "#ffffff37");
-      r(0, 29, sw * 2, 10, "#0004191e");
-    });
-    ctx.drawImage(plate, i ? end : edge, 0, sw, 20);
-    rect(
-      i ? end : edge,
-      19,
-      sw,
-      1.5,
-      i === g.off ? yellow : shade(color, 0.25),
-    );
-    if (mobileField) {
-      ctx.save();
-      ctx.scale(1, 1 / scoreScale);
-      helmet(selected[i], edge + d * 12, 0.6, 15, !!i);
-      ctx.restore();
-    } else helmet(selected[i], edge + d * 12, 1, 19, !!i);
-    lettering(
-      team.abbr,
-      edge + d * 24,
-      i && g.rival ? 6.5 : 10,
-      8.5,
-      white,
-      i ? "right" : "left",
-      sw - 51,
-    );
-    if (i && g.rival)
-      lettering(g.rival.handle, edge + d * 24, 15, 5, white, "right", sw - 47);
-    lettering(g.score[i], end - d * 13, 10, mobileField ? 12 : 11, white, "center", 20);
-    if (i === g.off) arrow(end + d * 2, 10, d, yellow, 3);
-  }
-  const kick =
-    ["kick", "airKick"].includes(mode) ||
-    (mode === "dead" && !g.carrier && goalKick());
-  const msg = g.loose
-    ? "FUMBLE"
-    : g.fumbleReturn
-      ? "FUMBLE RET"
-      : kick
-        ? { kickoff: "KICKOFF", punt: "PUNT", fg: "FIELD GOAL", pat: "PAT" }[
-            g.kind
-          ]
-        : g.returning
-          ? g.pickReturn
-            ? "INT RETURN"
-            : g.kind === "punt"
-              ? "PUNT RET"
-              : "KICK RET"
-          : ["", "1ST", "2ND", "3RD", "4TH"][g.down] +
-            " & " +
-            ([0, 800].includes(g.line)
-              ? "GOAL"
-              : Math.round(Math.abs(g.line - g.spot) / 8));
+  const w = viewWidth(), h = scoreBarHeight();
+  // Keep helmets round even when a replay uses a shorter canvas.
+  const artScale = (w / 398) / (h / 21);
+  const centerY = 10.5 / artScale;
+  const gold = "#ffce52", ink = "#071322", pale = "#bdd9ea";
+  const kick = mode === "kick" || mode === "airKick";
+  const msg = g.loose ? "FUMBLE"
+    : g.fumbleReturn ? "FUMBLE RET"
+    : kick ? { kickoff: "KICKOFF", punt: "PUNT", fg: "FIELD GOAL", pat: "PAT" }[g.kind]
+    : g.returning ? (g.pickReturn ? "INT RETURN" : g.kind === "punt" ? "PUNT RET" : "KICK RET")
+    : downAndDistance();
   const dist = yard(g.spot, g.off);
-  const m = wide ? 1 : 0.77;
-  rect(128 - 88 * m, 3, 22 * m, 14, "#153844");
-  rect(128 - 24 * m, 2, 69 * m, 16, "#10263a");
-  lettering(g.q === 5 ? "OT" : "Q" + g.q, 128 - 77 * m, 10, 7, sky, "center");
-  lettering(clock(), 128 - 48 * m, 10, 9.3, white, "center", 32 * m);
-  rect(128 - 25 * m, 4, 1, 12, "#35546e");
-  lettering(msg, 128 + 10 * m, 10, 8.5, yellow, "center", 60 * m);
-  rect(128 + 45 * m, 4, 1, 12, "#35546e");
-  lettering(
-    dist === 50
-      ? "MIDFIELD"
-      : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist)),
-    128 + 68 * m,
-    10,
-    6.8,
-    white,
-    "center",
-    35 * m,
-  );
+  const spot = dist === 50 ? "MIDFIELD"
+    : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist));
+
+  function slant(x, width, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x + 5, 0);
+    ctx.lineTo(x + width, 0);
+    ctx.lineTo(x + width - 5, 21);
+    ctx.lineTo(x, 21);
+    ctx.fill();
+  }
+  function text(s, x, size, color, limit) {
+    lettering(s, x, 10, size, color, "center", limit);
+  }
+  ctx.save();
+  ctx.translate(128, 212);
+  ctx.scale(w / 398, h / 21);
+  rect(-199, 0, 398, 21, ink);
+  ctx.save();
+  ctx.scale(1, artScale);
+  badge(ctx, -179, centerY, 34);
+  ctx.restore();
+  for (let i = 0; i < 2; i++) {
+    const x = -158 + i * 83, team = club(i), primary = team.uniforms[0][2];
+    const fill = ctx.createLinearGradient(x, 0, x + 85, 21);
+    fill.addColorStop(0, shade(primary, -0.35));
+    fill.addColorStop(0.6, shade(primary, 0.05));
+    fill.addColorStop(1, shade(primary, -0.42));
+    slant(x, 85, fill);
+    for (let j = 0; j < 3; j++) slant(x + 62 + j * 5, 8, "#ffffff16");
+    rect(x + 5, 0, 80, 1, "#ffffff44");
+    ctx.save();
+    ctx.scale(1, artScale);
+    helmet(selected[i], x + 14, centerY - 11, 22);
+    ctx.restore();
+    if (i && g.rival) {
+      lettering(team.abbr, x + 39, 6, 7, white, "center", 24);
+      lettering(g.rival.handle, x + 39, 15, 5, white, "center", 28);
+    } else text(team.abbr, x + 39, 9.2, white, 25);
+    text(g.score[i], x + 67, 13, white, 21);
+    if (i === g.off) {
+      rect(x + 4, 19, 74, 1.5, gold);
+      arrow(x + 26, 10, 1, gold, 2.3);
+    }
+  }
+  text(g.q === 5 ? "OT" : "Q" + g.q, 25, 8, pale, 20);
+  text(clock(), 57, 11.4, white, 34);
+  rect(82, 4, 1, 13, "#315269");
+  text(spot, 103, 7, pale, 33);
+  slant(123, 76, gold);
+  text(msg, 161, 10, ink, 64);
+  ctx.restore();
 }
+
 function kickGauge(aim) {
   const i = g.kicker,
     v = g.meter,

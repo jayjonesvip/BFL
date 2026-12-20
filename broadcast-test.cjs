@@ -88,6 +88,32 @@ const { chromium } = require("playwright-core"),
     };
     for (const wide of [true, false]) {
       const key = wide ? "W" : "N";
+      const strip = await p.evaluate((wide) => {
+        wideField = wide;
+        newGame();
+        drive(0, 224);
+        g.calls = [1, 5];
+        lineup();
+        g.down = 3;
+        g.line = 272;
+        const labels = [], original = lettering;
+        lettering = (...args) => {
+          const [text, x, y] = args, m = ctx.getTransform();
+          const row = (m.d * y + m.f) * viewHeight() / canvas.height;
+          if (row > viewHeight() - 42 && row < viewHeight() - 12)
+            labels.push([text, (m.a * x + m.e) / canvas.width]);
+          original(...args);
+        };
+        try {
+          render();
+          return [club(0).abbr, club(1).abbr, clock(), labels];
+        } finally {
+          lettering = original;
+        }
+      }, wide);
+      const [home, away, time, labels] = strip;
+      assert.deepEqual(labels.map(([s]) => s), [home, 0, away, 0, "Q1", time, "OWN 28", "3RD & 6"]);
+      assert(labels.at(-1)[1] > 0.9);
       const preview = await p.evaluate((wide) => {
         wideField = wide;
         newGame();
@@ -210,7 +236,7 @@ const { chromium } = require("playwright-core"),
           runner.y = d.y = 3;
           render();
           const sideline = markers.slice(-2);
-          trace.push(sideline.every(m => m.y - 18 + fieldInset() >= 21),
+          trace.push(sideline.every(m => m.y - 18 + fieldInset() >= 0),
             Math.abs(sideline[0].x - sideline[1].x) >= 18);
           runner.y = d.y = y;
           g.transfer = { a: runner, b: g.actors[2], n: 1, t: 2 };

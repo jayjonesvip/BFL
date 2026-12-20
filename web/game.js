@@ -258,8 +258,12 @@ function inside(x, y, w, h) {
 }
 function hit(x, y, w, h, act) {
   // The field uses the original 256-pixel center as its coordinate space.
-  if (BFL_DATA.modern && g) x += ctx.getTransform().e / density;
-  y += fieldInset();
+  if (BFL_DATA.modern && g) {
+    const transform = ctx.getTransform();
+    x += transform.e / density;
+    // Pause and help use screen coordinates, even when drawn over the field.
+    y += transform.f * viewHeight() / canvas.height;
+  }
   hits.push({ x, y, w, h, act });
   return inside(x, y, w, h);
 }
@@ -383,16 +387,18 @@ function fieldCam() {
   const pad = fieldPad();
   return clamp(Math.round(g.cam), -160 + pad, 704 - pad);
 }
-function fieldInset() {
-  return ctx.canvas !== canvas ? 0 : mobileField && landscape.matches ? -fieldCrop : viewHeight() === 240 ? 16 : 0;
+// The bottom sideline is at 212 in field coordinates. Reserve space below
+// it for the scoreboard and, on desktop, the player and control strip.
+function scoreBarHeight() {
+  return viewWidth() === 398 && viewHeight() === 240 && ctx.canvas === canvas ? 29 : 22;
 }
-function scoreboard() {
-  if (mode === "call" || mode === "break" || mode === "final") return;
-  ctx.save();
-  ctx.translate(0, -fieldInset());
-  if (mobileField) ctx.scale(1, scoreScale);
-  gameBar();
-  ctx.restore();
+function playerStripY() {
+  return 212 + scoreBarHeight();
+}
+function fieldInset() {
+  if (!fieldScene() || (ctx.canvas !== canvas && overlay !== "replay")) return 0;
+  const height = ctx.canvas === canvas ? viewHeight() : 224;
+  return height - playerStripY() - (mobileField ? 0 : 12);
 }
 function field() {
   let cam = fieldCam();
@@ -418,7 +424,7 @@ function field() {
       }
     }
   }
-  rect(-fieldPad(), 212, viewWidth(), 12, navy);
+  rect(-fieldPad(), 212, viewWidth(), scoreBarHeight() + 12, navy);
 }
 function sprite(a, x, y, stance = false, reaction = -1) {
   let moving = Math.abs(a.dx) + Math.abs(a.dy) > 0.01,
@@ -476,9 +482,9 @@ function playerStrip(p, color, prefix = "", limit = 100) {
   const x = -fieldPad(), text = prefix + fieldPlayer(p);
   ctx.font = fontAt(7.1);
   const width = Math.min(limit, Math.ceil(ctx.measureText(text).width));
-  rect(x, 212, width + 9, 12, "#143546");
-  rect(x, 212, 1, 12, color);
-  lettering(text, x + 4, 218, 7.1, color, "left", limit);
+  rect(x, playerStripY(), width + 9, 12, "#143546");
+  rect(x, playerStripY(), 1, 12, color);
+  lettering(text, x + 4, playerStripY() + 6, 7.1, color, "left", limit);
 }
 function coverageBar(d) {
   const pad = fieldPad();
@@ -489,7 +495,7 @@ function coverageBar(d) {
       ? "X " + x + (z ? "   Z " + z : "")
       : z ? "Z " + z : g.hitStick ? "HIT STICK" : "";
   playerStrip(d.p, sky, "", g.flight?.tip ? 80 + pad : 100);
-  txt(action, 252 + pad, 214, yellow, "right");
+  txt(action, 252 + pad, playerStripY() + 2, yellow, "right");
 }
 function defenderClicks(cam) {
   if (overlay || g.grab) return;
@@ -658,7 +664,7 @@ function drawFieldAction(showControls = true) {
       lettering(
         "LOOSE BALL   /   BOTH TEAMS CAN RECOVER",
         128,
-        218,
+        playerStripY() + 6,
         6.5,
         yellow,
         "center",
@@ -709,23 +715,23 @@ function drawFieldAction(showControls = true) {
     const inAir = g.flight || g.transfer || (g.shotgun && !stance && g.live < g.exchange);
     playerShields(cam, inAir ? null : c, d);
     if (!mobileField && stance && playing(1 - g.off))
-      lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
+      lettering(coverages[g.coverage].name, 128, playerStripY() + 6, 6.6, sky, "center");
     const defending = coveringKick() || defendingPlay();
     if (stance && playing(1 - g.off)) defenderClicks(cam);
     if (f?.tip) {
       if (mobileField) return;
-      rect(-pad, 209, viewWidth(), 15, black);
-      rect(90, 209, 76, 15, yellow);
-      lettering("LIVE TIP!", 128, 216, 8, black, "center");
+      rect(-pad, playerStripY(), viewWidth(), 12, black);
+      rect(90, playerStripY(), 76, 12, yellow);
+      lettering("LIVE TIP!", 128, playerStripY() + 6, 8, black, "center");
       if (defending) coverageBar(d);
-      else lettering("RUN AFTER CATCH", 4 - pad, 216, 6.5, white);
+      else lettering("RUN AFTER CATCH", 4 - pad, playerStripY() + 6, 6.5, white);
       return;
     }
     if (g.pass && playing(g.off) && g.targets?.length) {
       const target = g.flight?.a || g.send || g.targets[g.target];
       routePointer(target, cam);
       if (mobileField) return;
-      rect(-pad, 209, viewWidth(), 15, black);
+      rect(-pad, playerStripY(), viewWidth(), 12, black);
       playerStrip(target.p, receiverInk, "TO ");
       txt(
         stance
@@ -736,7 +742,7 @@ function drawFieldAction(showControls = true) {
               ? "LOCKED"
               : "X THROW   Z NEXT",
         252 + pad,
-        213,
+        playerStripY() + 2,
         white,
         "right",
       );
@@ -772,7 +778,7 @@ function drawFieldAction(showControls = true) {
                 ? "Z DIVE"
                 : "X TRUCK   Z DIVE"
               : "";
-    txt(hint, 252 + pad, 214, yellow, "right");
+    txt(hint, 252 + pad, playerStripY() + 2, yellow, "right");
   }
 }
 function goalApproach() {
@@ -846,7 +852,7 @@ function goalApproach() {
       fieldPlayer(person(i, 28)) +
       (ready && playing(i) ? "    " + "X" + "  KICK" : ""),
     128,
-    214,
+    playerStripY() + 2,
     white,
   );
 }
@@ -915,21 +921,20 @@ function kickScreen() {
     playerStrip(kicking ? person(i, g.kind === "punt" ? 29 : 28) : person(1 - i, 2), yellow);
     const hint = !kicking ? "GET READY TO RETURN" : g.kind === "kickoff"
       ? "X / CLICK   ONSIDE · SQUIB · DEEP" : "X OR CLICK WHEN THE METER IS FULL";
-    lettering(hint, 252 + pad, 218, 7.1, white, "right", viewWidth() - 120);
+    lettering(hint, 252 + pad, playerStripY() + 6, 7.1, white, "right", viewWidth() - 120);
   }
 }
 // Only touch-first devices switch orientation between the menu and the game.
 const mobile = matchMedia("(pointer: coarse)");
 const compactField = matchMedia("(pointer: coarse), (orientation: portrait) and (max-width: 720px)");
 const landscape = matchMedia("(orientation: landscape)");
-// Keep field coordinates stable. Reserve extra space above the action for scenery.
-const fieldCrop = -4, scoreScale = 0.745;
 let mobileField = false;
-function fieldScreen() {
-  if (!g || overlay) return false;
+function fieldScene() {
+  if (!g) return false;
   if (g.intro && mode === "kick") return false;
   if (mode === "airKick") return !goalKick() || g.age < postStart;
-  if (mode === "dead") return !goalKick();
+  if (mode === "dead") return !!g.carrier || !goalKick();
+  if (mode === "injury") return true;
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
@@ -994,7 +999,7 @@ function showStats() {
 function render() {
   if (syncRotation() || atTitle) return;
   soundtrack.sync();
-  const onField = fieldScreen();
+  const onField = !overlay && fieldScene();
   mobileField = onField && mobile.matches;
   const wideStands = onField && !mobile.matches;
   main.classList.toggle("wide-stands", wideStands);
@@ -1046,9 +1051,14 @@ function drawGame(reviewing) {
     const pad = fieldPad();
     ctx.save();
     ctx.translate(pad, fieldInset());
-    rect(-pad, 0, viewWidth(), 224, navy);
+    rect(-pad, 0, viewWidth(), fieldScene() ? playerStripY() + 12 : 224, navy);
     if (BFL_DATA.modern && mode === "final") showFinal();
     else drawPlay(reviewing);
+    if (fieldScene()) {
+      // Keep the score fixed even when a hit shakes the camera or a celebration zooms in.
+      if (mode === "dead") rect(-pad, playerStripY(), viewWidth(), 12, navy);
+      gameBar();
+    }
     ctx.restore();
   }
 }
@@ -1135,7 +1145,6 @@ function injuryScreen() {
     "center",
     190,
   );
-  scoreboard();
 }
 function drawPlay(reviewing) {
   if (g.intro && mode === "kick" && !reviewing) return stadiumIntro();
@@ -1181,7 +1190,7 @@ function drawPlay(reviewing) {
     drawBooth();
     if (result) {
       showResult(result);
-      return scoreboard();
+      return;
     }
     if (mode === "live") returnRibbon();
     if (mode === "dead") {
@@ -1189,8 +1198,6 @@ function drawPlay(reviewing) {
       if (!reviewing || impact?.monster) playSummary();
     }
   }
-  if (!(mode === "airKick" && goalKick() && g.age >= postStart))
-    scoreboard();
 }
 function help() {
   if (overlay === "help") overlay = helpBack;

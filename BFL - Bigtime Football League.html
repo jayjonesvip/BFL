@@ -2620,7 +2620,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.40+0f7ff6f2da</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.40+573dba482a</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -9580,7 +9580,7 @@ function paintField(cam) {
     ctx.scale(1/zoom, 1/zoom);
     ctx.translate(-runCamera.x, -runCamera.y);
   }
-  const y = (mobileField ? 15 : 20) - fieldInset();
+  const y = -fieldInset();
   panorama(-pad, y, w, 34-y, cam, true);
   ctx.restore();
   for (const x of [g.snapX, g.line]) {
@@ -11355,7 +11355,7 @@ function playSummary() {
   resultRibbon(title, detail, color, g.age+2, toastDuration()+2, y, false, size);
 }
 
-// The booth sits below the score bug and never follows the field camera.
+// The booth sits above the field and never follows the field camera.
 function drawBooth() {
   const moment = g.boothCall || g.moment;
   if (!moment?.announce || (mode !== "live" && mode !== "dead")) return;
@@ -11370,7 +11370,7 @@ function drawBooth() {
   c.save();
   c.translate(
     x + (moment.right ? 1 : -1) * 336 * scale * (1 - anim) ** 3,
-    (mobileField ? 18 : 23) - fieldInset(),
+    3 - fieldInset(),
   );
   c.scale(scale, scale);
   c.textAlign = "left";
@@ -11790,14 +11790,15 @@ function panel(x, y, w, h, r, fill, stroke) {
     ctx.stroke();
   }
 }
+function downAndDistance() {
+  const distance = g.line === 0 || g.line === 800
+    ? "GOAL" : Math.round(Math.abs(g.line - g.spot) / 8);
+  return ["", "1ST", "2ND", "3RD", "4TH"][g.down] + " & " + distance;
+}
 function playHeader(left, width, who) {
   const attack = who === g.off;
   const home = club(0),
     away = club(1);
-  const toGo =
-    g.line === 0 || g.line === 800
-      ? "GOAL"
-      : Math.round(Math.abs(g.line - g.spot) / 8);
   const yards = yard(g.spot, g.off);
   const field =
     yards === 50
@@ -11844,7 +11845,7 @@ function playHeader(left, width, who) {
     101,
   );
   lettering(
-    ["", "1ST", "2ND", "3RD", "4TH"][g.down] + " & " + toGo,
+    downAndDistance(),
     128,
     19.2,
     9.3,
@@ -12728,7 +12729,7 @@ function playerShields(cam, carrier, defender) {
   const zoom = runZoom(), inset = 1 - 1 / zoom;
   const left = -pad + (runCamera.x + pad) * inset + 10 * size;
   const right = left + viewWidth() / zoom - 20 * size;
-  const top = (23 * (mobileField ? scoreScale : 1) - fieldInset()) / zoom +
+  const top = (2 - fieldInset()) / zoom +
     runCamera.y * inset + 18 * size;
   const age = g.shieldAt == null ? -1 : g.frame - g.shieldAt;
   const pop = !quietMotion.matches && mode === "live" && age >= 0 && age < 16
@@ -12736,7 +12737,7 @@ function playerShields(cam, carrier, defender) {
   function position(a, color) {
     const lift = g.highCatch?.a === a ? g.highCatch.lift : jumpHeight(a);
     const anchor = clamp(a.x - cam, left, right), tip = 47 + a.y - lift - 19;
-    // A high catch on the top sideline can put a crest behind the score strip.
+    // A high catch on the top sideline can put a crest above the visible field.
     // Move it beside the helmet before testing for a collision with another crest.
     const offset = clamp((top - tip) * 3, 0, 16);
     const x = anchor < 128 ? anchor + offset : anchor - offset;
@@ -12929,107 +12930,76 @@ function routePointer(a, cam, color = receiverInk) {
   lettering(last(a.p), px, cy, 7, black, "center", 20);
   if (out) arrow(px + (left ? 12 : -12), cy, left ? -1 : 1, black, 4);
 }
+// Full-width broadcast strip. Coordinates use the wide field's 398-unit
+// grid, with a shorter version for phones, classic view and recorded clips.
 function gameBar() {
-  const w = viewWidth(),
-    l = -fieldPad(),
-    wide = w > 340,
-    sw = wide ? 100 : 71;
-  rect(l, 0, w, 21, black);
-  for (let i = 0; i < 2; i++) {
-    const team = club(i),
-      d = dir(i),
-      edge = l + w * i,
-      end = edge + d * sw;
-    const color = team.uniforms[0][2];
-    const plate = surface("score" + i + "-" + sw, sw * 2, 40, (c, r) => {
-      if (i) {
-        c.translate(sw * 2, 0);
-        c.scale(-1, 1);
-      }
-      r(0, 0, sw * 2, 40, shade(color, -0.33));
-      for (let j = 0; j < sw * 2; j += 5)
-        r(j, 0, 5, 40, "rgba(0,8,27," + j / (sw * 4) + ")");
-      for (let j = 0; j < 40; j++) {
-        r(sw * 2 - 50 - j * 0.19, j, 58, 1, "#02061269");
-        r(sw * 2 - 51 - j * 0.19, j, 1, 1, "#ffffff45");
-        if (sw === 100)
-          for (let k = 0; k < 3; k++)
-            r(110 + k * 11 - j * 0.34, j, 5, 1, "#ffffff15");
-      }
-      r(0, 0, sw * 2, 2, "#ffffff37");
-      r(0, 29, sw * 2, 10, "#0004191e");
-    });
-    ctx.drawImage(plate, i ? end : edge, 0, sw, 20);
-    rect(
-      i ? end : edge,
-      19,
-      sw,
-      1.5,
-      i === g.off ? yellow : shade(color, 0.25),
-    );
-    if (mobileField) {
-      ctx.save();
-      ctx.scale(1, 1 / scoreScale);
-      helmet(selected[i], edge + d * 12, 0.6, 15, !!i);
-      ctx.restore();
-    } else helmet(selected[i], edge + d * 12, 1, 19, !!i);
-    lettering(
-      team.abbr,
-      edge + d * 24,
-      i && g.rival ? 6.5 : 10,
-      8.5,
-      white,
-      i ? "right" : "left",
-      sw - 51,
-    );
-    if (i && g.rival)
-      lettering(g.rival.handle, edge + d * 24, 15, 5, white, "right", sw - 47);
-    lettering(g.score[i], end - d * 13, 10, mobileField ? 12 : 11, white, "center", 20);
-    if (i === g.off) arrow(end + d * 2, 10, d, yellow, 3);
-  }
-  const kick =
-    ["kick", "airKick"].includes(mode) ||
-    (mode === "dead" && !g.carrier && goalKick());
-  const msg = g.loose
-    ? "FUMBLE"
-    : g.fumbleReturn
-      ? "FUMBLE RET"
-      : kick
-        ? { kickoff: "KICKOFF", punt: "PUNT", fg: "FIELD GOAL", pat: "PAT" }[
-            g.kind
-          ]
-        : g.returning
-          ? g.pickReturn
-            ? "INT RETURN"
-            : g.kind === "punt"
-              ? "PUNT RET"
-              : "KICK RET"
-          : ["", "1ST", "2ND", "3RD", "4TH"][g.down] +
-            " & " +
-            ([0, 800].includes(g.line)
-              ? "GOAL"
-              : Math.round(Math.abs(g.line - g.spot) / 8));
+  const w = viewWidth(), h = scoreBarHeight();
+  // Keep helmets round even when a replay uses a shorter canvas.
+  const artScale = (w / 398) / (h / 21);
+  const centerY = 10.5 / artScale;
+  const gold = "#ffce52", ink = "#071322", pale = "#bdd9ea";
+  const kick = mode === "kick" || mode === "airKick";
+  const msg = g.loose ? "FUMBLE"
+    : g.fumbleReturn ? "FUMBLE RET"
+    : kick ? { kickoff: "KICKOFF", punt: "PUNT", fg: "FIELD GOAL", pat: "PAT" }[g.kind]
+    : g.returning ? (g.pickReturn ? "INT RETURN" : g.kind === "punt" ? "PUNT RET" : "KICK RET")
+    : downAndDistance();
   const dist = yard(g.spot, g.off);
-  const m = wide ? 1 : 0.77;
-  rect(128 - 88 * m, 3, 22 * m, 14, "#153844");
-  rect(128 - 24 * m, 2, 69 * m, 16, "#10263a");
-  lettering(g.q === 5 ? "OT" : "Q" + g.q, 128 - 77 * m, 10, 7, sky, "center");
-  lettering(clock(), 128 - 48 * m, 10, 9.3, white, "center", 32 * m);
-  rect(128 - 25 * m, 4, 1, 12, "#35546e");
-  lettering(msg, 128 + 10 * m, 10, 8.5, yellow, "center", 60 * m);
-  rect(128 + 45 * m, 4, 1, 12, "#35546e");
-  lettering(
-    dist === 50
-      ? "MIDFIELD"
-      : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist)),
-    128 + 68 * m,
-    10,
-    6.8,
-    white,
-    "center",
-    35 * m,
-  );
+  const spot = dist === 50 ? "MIDFIELD"
+    : (dist > 50 ? "OPP " : "OWN ") + Math.round(Math.min(dist, 100 - dist));
+
+  function slant(x, width, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x + 5, 0);
+    ctx.lineTo(x + width, 0);
+    ctx.lineTo(x + width - 5, 21);
+    ctx.lineTo(x, 21);
+    ctx.fill();
+  }
+  function text(s, x, size, color, limit) {
+    lettering(s, x, 10, size, color, "center", limit);
+  }
+  ctx.save();
+  ctx.translate(128, 212);
+  ctx.scale(w / 398, h / 21);
+  rect(-199, 0, 398, 21, ink);
+  ctx.save();
+  ctx.scale(1, artScale);
+  badge(ctx, -179, centerY, 34);
+  ctx.restore();
+  for (let i = 0; i < 2; i++) {
+    const x = -158 + i * 83, team = club(i), primary = team.uniforms[0][2];
+    const fill = ctx.createLinearGradient(x, 0, x + 85, 21);
+    fill.addColorStop(0, shade(primary, -0.35));
+    fill.addColorStop(0.6, shade(primary, 0.05));
+    fill.addColorStop(1, shade(primary, -0.42));
+    slant(x, 85, fill);
+    for (let j = 0; j < 3; j++) slant(x + 62 + j * 5, 8, "#ffffff16");
+    rect(x + 5, 0, 80, 1, "#ffffff44");
+    ctx.save();
+    ctx.scale(1, artScale);
+    helmet(selected[i], x + 14, centerY - 11, 22);
+    ctx.restore();
+    if (i && g.rival) {
+      lettering(team.abbr, x + 39, 6, 7, white, "center", 24);
+      lettering(g.rival.handle, x + 39, 15, 5, white, "center", 28);
+    } else text(team.abbr, x + 39, 9.2, white, 25);
+    text(g.score[i], x + 67, 13, white, 21);
+    if (i === g.off) {
+      rect(x + 4, 19, 74, 1.5, gold);
+      arrow(x + 26, 10, 1, gold, 2.3);
+    }
+  }
+  text(g.q === 5 ? "OT" : "Q" + g.q, 25, 8, pale, 20);
+  text(clock(), 57, 11.4, white, 34);
+  rect(82, 4, 1, 13, "#315269");
+  text(spot, 103, 7, pale, 33);
+  slant(123, 76, gold);
+  text(msg, 161, 10, ink, 64);
+  ctx.restore();
 }
+
 function kickGauge(aim) {
   const i = g.kicker,
     v = g.meter,
@@ -17799,8 +17769,12 @@ function inside(x, y, w, h) {
 }
 function hit(x, y, w, h, act) {
   // The field uses the original 256-pixel center as its coordinate space.
-  if (BFL_DATA.modern && g) x += ctx.getTransform().e / density;
-  y += fieldInset();
+  if (BFL_DATA.modern && g) {
+    const transform = ctx.getTransform();
+    x += transform.e / density;
+    // Pause and help use screen coordinates, even when drawn over the field.
+    y += transform.f * viewHeight() / canvas.height;
+  }
   hits.push({ x, y, w, h, act });
   return inside(x, y, w, h);
 }
@@ -17924,16 +17898,18 @@ function fieldCam() {
   const pad = fieldPad();
   return clamp(Math.round(g.cam), -160 + pad, 704 - pad);
 }
-function fieldInset() {
-  return ctx.canvas !== canvas ? 0 : mobileField && landscape.matches ? -fieldCrop : viewHeight() === 240 ? 16 : 0;
+// The bottom sideline is at 212 in field coordinates. Reserve space below
+// it for the scoreboard and, on desktop, the player and control strip.
+function scoreBarHeight() {
+  return viewWidth() === 398 && viewHeight() === 240 && ctx.canvas === canvas ? 29 : 22;
 }
-function scoreboard() {
-  if (mode === "call" || mode === "break" || mode === "final") return;
-  ctx.save();
-  ctx.translate(0, -fieldInset());
-  if (mobileField) ctx.scale(1, scoreScale);
-  gameBar();
-  ctx.restore();
+function playerStripY() {
+  return 212 + scoreBarHeight();
+}
+function fieldInset() {
+  if (!fieldScene() || (ctx.canvas !== canvas && overlay !== "replay")) return 0;
+  const height = ctx.canvas === canvas ? viewHeight() : 224;
+  return height - playerStripY() - (mobileField ? 0 : 12);
 }
 function field() {
   let cam = fieldCam();
@@ -17959,7 +17935,7 @@ function field() {
       }
     }
   }
-  rect(-fieldPad(), 212, viewWidth(), 12, navy);
+  rect(-fieldPad(), 212, viewWidth(), scoreBarHeight() + 12, navy);
 }
 function sprite(a, x, y, stance = false, reaction = -1) {
   let moving = Math.abs(a.dx) + Math.abs(a.dy) > 0.01,
@@ -18017,9 +17993,9 @@ function playerStrip(p, color, prefix = "", limit = 100) {
   const x = -fieldPad(), text = prefix + fieldPlayer(p);
   ctx.font = fontAt(7.1);
   const width = Math.min(limit, Math.ceil(ctx.measureText(text).width));
-  rect(x, 212, width + 9, 12, "#143546");
-  rect(x, 212, 1, 12, color);
-  lettering(text, x + 4, 218, 7.1, color, "left", limit);
+  rect(x, playerStripY(), width + 9, 12, "#143546");
+  rect(x, playerStripY(), 1, 12, color);
+  lettering(text, x + 4, playerStripY() + 6, 7.1, color, "left", limit);
 }
 function coverageBar(d) {
   const pad = fieldPad();
@@ -18030,7 +18006,7 @@ function coverageBar(d) {
       ? "X " + x + (z ? "   Z " + z : "")
       : z ? "Z " + z : g.hitStick ? "HIT STICK" : "";
   playerStrip(d.p, sky, "", g.flight?.tip ? 80 + pad : 100);
-  txt(action, 252 + pad, 214, yellow, "right");
+  txt(action, 252 + pad, playerStripY() + 2, yellow, "right");
 }
 function defenderClicks(cam) {
   if (overlay || g.grab) return;
@@ -18199,7 +18175,7 @@ function drawFieldAction(showControls = true) {
       lettering(
         "LOOSE BALL   /   BOTH TEAMS CAN RECOVER",
         128,
-        218,
+        playerStripY() + 6,
         6.5,
         yellow,
         "center",
@@ -18250,23 +18226,23 @@ function drawFieldAction(showControls = true) {
     const inAir = g.flight || g.transfer || (g.shotgun && !stance && g.live < g.exchange);
     playerShields(cam, inAir ? null : c, d);
     if (!mobileField && stance && playing(1 - g.off))
-      lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
+      lettering(coverages[g.coverage].name, 128, playerStripY() + 6, 6.6, sky, "center");
     const defending = coveringKick() || defendingPlay();
     if (stance && playing(1 - g.off)) defenderClicks(cam);
     if (f?.tip) {
       if (mobileField) return;
-      rect(-pad, 209, viewWidth(), 15, black);
-      rect(90, 209, 76, 15, yellow);
-      lettering("LIVE TIP!", 128, 216, 8, black, "center");
+      rect(-pad, playerStripY(), viewWidth(), 12, black);
+      rect(90, playerStripY(), 76, 12, yellow);
+      lettering("LIVE TIP!", 128, playerStripY() + 6, 8, black, "center");
       if (defending) coverageBar(d);
-      else lettering("RUN AFTER CATCH", 4 - pad, 216, 6.5, white);
+      else lettering("RUN AFTER CATCH", 4 - pad, playerStripY() + 6, 6.5, white);
       return;
     }
     if (g.pass && playing(g.off) && g.targets?.length) {
       const target = g.flight?.a || g.send || g.targets[g.target];
       routePointer(target, cam);
       if (mobileField) return;
-      rect(-pad, 209, viewWidth(), 15, black);
+      rect(-pad, playerStripY(), viewWidth(), 12, black);
       playerStrip(target.p, receiverInk, "TO ");
       txt(
         stance
@@ -18277,7 +18253,7 @@ function drawFieldAction(showControls = true) {
               ? "LOCKED"
               : "X THROW   Z NEXT",
         252 + pad,
-        213,
+        playerStripY() + 2,
         white,
         "right",
       );
@@ -18313,7 +18289,7 @@ function drawFieldAction(showControls = true) {
                 ? "Z DIVE"
                 : "X TRUCK   Z DIVE"
               : "";
-    txt(hint, 252 + pad, 214, yellow, "right");
+    txt(hint, 252 + pad, playerStripY() + 2, yellow, "right");
   }
 }
 function goalApproach() {
@@ -18387,7 +18363,7 @@ function goalApproach() {
       fieldPlayer(person(i, 28)) +
       (ready && playing(i) ? "    " + "X" + "  KICK" : ""),
     128,
-    214,
+    playerStripY() + 2,
     white,
   );
 }
@@ -18456,21 +18432,20 @@ function kickScreen() {
     playerStrip(kicking ? person(i, g.kind === "punt" ? 29 : 28) : person(1 - i, 2), yellow);
     const hint = !kicking ? "GET READY TO RETURN" : g.kind === "kickoff"
       ? "X / CLICK   ONSIDE · SQUIB · DEEP" : "X OR CLICK WHEN THE METER IS FULL";
-    lettering(hint, 252 + pad, 218, 7.1, white, "right", viewWidth() - 120);
+    lettering(hint, 252 + pad, playerStripY() + 6, 7.1, white, "right", viewWidth() - 120);
   }
 }
 // Only touch-first devices switch orientation between the menu and the game.
 const mobile = matchMedia("(pointer: coarse)");
 const compactField = matchMedia("(pointer: coarse), (orientation: portrait) and (max-width: 720px)");
 const landscape = matchMedia("(orientation: landscape)");
-// Keep field coordinates stable. Reserve extra space above the action for scenery.
-const fieldCrop = -4, scoreScale = 0.745;
 let mobileField = false;
-function fieldScreen() {
-  if (!g || overlay) return false;
+function fieldScene() {
+  if (!g) return false;
   if (g.intro && mode === "kick") return false;
   if (mode === "airKick") return !goalKick() || g.age < postStart;
-  if (mode === "dead") return !goalKick();
+  if (mode === "dead") return !!g.carrier || !goalKick();
+  if (mode === "injury") return true;
   return mode === "ready" || mode === "live" || mode === "kick";
 }
 function needsRotation() {
@@ -18535,7 +18510,7 @@ function showStats() {
 function render() {
   if (syncRotation() || atTitle) return;
   soundtrack.sync();
-  const onField = fieldScreen();
+  const onField = !overlay && fieldScene();
   mobileField = onField && mobile.matches;
   const wideStands = onField && !mobile.matches;
   main.classList.toggle("wide-stands", wideStands);
@@ -18587,9 +18562,14 @@ function drawGame(reviewing) {
     const pad = fieldPad();
     ctx.save();
     ctx.translate(pad, fieldInset());
-    rect(-pad, 0, viewWidth(), 224, navy);
+    rect(-pad, 0, viewWidth(), fieldScene() ? playerStripY() + 12 : 224, navy);
     if (BFL_DATA.modern && mode === "final") showFinal();
     else drawPlay(reviewing);
+    if (fieldScene()) {
+      // Keep the score fixed even when a hit shakes the camera or a celebration zooms in.
+      if (mode === "dead") rect(-pad, playerStripY(), viewWidth(), 12, navy);
+      gameBar();
+    }
     ctx.restore();
   }
 }
@@ -18676,7 +18656,6 @@ function injuryScreen() {
     "center",
     190,
   );
-  scoreboard();
 }
 function drawPlay(reviewing) {
   if (g.intro && mode === "kick" && !reviewing) return stadiumIntro();
@@ -18722,7 +18701,7 @@ function drawPlay(reviewing) {
     drawBooth();
     if (result) {
       showResult(result);
-      return scoreboard();
+      return;
     }
     if (mode === "live") returnRibbon();
     if (mode === "dead") {
@@ -18730,8 +18709,6 @@ function drawPlay(reviewing) {
       if (!reviewing || impact?.monster) playSummary();
     }
   }
-  if (!(mode === "airKick" && goalKick() && g.age >= postStart))
-    scoreboard();
 }
 function help() {
   if (overlay === "help") overlay = helpBack;

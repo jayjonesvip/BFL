@@ -53,14 +53,15 @@ function panel(x, y, w, h, r, fill, stroke) {
     ctx.stroke();
   }
 }
+function downAndDistance() {
+  const distance = g.line === 0 || g.line === 800
+    ? "GOAL" : Math.round(Math.abs(g.line - g.spot) / 8);
+  return ["", "1ST", "2ND", "3RD", "4TH"][g.down] + " & " + distance;
+}
 function playHeader(left, width, who) {
   const attack = who === g.off;
   const home = club(0),
     away = club(1);
-  const toGo =
-    g.line === 0 || g.line === 800
-      ? "GOAL"
-      : Math.round(Math.abs(g.line - g.spot) / 8);
   const yards = yard(g.spot, g.off);
   const field =
     yards === 50
@@ -107,7 +108,7 @@ function playHeader(left, width, who) {
     101,
   );
   lettering(
-    ["", "1ST", "2ND", "3RD", "4TH"][g.down] + " & " + toGo,
+    downAndDistance(),
     128,
     19.2,
     9.3,

@@ -1,4 +1,4 @@
-// The booth sits below the score bug and never follows the field camera.
+// The booth sits above the field and never follows the field camera.
 function drawBooth() {
   const moment = g.boothCall || g.moment;
   if (!moment?.announce || (mode !== "live" && mode !== "dead")) return;
@@ -13,7 +13,7 @@ function drawBooth() {
   c.save();
   c.translate(
     x + (moment.right ? 1 : -1) * 336 * scale * (1 - anim) ** 3,
-    (mobileField ? 18 : 23) - fieldInset(),
+    3 - fieldInset(),
   );
   c.scale(scale, scale);
   c.textAlign = "left";

@@ -1373,7 +1373,7 @@ function paintField(cam) {
     ctx.scale(1/zoom, 1/zoom);
     ctx.translate(-runCamera.x, -runCamera.y);
   }
-  const y = (mobileField ? 15 : 20) - fieldInset();
+  const y = -fieldInset();
   panorama(-pad, y, w, 34-y, cam, true);
   ctx.restore();
   for (const x of [g.snapX, g.line]) {

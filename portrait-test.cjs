@@ -18,6 +18,11 @@ const { chromium } = require("playwright-core"),
     );
     await page.click("#startBtn");
     const ev = (code) => page.evaluate(code);
+    // The gold down panel reaches the lower-right corner of the field.
+    const bottomBar = () => page.evaluate(() => {
+      const [r,g,b] = ctx.getImageData(canvas.width - 22, canvas.height - 12, 1, 1).data;
+      return r > 245 && g > 195 && g < 220 && b < 100;
+    });
     await ev("document.fonts.ready");
     await ev("render()");
     const visibleNav = () =>
@@ -82,6 +87,7 @@ const { chromium } = require("playwright-core"),
     await ev("drive(0,320);g.calls=[1,6];lineup();render()");
     for(const [w,h] of [[653,1280],[375,600],[768,1024],[320,568],[390,844]]){
       await rotate(w,h);
+      assert(await bottomBar());
       const [field,stats,stick,x,z]=await Promise.all(["canvas","#game-stats","#cross","[data-key=KeyX]","[data-key=KeyZ]"].map(sel=>page.locator(sel).boundingBox()));
       assert(Math.abs(field.width/field.height-4/3)<.002 && field.y===0);
       assert(stats.y>=field.height && stats.y+stats.height<=Math.min(stick.y,x.y));
@@ -239,6 +245,7 @@ const { chromium } = require("playwright-core"),
       const info = await bounds("#fieldInfo");
       const fire = await bounds('#fire [data-key="KeyX"]');
       assert.equal(await ev("viewHeight()"), 215);
+      assert(await bottomBar());
       assert(Math.abs(live.width / live.height - 298 / 215) < 0.002);
       assert.equal(live.width, field.width);
       assert(live.y >= -1);
@@ -261,7 +268,7 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(await ev("vector(0)"), [0,-1]);
     await touch("touchEnd");
     const defender = await ev("defenders()[5].k");
-    const coords = await ev("[defenders()[5].x-fieldCam()+fieldPad(),47+defenders()[5].y-7-fieldCrop]");
+    const coords = await ev("[defenders()[5].x-fieldCam()+fieldPad(),47+defenders()[5].y-7+fieldInset()]");
     await tapMenu(...coords);
     assert.equal(await ev("g.chosen"), defender);
     await ev("drive(0,320);g.calls=[7,1];lineup();render()");
