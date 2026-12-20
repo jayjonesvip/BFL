@@ -321,8 +321,8 @@ function routePointer(a, cam, color = receiverInk) {
 }
 // Full-width broadcast strip. Coordinates use the wide field's 398-unit
 // grid, with a shorter version for phones, classic view and recorded clips.
-function gameBar() {
-  const w = viewWidth(), h = scoreBarHeight();
+function gameBar(top = 212, h = scoreBarHeight()) {
+  const w = viewWidth();
   // Keep helmets round even when a replay uses a shorter canvas.
   const artScale = (w / 398) / (h / 21);
   const centerY = 10.5 / artScale;
@@ -350,7 +350,7 @@ function gameBar() {
     lettering(s, x, 10, size, color, "center", limit);
   }
   ctx.save();
-  ctx.translate(128, 212);
+  ctx.translate(128, top);
   ctx.scale(w / 398, h / 21);
   rect(-199, 0, 398, 21, ink);
   ctx.save();

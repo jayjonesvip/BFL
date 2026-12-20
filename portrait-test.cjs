@@ -98,6 +98,7 @@ const { chromium } = require("playwright-core"),
     await ev("for(let i=0;i<hikeFrames;i++)step();render()");
     assert.equal(await ev("mode"),"live");
     await ev("drive(1,320);openBook('pass');render()");
+    assert(await bottomBar());
     const actions=await page.locator("#playTools button").evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
     const cards=await page.locator("canvas").boundingBox();
     const stats=await page.locator("#game-stats").boundingBox();
@@ -122,6 +123,7 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(await totals(), [["RNO", "0", "0", "0"], ["ABQ", "0", "0", "0"]]);
     assert(!(await page.isVisible("#playTools")));
     await ev("drive(0,320);render()");
+    assert(await bottomBar());
     const soundOn = await ev("sound");
     await page.tap("#audio");
     assert.equal(await ev("sound"), !soundOn);

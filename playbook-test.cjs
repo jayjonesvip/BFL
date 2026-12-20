@@ -41,6 +41,14 @@ const { chromium } = require("playwright-core"),
       if (!fontAt(20).includes("Anton") || !document.fonts.check(fontAt(20)))
         throw Error("Expected Anton on the play screen");
       if (hits.length !== 4 || g.down !== 2) throw Error("Play selection");
+      const checkBottomBar = () => {
+        const [r, green, b] = ctx.getImageData(canvas.width - 24, canvas.height - 10, 1, 1).data;
+        if (r < 245 || green < 195 || green > 220 || b > 100)
+          throw Error("Missing down panel at the bottom of " + g.bookPage);
+        if (hits.some(h => h.y < 0 || h.y + h.h > viewHeight() - 25))
+          throw Error("Play target outside the selection area");
+      };
+      checkBottomBar();
       for (const page of ["run", "pass"]) {
         for (const cards of playMotion[page]) {
           if (cards.length !== 8) throw Error("Expected eight play cards");
@@ -55,6 +63,7 @@ const { chromium } = require("playwright-core"),
       g.line = g.spot + 96;
       openBook("pass");
       render();
+      checkBottomBar();
       if (hits.slice(0,8).some(h => h.h !== 75) || hits[4].y <= hits[0].y+hits[0].h)
         throw Error("Expanded play targets overlap or are too small");
       hits[8].act();

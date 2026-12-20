@@ -58,68 +58,10 @@ function downAndDistance() {
     ? "GOAL" : Math.round(Math.abs(g.line - g.spot) / 8);
   return ["", "1ST", "2ND", "3RD", "4TH"][g.down] + " & " + distance;
 }
-function playHeader(left, width, who) {
-  const attack = who === g.off;
-  const home = club(0),
-    away = club(1);
-  const yards = yard(g.spot, g.off);
-  const field =
-    yards === 50
-      ? "MIDFIELD"
-      : (yards > 50 ? "OPP " : "OWN ") +
-        Math.round(Math.min(yards, 100 - yards));
-  const sideWidth = (width - 114) / 2;
-  rect(left, 0, width, 224, "#071421");
-  rect(left, 0, width, 28, "#0f2435");
-  for (let i = 0; i < 2; i++) {
-    const t = i ? away : home,
-      sign = i ? -1 : 1;
-    const edge = left + width * i,
-      inner = edge + sideWidth * sign;
-    const bg = ctx.createLinearGradient(edge, 0, inner, 0);
-    bg.addColorStop(0, shade(t.uniforms[0][2], -0.24));
-    bg.addColorStop(1, "#102336");
-    rect(i ? inner : edge, 0, sideWidth, 28, bg);
-    rect(i ? inner : edge, 27, sideWidth, 1, i === g.off ? yellow : "#3a5267");
-    for (let j = 0; j < 3; j++)
-      rect(inner - sign * (28 + 3 * j), 3, 1, 21, "#ffffff14");
-    helmet(selected[i], edge + sign * 17, 1, 26, !!i);
-    const x = edge + sign * 34,
-      align = i ? "right" : "left";
-    lettering(t.name, x, 10, 8, white, align, sideWidth - 63);
-    lettering(
-      i === g.off ? "OFFENSE" : "DEFENSE",
-      x,
-      20,
-      5.3,
-      i === g.off ? yellow : "#b8d2df",
-      align,
-      sideWidth - 63,
-    );
-    lettering(g.score[i], inner - sign * 14, 14, 13, white, "center", 22);
-  }
-  lettering(
-    (g.q === 5 ? "OT" : "Q" + g.q) + "    " + clock() + "    " + field,
-    128,
-    7.5,
-    5.8,
-    "#a8c5dc",
-    "center",
-    101,
-  );
-  lettering(
-    downAndDistance(),
-    128,
-    19.2,
-    9.3,
-    white,
-    "center",
-    102,
-  );
-  if (["run", "pass", "trick"].includes(g.bookPage)) return;
+function playHeader(left, width) {
   badge(ctx, left + 19, 38, 26);
   lettering(
-    attack ? pageTitles[g.bookPage] : g.bookPage === "types"
+    playing(g.off) ? pageTitles[g.bookPage] : g.bookPage === "types"
       ? "CHOOSE DEFENSE" : g.bookPage.toUpperCase() + " DEFENSE",
     left + 36,
     38,
@@ -757,13 +699,23 @@ function motionCard(p, i, d, pass, step, hot) {
   c.restore();
 }
 function callScreen() {
+  const barHeight = viewWidth() === 398 ? 25 : 22;
+  rect(-fieldPad(), 0, viewWidth(), viewHeight(), "#071421");
+  // Shift the cards and their tap targets together, keeping the diagrams full size.
+  ctx.save();
+  ctx.translate(0, -25);
+  drawSelection();
+  ctx.restore();
+  gameBar(viewHeight() - barHeight, barHeight);
+}
+function drawSelection() {
   const left = -fieldPad(),
     width = viewWidth(),
     defending = !playing(g.off);
   hoverPlay = -1;
-  playHeader(left, width, 0);
   const prompt = kickPrompt();
   if (g.bookPage === "types" || g.bookPage === "special") {
+    playHeader(left, width);
     playTypes(left, width, !prompt && !g.waiting);
     if (prompt) kickModal(left, width);
     else if (g.waiting) waitScreen();
