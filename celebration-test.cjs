@@ -32,6 +32,29 @@ await p.evaluate(async ()=>{
   }
   if(mode==="dead")throw Error("stuck "+kind);
  }
+ for(const off of [0,1])for(const down of [2,3,4])for(const converted of [false,true]){
+  newGame();drive(off,400);g.calls=[1,1];lineup();snap();
+  g.down=down;g.boothCooldown=4;
+  const spot=converted?g.line:400;
+  endOfPlay(spot,"");
+  if(converted || down===2){
+   if(g.stopGroup || g.boothCall)throw Error("false defensive stop");
+   continue;
+  }
+  const count=down===4?5:3;
+  if(g.stopGroup.players.length!==count || g.boothCall.side!==1-off ||
+     g.boothCall.kind!==(down===4?"downs":"thirdStop"))throw Error("missing stop call");
+  if(fieldResult()[0]!== (down===4?"TURNOVER ON DOWNS":"4TH DOWN!"))throw Error("wrong stop banner");
+  const clock=g.time, players=g.stopGroup.players.map(i=>g.actors[i]);
+  if(resultDuration()!==(down===4?198:165))throw Error("stop duration");
+  if(players.some(a=>a.i===off))throw Error("offense celebrating stop");
+  if(replay.snapshot().stopGroup.players.length!==count)throw Error("missing replay group");
+  for(let n=0;n<90;n++)step();
+  if(!celebrationCamera() || players.some(a=>!tacklePose(a)) || g.time!==clock)throw Error("group pose");
+  render();
+  while(mode==="dead" && g.age<205)step();
+  if(g.stopGroup || g.boothCall || g.off!==(down===4?1-off:off) || g.down!==(down===4?1:4))throw Error("wrong possession");
+ }
  for(const off of [0,1])for(const spike of [false,true]){
   newGame();drive(off,coord(spike?85:40,off));g.calls=[1,1];lineup();snap();
   g.injuryAt=0;g.carrier.x=coord(spike?100:52,off);g.cam=g.carrier.x-128;

@@ -95,6 +95,7 @@ function createReplay() {
       recoveredAt: g.recoveredAt,
       fumbleReturn: g.fumbleReturn,
       impact: g.impact,
+      stopGroup: g.stopGroup,
       moment: g.moment,
       boothCall: g.boothCall,
       frame: g.frame,
@@ -194,6 +195,7 @@ function createReplay() {
     if (mode === "dead") {
       done = true;
       result = g.pickReturn ? "Interception · " + g.msg : g.msg;
+      if (g.stopGroup && !g.stopGroup.turnover) result = "Third Down Stop · " + g.msg;
       if (g.moment) {
         const gain = Math.round((g.carrier.x - g.snapX) * dir(g.off) / 8);
         const outcome = g.firstDown ? gain + " YDS · FIRST DOWN" : g.msg;

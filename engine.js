@@ -56,6 +56,10 @@ const clock = () => {
 };
 // Highlight label, result detail then the live announcer lines.
 const boothCalls = {
+  thirdStop: ["Third Down Stop", "FOURTH DOWN!", "THEY'RE SHORT!", "THAT BRINGS UP FOURTH!",
+    "DENIED ON THIRD DOWN!", "THE DEFENSE HOLDS!", "WHAT A THIRD DOWN STOP!"],
+  downs: ["Turnover on Downs", "BALL CHANGES HANDS!", "THEY GET THE BALL BACK!",
+    "STUFFED ON FOURTH!", "WHAT A STAND!", "TURNOVER ON DOWNS!", "THE DEFENSE SLAMS THE DOOR!"],
   rocked: ["Big Hit", "HE GOT ROCKED!", "HE GOT ROCKED!",
     "WHAT A HIT!", "STONEWALLED!", "NOW THAT'S A STOP!", "FELT THAT UP HERE!"],
   dive: ["Diving Catch", "WHAT A DIVING CATCH!", "WHAT A CATCH!",
@@ -122,6 +126,7 @@ function phase(next) {
     if (next !== "call") g.clockRunoff = 0;
     g.moment = null;
     g.boothCall = null;
+    g.stopGroup = null;
     g.pressureAt = null;
     if (next === "live") g.boothCooldown = Math.max(0, (g.boothCooldown || 0) - 1);
   }
@@ -3854,12 +3859,30 @@ function endOfPlay(x, label) {
       goal: yard(spot, i) >= 90,
     });
   }
+  if (g.down === 3 || g.down === 4) celebrateDownStop(g.down === 4);
   if (g.down === 4)
     return dead("TURNOVER ON DOWNS", () => drive(1 - i, spot, hash));
   g.hash = hash;
   g.spot = spot;
   g.down++;
   dead(label || (gain > 0 ? "+" : "") + gain + " YARDS", call);
+}
+function celebrateDownStop(turnover) {
+  if (g.injury?.pending || !g.carrier) return;
+  const side = 1 - g.off;
+  const lead = g.actors[g.impact?.defender];
+  const point = lead || g.passBounce?.[0] || g.carrier;
+  const players = g.actors.map((a, index) => ({a, index}))
+    .filter(({a}) => a.i === side)
+    .sort((a,b) => Number(b.a === lead) - Number(a.a === lead) || dist(a.a, point) - dist(b.a, point))
+    .slice(0, turnover ? 5 : 3).map(({index}) => index);
+  if (!players.length) return;
+  // Use actor indices so the same group poses in saved highlights.
+  g.stopGroup = {players, turnover};
+  const kind = turnover ? "downs" : "thirdStop";
+  g.boothCall = {kind, side, start:g.frame, announce:true, line:nextBoothLine(kind),
+    right:point.y < 42 && point.x - g.cam < 128};
+  g.boothCooldown = 5;
 }
 function dead(msg, next, firstDown = null) {
   // Only celebrate a completed stop, never a first down, injury or loose ball.
@@ -3966,6 +3989,7 @@ function halftimeLine() {
   ];
 }
 function toastDuration() {
+  if (g.stopGroup) return g.stopGroup.turnover ? 153 : 120;
   if (celebrationHold() || g.firstDown || !g.carrier || g.injury?.pending ||
       ["TOUCHDOWN!", "SAFETY!", "SACK!", "TURNOVER ON DOWNS"].includes(g.msg))
     return resultFrames + celebrationHold();
@@ -3977,6 +4001,7 @@ function resultDuration() {
   return Math.max(toastDuration(), g.age + boothHold());
 }
 function celebrationHold() {
+  if (g.stopGroup) return g.stopGroup.turnover ? 100 : 62;
   return g.offenseCelebration ? celebrationFrames : g.impact?.celebration ? defenseCelebrationFrames : 0;
 }
 function proceed() {

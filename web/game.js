@@ -406,10 +406,12 @@ function drawPlayers(cam, stance, celebrating = false) {
   const pad = fieldPad();
   if (BFL_DATA.modern && !stance) turf(cam);
   const nearby = mode === "dead" && celebrationHold() ? disappointedPlayers() : [];
-  const focus = mode === "dead" && g.impact?.celebration && g.age >= 20
+  const focus = mode === "dead" && g.stopGroup && g.age >= 20
+    ? g.actors[g.stopGroup.players[0]]
+    : mode === "dead" && g.impact?.celebration && g.age >= 20
     ? g.actors[g.impact.defender] : null;
   for (let a of [...g.actors].sort((a, b) => a === focus ? 1 : b === focus ? -1 : a.y - b.y))
-    if ((!celebrating || a !== g.carrier) && a.x - cam > -12 - pad && a.x - cam < 268 + pad)
+    if ((!celebrating || a !== g.carrier) && (g.stopGroup || (a.x - cam > -12 - pad && a.x - cam < 268 + pad)))
       sprite(a, a.x - cam, 47 + a.y, stance, nearby.indexOf(a));
   if (BFL_DATA.modern && !stance) turf(cam, true);
 }
@@ -502,7 +504,7 @@ function runZoom() {
 function celebrationCamera() {
   if (mode !== "dead" || quietMotion.matches || !celebrationHold()) return null;
   const offense = g.offenseCelebration;
-  const player = offense ? g.carrier : g.actors[g.impact.defender];
+  const player = offense ? g.carrier : g.actors[g.stopGroup?.players[0] ?? g.impact?.defender];
   if (!player) return null;
   const ease = n => {
     const t = clamp(n, 0, 1);
@@ -517,7 +519,7 @@ function celebrationCamera() {
   const lead = offense ? dir(g.off) * (offense === "spike" ? 14 : 4) : 0;
   const x = player.x - fieldCam() + lead;
   const y = 47 + player.y;
-  const feet = g.carrier.y > 87 ? 164 : 115;
+  const feet = (g.stopGroup ? player : g.carrier).y > 87 ? 164 : 115;
   const pad = fieldPad();
   // At 2x the origin is also the pivot. Keep it inside the painted field.
   return {

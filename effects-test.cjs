@@ -197,6 +197,7 @@ const { chromium } = require("playwright-core"),
         }
         observePlay(false);
         const path = g.passBounce;
+        const replayTail = Math.max(path.length - 1, boothHold());
         check(g.msg === (fourth ? "TURNOVER ON DOWNS" : label), "pass ruling");
         check(
           !g.flight &&
@@ -215,7 +216,7 @@ const { chromium } = require("playwright-core"),
         check(!g.passBounce && g.off === Number(fourth), "next possession");
         replay.open();
         replay.key("End");
-        for (let i = 17; i < path.length; i++) replay.key("ArrowLeft");
+        for (let i = 17; i <= replayTail; i++) replay.key("ArrowLeft");
         replay.draw();
         check(canvas.toDataURL() === clean, "bounce replay " + label);
         replay.key("Escape");

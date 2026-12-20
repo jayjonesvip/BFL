@@ -153,6 +153,10 @@ function homeCheer(game, phase, home, surge = 0) {
     return gain >= 40 ? 0.24 : 0;
   }
   if (phase !== "dead") return 0;
+  if (game.stopGroup) {
+    const big = game.stopGroup.turnover;
+    return !offense && game.age < (big ? 145 : 100) ? (big ? 1 : 0.73) : 0;
+  }
   const msg = game.msg;
   if (msg === "SAFETY!" || msg === "NO GOOD" || msg === "TURNOVER ON DOWNS")
     return !offense && game.age < 90 ? 0.88 : 0;

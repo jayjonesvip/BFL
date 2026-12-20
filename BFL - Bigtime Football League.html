@@ -2644,7 +2644,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.49+4fcd0ebe07</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.50+b0980938dc</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -2738,6 +2738,10 @@ const clock = () => {
 };
 // Highlight label, result detail then the live announcer lines.
 const boothCalls = {
+  thirdStop: ["Third Down Stop", "FOURTH DOWN!", "THEY'RE SHORT!", "THAT BRINGS UP FOURTH!",
+    "DENIED ON THIRD DOWN!", "THE DEFENSE HOLDS!", "WHAT A THIRD DOWN STOP!"],
+  downs: ["Turnover on Downs", "BALL CHANGES HANDS!", "THEY GET THE BALL BACK!",
+    "STUFFED ON FOURTH!", "WHAT A STAND!", "TURNOVER ON DOWNS!", "THE DEFENSE SLAMS THE DOOR!"],
   rocked: ["Big Hit", "HE GOT ROCKED!", "HE GOT ROCKED!",
     "WHAT A HIT!", "STONEWALLED!", "NOW THAT'S A STOP!", "FELT THAT UP HERE!"],
   dive: ["Diving Catch", "WHAT A DIVING CATCH!", "WHAT A CATCH!",
@@ -2804,6 +2808,7 @@ function phase(next) {
     if (next !== "call") g.clockRunoff = 0;
     g.moment = null;
     g.boothCall = null;
+    g.stopGroup = null;
     g.pressureAt = null;
     if (next === "live") g.boothCooldown = Math.max(0, (g.boothCooldown || 0) - 1);
   }
@@ -6536,12 +6541,30 @@ function endOfPlay(x, label) {
       goal: yard(spot, i) >= 90,
     });
   }
+  if (g.down === 3 || g.down === 4) celebrateDownStop(g.down === 4);
   if (g.down === 4)
     return dead("TURNOVER ON DOWNS", () => drive(1 - i, spot, hash));
   g.hash = hash;
   g.spot = spot;
   g.down++;
   dead(label || (gain > 0 ? "+" : "") + gain + " YARDS", call);
+}
+function celebrateDownStop(turnover) {
+  if (g.injury?.pending || !g.carrier) return;
+  const side = 1 - g.off;
+  const lead = g.actors[g.impact?.defender];
+  const point = lead || g.passBounce?.[0] || g.carrier;
+  const players = g.actors.map((a, index) => ({a, index}))
+    .filter(({a}) => a.i === side)
+    .sort((a,b) => Number(b.a === lead) - Number(a.a === lead) || dist(a.a, point) - dist(b.a, point))
+    .slice(0, turnover ? 5 : 3).map(({index}) => index);
+  if (!players.length) return;
+  // Use actor indices so the same group poses in saved highlights.
+  g.stopGroup = {players, turnover};
+  const kind = turnover ? "downs" : "thirdStop";
+  g.boothCall = {kind, side, start:g.frame, announce:true, line:nextBoothLine(kind),
+    right:point.y < 42 && point.x - g.cam < 128};
+  g.boothCooldown = 5;
 }
 function dead(msg, next, firstDown = null) {
   // Only celebrate a completed stop, never a first down, injury or loose ball.
@@ -6648,6 +6671,7 @@ function halftimeLine() {
   ];
 }
 function toastDuration() {
+  if (g.stopGroup) return g.stopGroup.turnover ? 153 : 120;
   if (celebrationHold() || g.firstDown || !g.carrier || g.injury?.pending ||
       ["TOUCHDOWN!", "SAFETY!", "SACK!", "TURNOVER ON DOWNS"].includes(g.msg))
     return resultFrames + celebrationHold();
@@ -6659,6 +6683,7 @@ function resultDuration() {
   return Math.max(toastDuration(), g.age + boothHold());
 }
 function celebrationHold() {
+  if (g.stopGroup) return g.stopGroup.turnover ? 100 : 62;
   return g.offenseCelebration ? celebrationFrames : g.impact?.celebration ? defenseCelebrationFrames : 0;
 }
 function proceed() {
@@ -7481,6 +7506,10 @@ function homeCheer(game, phase, home, surge = 0) {
     return gain >= 40 ? 0.24 : 0;
   }
   if (phase !== "dead") return 0;
+  if (game.stopGroup) {
+    const big = game.stopGroup.turnover;
+    return !offense && game.age < (big ? 145 : 100) ? (big ? 1 : 0.73) : 0;
+  }
   const msg = game.msg;
   if (msg === "SAFETY!" || msg === "NO GOOD" || msg === "TURNOVER ON DOWNS")
     return !offense && game.age < 90 ? 0.88 : 0;
@@ -8006,6 +8035,7 @@ function createReplay() {
       recoveredAt: g.recoveredAt,
       fumbleReturn: g.fumbleReturn,
       impact: g.impact,
+      stopGroup: g.stopGroup,
       moment: g.moment,
       boothCall: g.boothCall,
       frame: g.frame,
@@ -8105,6 +8135,7 @@ function createReplay() {
     if (mode === "dead") {
       done = true;
       result = g.pickReturn ? "Interception · " + g.msg : g.msg;
+      if (g.stopGroup && !g.stopGroup.turnover) result = "Third Down Stop · " + g.msg;
       if (g.moment) {
         const gain = Math.round((g.carrier.x - g.snapX) * dir(g.off) / 8);
         const outcome = g.firstDown ? gain + " YDS · FIRST DOWN" : g.msg;
@@ -8642,7 +8673,30 @@ function celebrateStop(a, hit, age) {
     pose,
   };
 }
+// Gather around the tackler or the defender closest to an incomplete pass.
+// Leave field coordinates untouched for the next spot and replay.
+function groupStopPose(a, rank) {
+  const {players, turnover} = g.stopGroup;
+  const lead = g.actors[players[0]];
+  const side = rank % 2 ? -1 : 1;
+  const row = Math.ceil(rank / 2);
+  const t = g.age - 20 - rank * 4;
+  const dx = lead.x + side * row * 21 - a.x;
+  const dy = clamp(lead.y + (lead.y > 80 ? -1 : 1) * (row === 1 ? 9 : 2), 3, 157) - a.y;
+  const travel = rank ? clamp(Math.ceil(Math.hypot(dx,dy) / 2.5), 6, turnover ? 48 : 36) : 0;
+  const progress = travel ? clamp(t / travel, 0, 1) : 1;
+  if (quietMotion.matches) return {x:0, y:0, z:0, tilt:0, pose:69};
+  if (progress < 1) return {x:dx*progress, y:dy*progress, z:0, tilt:0,
+    face:Math.sign(dx) || a.f, pose:t < 0 ? 48 : Math.floor(t / 4) % 6};
+  const style = turnover ? ["sack","monster","hit"][rank % 3] : rank ? "hit" : "monster";
+  const pose = celebrateStop(a, {celebration:style, x:side, y:0}, 20 + Math.max(0,t-travel));
+  return {...pose, x:dx, y:dy, face:rank ? -side : a.f};
+}
 function tacklePose(a) {
+  if (mode === "dead" && g.stopGroup && g.age >= 20) {
+    const rank = g.stopGroup.players.indexOf(g.actors.indexOf(a));
+    if (rank >= 0) return groupStopPose(a, rank);
+  }
   const hit = g.impact;
   if (!hit || mode !== "dead" || !a) return null;
   const carrier = a === g.carrier;
@@ -8696,7 +8750,7 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
     y += react.y;
   }
   const id = react?.pose ?? (reaction >= 0 ? disappointedPose(reaction) : null) ?? poseIndex(a, stance, moving, frame),
-    left = (id >= 54 && id <= 59 ? g.highCatch.side ?? g.highCatch.face : a.f) < 0;
+    left = (react?.face ?? (id >= 54 && id <= 59 ? g.highCatch.side ?? g.highCatch.face : a.f)) < 0;
   ctx.save();
   ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
   if (left) ctx.scale(-1, 1);
@@ -11352,6 +11406,10 @@ function fieldResult() {
     return g.good ? ["KICK IS GOOD!", kick, teal] : ["NO GOOD!", miss, coral];
   }
   const call = g.moment && boothCalls[g.moment.kind][1];
+  if (g.stopGroup && !g.stopGroup.turnover) {
+    const distance = yard(g.line, g.off) >= 100 ? "GOAL" : Math.max(1, Math.round(Math.abs(g.line - g.spot) / 8));
+    return ["4TH DOWN!", g.msg + "  /  4TH & " + distance, teal];
+  }
   if (g.msg === "TOUCHDOWN!") return ["TOUCHDOWN!", call ? call + "  /  +6 PTS" : "+6  PTS", gold];
   if (call && g.firstDown) return ["FIRST DOWN!", call + "  /  " + g.firstDown.gain + " YDS", teal];
   if (g.firstDown?.gain >= 25) return ["BIG PLAY!", g.firstDown.gain + " YD GAIN  /  FIRST DOWN", gold];
@@ -11366,8 +11424,9 @@ function fieldResult() {
 }
 function showResult(result) {
   const start = !g.carrier ? 0 : g.passBounce ? Math.min(54, g.passBounce.length) : 8;
-  const y = g.carrier?.y > 87 ? 78 : 182;
-  resultRibbon(...result, g.age - start, resultFrames + celebrationHold() - start, y);
+  const y = (g.stopGroup ? g.actors[g.stopGroup.players[0]].y : g.carrier?.y) > 87 ? 78 : 182;
+  const duration = g.stopGroup ? toastDuration() : resultFrames + celebrationHold();
+  resultRibbon(...result, g.age - start, duration - start, y);
 }
 function returnRibbon() {
   const recovered = g.recoveredAt != null;
@@ -17784,10 +17843,12 @@ function drawPlayers(cam, stance, celebrating = false) {
   const pad = fieldPad();
   if (BFL_DATA.modern && !stance) turf(cam);
   const nearby = mode === "dead" && celebrationHold() ? disappointedPlayers() : [];
-  const focus = mode === "dead" && g.impact?.celebration && g.age >= 20
+  const focus = mode === "dead" && g.stopGroup && g.age >= 20
+    ? g.actors[g.stopGroup.players[0]]
+    : mode === "dead" && g.impact?.celebration && g.age >= 20
     ? g.actors[g.impact.defender] : null;
   for (let a of [...g.actors].sort((a, b) => a === focus ? 1 : b === focus ? -1 : a.y - b.y))
-    if ((!celebrating || a !== g.carrier) && a.x - cam > -12 - pad && a.x - cam < 268 + pad)
+    if ((!celebrating || a !== g.carrier) && (g.stopGroup || (a.x - cam > -12 - pad && a.x - cam < 268 + pad)))
       sprite(a, a.x - cam, 47 + a.y, stance, nearby.indexOf(a));
   if (BFL_DATA.modern && !stance) turf(cam, true);
 }
@@ -17880,7 +17941,7 @@ function runZoom() {
 function celebrationCamera() {
   if (mode !== "dead" || quietMotion.matches || !celebrationHold()) return null;
   const offense = g.offenseCelebration;
-  const player = offense ? g.carrier : g.actors[g.impact.defender];
+  const player = offense ? g.carrier : g.actors[g.stopGroup?.players[0] ?? g.impact?.defender];
   if (!player) return null;
   const ease = n => {
     const t = clamp(n, 0, 1);
@@ -17895,7 +17956,7 @@ function celebrationCamera() {
   const lead = offense ? dir(g.off) * (offense === "spike" ? 14 : 4) : 0;
   const x = player.x - fieldCam() + lead;
   const y = 47 + player.y;
-  const feet = g.carrier.y > 87 ? 164 : 115;
+  const feet = (g.stopGroup ? player : g.carrier).y > 87 ? 164 : 115;
   const pad = fieldPad();
   // At 2x the origin is also the pivot. Keep it inside the painted field.
   return {
