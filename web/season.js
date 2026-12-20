@@ -152,8 +152,14 @@ function showPlayerLines(panel, team, stats) {
       player.scope = "row";
       const jersey = document.createElement("b");
       jersey.textContent = "#" + num.replace(/^(old-)+/, "");
-      if (num.startsWith("old-")) player.append("Prior roster ");
-      player.append(jersey, line.pos);
+      const prior = num.startsWith("old-");
+      const name = typeof line.name === "string" && line.name;
+      if (name || prior) {
+        const label = document.createElement("span");
+        label.textContent = name || "Prior roster";
+        player.append(label);
+      }
+      player.append(jersey, " " + line.pos);
       tr.append(player);
       for (const [, key] of columns)
         tr.insertCell().textContent =
@@ -166,6 +172,30 @@ function showPlayerLines(panel, team, stats) {
     empty.textContent = "No individual stats recorded for this team.";
     panel.append(empty);
   }
+}
+function showGamePlayers() {
+  const panel = $("#roadPanel"), body = $("#roadDetails");
+  const tabs = document.createElement("div"), lines = document.createElement("div");
+  tabs.className = "stat-views game-players";
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "Team");
+  lines.className = "player-lines";
+  for (const i of [0, 1]) {
+    const team = club(i), button = document.createElement("button");
+    button.textContent = team.city;
+    button.onclick = () => {
+      for (const tab of tabs.children)
+        tab.setAttribute("aria-pressed", String(tab === button));
+      showPlayerLines(lines, team.abbr, g.playerStats[i]);
+    };
+    tabs.append(button);
+  }
+  $("#roadPanelTitle").textContent = "Player stats";
+  body.replaceChildren(tabs, lines);
+  tabs.firstElementChild.click();
+  held.clear();
+  panel.showModal();
+  panel.scrollTop = 0;
 }
 function installStatViews(card, game) {
   const stats = game.playerStats;
@@ -522,6 +552,15 @@ const season = () => roadRecord().road?.current;
 const roadIndex = (id) => roadTeams.indexOf(id);
 // A reused jersey must not inherit another player's stats from an old save.
 const rosterEdition = 2;
+// The first named roster saved seasons and checkpoints with an edition,
+// but its individual stat lines still contained only a number and position.
+function identifyStatLines(team, lines) {
+  for (const [num, line] of Object.entries(lines || {})) {
+    if (!line?.pos || line.name || num.startsWith("old-")) continue;
+    const player = team.players.find(p => p.num === num && p.pos === line.pos);
+    if (player) line.name = player.name;
+  }
+}
 function previousPlayers(lines) {
   return Object.fromEntries(Object.entries(lines || {}).map(([num, line]) =>
     [/^(old-)*\d{1,2}$/.test(num) ? "old-" + num : num, line]));
@@ -578,6 +617,8 @@ function readRoad(value) {
     s.players = previousPlayers(s.players);
     s.rosterEdition = rosterEdition;
   }
+  if (valid && s.rosterEdition === rosterEdition)
+    identifyStatLines(teams[roadIndex(s.team)], s.players);
   return {
     current: valid ? s : null,
     trophies: value.trophies.filter((t) => t && roadTeams.includes(t.team)),
@@ -655,6 +696,7 @@ function finishRoad(record, match, result) {
   s.retry = !won;
   for (const [num, line] of Object.entries(result.playerStats[0])) {
     const total = (s.players[num] ??= { pos: line.pos });
+    if (line.name) total.name ??= line.name;
     for (const [stat, n] of Object.entries(line))
       if (typeof n === "number") total[stat] = (total[stat] || 0) + n;
   }
@@ -758,6 +800,8 @@ function playRoad() {
     Object.assign(g, structuredClone(d));
     if ((saved.rosterEdition ?? 0) < rosterEdition) {
       g.playerStats = g.playerStats.map(previousPlayers);
+    } else if (saved.rosterEdition === rosterEdition) {
+      g.playerStats.forEach((lines, i) => identifyStatLines(club(i), lines));
     }
     if (g.injury) {
       // Old fullback and slot-receiver injuries have no active slot now.

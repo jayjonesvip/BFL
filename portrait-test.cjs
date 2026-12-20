@@ -247,7 +247,8 @@ const { chromium } = require("playwright-core"),
       assert(info.y + info.height < cross.y && cross.y + cross.height <= height - 12);
       assert(cross.y + cross.height / 2 > height * 0.7);
       assert(info.x + info.width < live.x && fire.x > live.x + live.width);
-      assert.equal(await page.locator("#fieldInfo").textContent(), await ev("last(defenders()[g.chosen].p)"));
+      assert.equal(await page.locator("#fieldInfo").textContent(), await ev("fieldPlayer(defenders()[g.chosen].p)"));
+      assert((await page.locator("#fieldInfo").textContent()).includes(await ev("defenders()[g.chosen].p.name.toUpperCase()")));
       await ev("snap();render()");
       assert.deepEqual(await bounds("#cross"), pad);
       await ev("drive(0,320);render()");
@@ -268,7 +269,7 @@ const { chromium } = require("playwright-core"),
     await page.tap('[data-key="KeyZ"]');
     await ev("render()");
     assert.notEqual(await page.locator("#fieldInfo").textContent(), target);
-    assert.equal(await page.locator("#fieldInfo").textContent(), await ev("'TO '+last(g.targets[g.target].p)"));
+    assert.equal(await page.locator("#fieldInfo").textContent(), await ev("'TO '+fieldPlayer(g.targets[g.target].p)"));
     const inset = await page.addStyleTag({content:"main.live.classic.field-view{--safe-left:42px;--safe-bottom:21px}"});
     const safePad = await page.locator("#cross").boundingBox();
     const safeZ = await page.locator('#fire [data-key="KeyZ"]').boundingBox();

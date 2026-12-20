@@ -31,7 +31,7 @@ Choose **Exhibition** or press **Enter** for a standalone game with any two team
 
 **Your record** counts wins and losses in completed games against the CPU, including overtime, in both modes. Each result shows its mode and season games include the season and game numbers. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
 
-Choose either team's **Players** button for passing, rushing, receiving, tackles and interceptions by jersey number. Passing yards include yards after the catch. Team net passing yards also account for sacks. Returns do not count as rushes.
+Choose either team's **Players** button for passing, rushing, receiving, tackles and interceptions by name, jersey number and position. The quarter and final scorecards also have a **Player Stats** button. Older results without a saved player identity retain their original numbers. Passing yards include yards after the catch. Team net passing yards also account for sacks. Returns do not count as rushes.
 
 Older saves retain whichever details were recorded at the time. Unfinished games do not count toward your record. The record, history, team picks, jerseys, quarter length, desktop field view and sound settings are stored locally in this browser. Clearing site data resets them. If browser storage fills up, the oldest game details are dropped first to keep your totals.
 
@@ -129,6 +129,8 @@ The mobile camera stays wide before the snap and while the ball is in flight. It
 On mobile, use **Controls** for the button guide and **Settings** for quarter length, music and sound. Between plays, choose **Replay**, **Sound**, **Controls** or **Exit Game**. Road to Glory offers **Save & Exit**. The main menu holds field view, fullscreen and audio settings.
 
 Each play card loops a sample 8-on-8 snap. Gold marks the runner and pink marks the primary receiver. On defense, dashed purple zones belong to linebackers and teal zones belong to defensive backs. Use the tabs to change categories. Tap or click any card to call that play immediately.
+
+On the field, the numbered shield shows the player's jersey. Gold marks your ball carrier, mint marks your selected defender and red marks the opposing ball carrier. The carrier shield disappears during a throw or pitch and pops onto the player who takes possession. Pink brackets stay on your receiving target.
 
 All 32 teams and the CPU use the same 16 offensive plays and 16 defensive calls. Kicks are separate. The CPU picks before you open the book. Its defensive choices account for down, distance, field position, late-game urgency and the run/pass mix of your last eight snaps in this game.
 

@@ -98,6 +98,7 @@ function createReplay() {
       moment: g.moment,
       boothCall: g.boothCall,
       frame: g.frame,
+      shieldAt: g.shieldAt,
       offenseCelebration: g.offenseCelebration,
       firstDown: g.firstDown,
       passBounce: g.passBounce,

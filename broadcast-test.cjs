@@ -29,13 +29,15 @@ const { chromium } = require("playwright-core"),
         reducedMotion: reduced ? "reduce" : "no-preference",
       });
       const samples = await p.evaluate(() => {
-        const before = ticks;
+        const before = { frame: g.frame, shieldAt: g.shieldAt, mode };
+        mode = "live";
+        g.shieldAt = 0;
         ctx.save();
         ctx.resetTransform();
-        const frames = [0, 36, 72].map((t) => {
-          ticks = t;
+        const frames = [0, 8, 16].map((t) => {
+          g.frame = t;
           ctx.clearRect(0, 0, 64, 96);
-          marker(32, 64, sky);
+          playerShields(0, { x: 32, y: 17, i: 0, p: {num:"30"} }, null);
           const pixels = (y, h) =>
             ctx
               .getImageData(0, y, 64, h)
@@ -43,11 +45,13 @@ const { chromium } = require("playwright-core"),
           return [pixels(0, 52), pixels(52, 44)];
         });
         ctx.restore();
-        ticks = before;
+        g.frame = before.frame;
+        g.shieldAt = before.shieldAt;
+        mode = before.mode;
         render();
         return frames;
       });
-      assert(samples.every(([arrow, feet]) => arrow > 0 && feet === 0));
+      assert(samples.every(([shield, feet]) => shield > 0 && feet === 0));
       assert.deepEqual(samples[0], samples[2]);
       assert.equal(samples[1][0] > samples[0][0], !reduced);
       const target = await p.evaluate(() => {
@@ -167,13 +171,14 @@ const { chromium } = require("playwright-core"),
         drive(1, 400);
         g.calls = [0, 5];
         lineup();
-        const saved = pointerTriangle,
+        const saved = drawShield, pointer = pointerTriangle,
           trace = [];
-        let markers = [];
-        pointerTriangle = (x, y, color) => {
-          markers.push({ x, y, color });
-          saved(x, y, color);
+        let markers = [], looseX;
+        drawShield = (x, y, color, num, pop) => {
+          markers.push({ x, y, color, num, pop });
+          saved(x, y, color, num, pop);
         };
+        pointerTriangle = (x,y,color) => { looseX = x; pointer(x,y,color); };
         function check(expectedX) {
           markers = [];
           render();
@@ -181,11 +186,12 @@ const { chromium } = require("playwright-core"),
           if (expectedX == null) return reds.length === 0;
           return (
             reds.length === 1 &&
-            Math.abs(reds[0].x - (expectedX - fieldCam())) < 0.01
+            reds[0].num === g.carrier.p.num &&
+            Math.abs(reds[0].x - (expectedX - fieldCam())) <= 10
           );
         }
         try {
-          trace.push(check(g.snapX));
+          trace.push(check(g.carrier.x));
           snap();
           g.shotgun = true;
           g.exchange = 12;
@@ -197,9 +203,16 @@ const { chromium } = require("playwright-core"),
           d.x = runner.x;
           d.y = runner.y;
           trace.push(check(runner.x));
-          const blueMark = markers.find((m) => m.color === sky),
+          const blueMark = markers.find((m) => m.color === defenderInk),
             redMark = markers.find((m) => m.color === ballInk);
-          trace.push(Math.abs(blueMark.y - redMark.y) >= 9);
+          trace.push(blueMark.num === d.p.num, Math.abs(blueMark.x - redMark.x) >= 18);
+          const y = runner.y;
+          runner.y = d.y = 3;
+          render();
+          const sideline = markers.slice(-2);
+          trace.push(sideline.every(m => m.y - 18 + fieldInset() >= 21),
+            Math.abs(sideline[0].x - sideline[1].x) >= 18);
+          runner.y = d.y = y;
           g.transfer = { a: runner, b: g.actors[2], n: 1, t: 2 };
           trace.push(check(null));
           g.transfer = null;
@@ -212,27 +225,28 @@ const { chromium } = require("playwright-core"),
             toY: 70,
             tip: false,
           };
-          trace.push(check(null), markers.some((m) => m.color === sky));
+          trace.push(check(null), markers.some((m) => m.color === defenderInk));
           g.flight.tip = true;
           g.flight.y = 1;
           trace.push(check(null));
           interception(d);
-          trace.push(check(null));
+          trace.push(check(null), markers.some(m => m.color === carrierInk && m.num === d.p.num));
           startTurnoverReturn(defenders()[1], 0, true);
           trace.push(check(g.carrier.x));
           startFumble(defenders()[2]);
           trace.push(check(null));
           Object.assign(g.loose, { hops: 4, z: 0 });
-          trace.push(check(g.loose.x));
+          trace.push(check(null), looseX === g.loose.x - fieldCam());
           dead("END", call);
           trace.push(check(null));
           for (const kind of ["kickoff", "punt"]) {
             kick(0, kind);
             launchAt(0.9);
-            trace.push(check(null), markers.some((m) => m.color === sky));
+            trace.push(check(null), markers.some((m) => m.color === defenderInk));
           }
         } finally {
-          pointerTriangle = saved;
+          drawShield = saved;
+          pointerTriangle = pointer;
         }
         return trace;
       });

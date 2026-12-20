@@ -152,8 +152,14 @@ function showPlayerLines(panel, team, stats) {
       player.scope = "row";
       const jersey = document.createElement("b");
       jersey.textContent = "#" + num.replace(/^(old-)+/, "");
-      if (num.startsWith("old-")) player.append("Prior roster ");
-      player.append(jersey, line.pos);
+      const prior = num.startsWith("old-");
+      const name = typeof line.name === "string" && line.name;
+      if (name || prior) {
+        const label = document.createElement("span");
+        label.textContent = name || "Prior roster";
+        player.append(label);
+      }
+      player.append(jersey, " " + line.pos);
       tr.append(player);
       for (const [, key] of columns)
         tr.insertCell().textContent =
@@ -166,6 +172,30 @@ function showPlayerLines(panel, team, stats) {
     empty.textContent = "No individual stats recorded for this team.";
     panel.append(empty);
   }
+}
+function showGamePlayers() {
+  const panel = $("#roadPanel"), body = $("#roadDetails");
+  const tabs = document.createElement("div"), lines = document.createElement("div");
+  tabs.className = "stat-views game-players";
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "Team");
+  lines.className = "player-lines";
+  for (const i of [0, 1]) {
+    const team = club(i), button = document.createElement("button");
+    button.textContent = team.city;
+    button.onclick = () => {
+      for (const tab of tabs.children)
+        tab.setAttribute("aria-pressed", String(tab === button));
+      showPlayerLines(lines, team.abbr, g.playerStats[i]);
+    };
+    tabs.append(button);
+  }
+  $("#roadPanelTitle").textContent = "Player stats";
+  body.replaceChildren(tabs, lines);
+  tabs.firstElementChild.click();
+  held.clear();
+  panel.showModal();
+  panel.scrollTop = 0;
 }
 function installStatViews(card, game) {
   const stats = game.playerStats;

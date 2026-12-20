@@ -62,11 +62,12 @@ function gameStar(i) {
                     ["REC", "YARDS", "TD"],
                     [catches, recYards, recTD],
                   ];
-    best = { grade, num: Number(num), pos, labels, values, title: "GAME MVP" };
+    best = { grade, num: Number(num.replace(/^(old-)+/, "")), name: row.name, pos, labels, values, title: "GAME MVP" };
   }
   return (
     best || {
       num: person(i, 0).num,
+      name: person(i, 0).name,
       pos: "CAPTAIN",
       title: "TEAM WIN",
       labels: ["POINTS", "YARDS", "DOWNS"],
@@ -346,7 +347,7 @@ function broadcastScene(kind, seconds) {
       );
       txt(mvp.title, 257, 92, 26, G, "center", -0.13);
       txt(
-        club(win).abbr + "    /    #" + mvp.num + "    /    " + mvp.pos,
+        (mvp.name?.toUpperCase() || club(win).abbr) + "  /  #" + mvp.num + "  /  " + mvp.pos,
         257,
         120,
         13,

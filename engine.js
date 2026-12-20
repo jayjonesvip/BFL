@@ -3780,8 +3780,9 @@ function live() {
 
 // Use the actor's actual jersey, including replacements and special teams.
 function credit(actor, stat, value = 1) {
-  const { num, pos } = actor.p;
-  const row = (g.playerStats[actor.i][num] ??= { pos });
+  const { num, pos, name } = actor.p;
+  // Keep the identity of the player who earned these stats, including backups.
+  const row = (g.playerStats[actor.i][num] ??= { pos, name });
   row[stat] = (row[stat] || 0) + value;
 }
 // Record offensive yardage before a change of possession. Returns are separate.

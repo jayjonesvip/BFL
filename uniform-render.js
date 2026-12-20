@@ -476,6 +476,11 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
 // events. The effects never consume the football simulation's random sequence.
 function fieldEffects(first) {
   g.highCatch = first ? null : nextHighCatch();
+  // Timestamp the change once per simulation tick, independent of render rate.
+  const owner = mode === "live" && !g.flight && !g.transfer && !g.loose ? g.carrier : null;
+  if (first) g.shieldAt = null;
+  else if (owner && owner !== g.shieldOwner) g.shieldAt = g.frame;
+  g.shieldOwner = owner;
   if (first) {
     g.debris = [];
     g.trail = [];

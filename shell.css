@@ -852,17 +852,29 @@ summary:hover .match-line {
   border-color: #ffea9f;
   color: var(--ink);
 }
+.stat-views.game-players {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .player-lines th:first-child {
-  width: 30%;
+  width: 39%;
   text-align: left;
-  padding-left: 3cqw;
+  padding-left: 2cqw;
+}
+.player-lines tbody th span {
+  display: block;
+  color: var(--paper);
+  font-size: clamp(13px, 4cqw, 17px);
+  overflow-wrap: anywhere;
+  letter-spacing: .015em;
+}
+.player-lines thead th:not(:first-child) {
+  letter-spacing: 0;
+  font-size: clamp(10px, 3.5cqw, 15px);
 }
 .player-lines tbody th b {
-  display: inline-block;
-  min-width: 2.1em;
-  color: #fff8e8;
+  color: var(--mint);
   font-weight: 400;
-  font-size: clamp(15px, 4.3cqw, 19px);
+  font-size: inherit;
 }
 .player-lines thead th:first-child {
   color: var(--amber);

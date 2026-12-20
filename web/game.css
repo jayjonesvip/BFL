@@ -996,17 +996,29 @@ summary:hover .match-line {
   border-color: #ffea9f;
   color: var(--ink);
 }
+.stat-views.game-players {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .player-lines th:first-child {
-  width: 30%;
+  width: 39%;
   text-align: left;
-  padding-left: 3cqw;
+  padding-left: 2cqw;
+}
+.player-lines tbody th span {
+  display: block;
+  color: var(--paper);
+  font-size: clamp(13px, 4cqw, 17px);
+  overflow-wrap: anywhere;
+  letter-spacing: .015em;
+}
+.player-lines thead th:not(:first-child) {
+  letter-spacing: 0;
+  font-size: clamp(10px, 3.5cqw, 15px);
 }
 .player-lines tbody th b {
-  display: inline-block;
-  min-width: 2.1em;
-  color: #fff8e8;
+  color: var(--mint);
   font-weight: 400;
-  font-size: clamp(15px, 4.3cqw, 19px);
+  font-size: inherit;
 }
 .player-lines thead th:first-child {
   color: var(--amber);
@@ -1443,15 +1455,13 @@ summary:hover .match-line {
  main.live.classic.field-view canvas{aspect-ratio:298/215}
  main.live.classic.field-view #fieldInfo:not(:empty){
   position:absolute;left:var(--left-mid);transform:translate(-50%,-50%);
-  top:min(38%,calc(100% - var(--control-bottom) - var(--pad-size) - 32px));
+  top:min(38%,calc(100% - var(--control-bottom) - var(--pad-size) - 42px));
   display:flex;gap:6px;align-items:center;justify-content:center;
   width:max-content;min-width:min(68px,80%);max-width:calc(var(--room) - 12px);
   color:#65ffed;background:#081b2dda;border:1px solid #395970;border-radius:6px;
   padding:4px 8px;box-shadow:0 2px #051323;text-align:center;
-  font:400 clamp(13px,4.3dvh,20px)/1.2 var(--type);letter-spacing:.04em;pointer-events:none
- }
- #fieldInfo[data-role="defense"]:before,#fieldInfo[data-role="carry"]:before{
-  content:"";width:13px;height:8px;background:currentColor;clip-path:polygon(0 0,100% 0,50% 100%)
+  font:400 clamp(12px,min(4.3dvh,2.1vw),20px)/1.2 var(--type);letter-spacing:.02em;pointer-events:none;
+  text-wrap:balance;overflow-wrap:anywhere
  }
  main.live.classic.field-view #fieldInfo:is([data-role="carry"],[data-role="notice"]){color:#ffce53}
  main.live.classic.field-view #fieldInfo[data-role="target"]{color:#ff91d4}
@@ -1523,8 +1533,10 @@ body.at-title main.live.classic{display:none!important}
  #portraitPause svg{width:55%;height:57%;stroke:var(--mint);stroke-width:1.9;fill:none}
  main.live.classic.calling #portraitPause{display:none}
  main.live.classic:not(.reviewing) #railBrand{display:block;position:absolute;left:calc(50% - var(--pw)*.46);width:calc(var(--pw)*.14);top:calc(env(safe-area-inset-top,0px) + var(--pw)*.75 + var(--tool-height,0px) + var(--header)*.5);transform:translateY(-50%);pointer-events:none}
- main.live.classic.field-view #fieldInfo{display:block;position:absolute;left:calc(50% + var(--pw)*.16);top:calc(env(safe-area-inset-top,0px) + var(--pw)*.75 + var(--header)*.5);transform:translateY(-50%);color:var(--mint);font:400 min(3.5vw,1.8dvh) var(--type)}
+ main.live.classic.field-view:has(#fieldInfo:not(:empty)) #portraitBar strong{visibility:hidden}
+ main.live.classic.field-view #fieldInfo{display:block;position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--pw)*.75 + var(--header)*.5);transform:translate(-50%,-50%);width:calc(var(--pw)*.59);text-align:center;color:var(--mint);font:400 min(4vw,2.2dvh)/1.1 var(--type);pointer-events:none}
  #fieldInfo[data-role=target]{color:#ff91d4!important}
+ main.live.classic.field-view #fieldInfo[data-role=carry]{color:#ffca4b}
  main.live.classic:not(.reviewing) #game-stats{
   width:calc(var(--pw)*.93);height:min(35vw,18dvh);min-height:0;flex:0 1 auto;margin:min(2vw,1dvh) 0 0;
   background:#061729d9;border-block:1px solid #36546c;display:grid;grid-template-columns:1fr 1fr;

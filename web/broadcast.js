@@ -1494,31 +1494,116 @@ function ball(x, y, z, carried = false, pose = null) {
     ctx.drawImage(leather(2), Math.floor(x) - 4, Math.floor(y - z) - 4, 8, 8);
   else spinningBall(x, y - z, pose);
 }
-function marker(x, y, col) {
-  const pad = fieldPad(),
-    px = clamp(x, 8 - pad, 248 + pad),
-    py = clamp(y, 48, 205);
-  pointerTriangle(px, py - 17, col);
-}
-const ballInk = "#ff4857";
-// Keep the two pointers separate at the tackle and below the scoreboard.
-function ballPointer(x, tip, cam) {
-  const pad = fieldPad(),
-    left = 8 - pad,
-    right = 248 + pad;
-  x = clamp(x, left, right);
-  tip = Math.max(30, tip);
-  const d = defenders()[g.chosen];
-  if (d && playing(d.i)) {
-    const dx = clamp(d.x - cam, left, right),
-      dy = clamp(47 + d.y, 48, 205) - 17;
-    if (Math.abs(x - dx) < 14 && Math.abs(tip - dy) < 9) {
-      if (dy >= 39) tip = dy - 9;
-      else x = dx + 14 <= right ? dx + 14 : dx - 14;
+const carrierInk = "#ffca4b", defenderInk = "#59efdc", ballInk = "#ff5463";
+// The pointed end stays anchored while the crest expands on a change of possession.
+function drawShield(x, y, color, num, pop = 0) {
+  const bright = color === carrierInk ? "#fff2a1" : color === defenderInk ? "#c7fff5" : "#ffb8c2";
+  const dark = color === carrierInk ? "#bf6711" : color === defenderInk ? "#05878a" : "#b62d49";
+  const scale = (0.94 + pop * 0.14) * (mobileField ? 1.1 : 1) / 4;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+  function crest(tip, w, h, fill) {
+    const top = tip - h, side = tip - h * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(0, tip);
+    ctx.lineTo(-w, side);
+    ctx.lineTo(-w, top + 5);
+    ctx.lineTo(-w + 5, top);
+    ctx.lineTo(w - 5, top);
+    ctx.lineTo(w, top + 5);
+    ctx.lineTo(w, side);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  crest(3, 33, 65, "#00101c84");
+  crest(0, 33, 65, "#020b1a");
+  crest(-4, 30, 58, dark);
+  crest(-8, 30, 54, color);
+  crest(-14, 25, 43, "#0c233c");
+  rect(-20, -62, 40, 2, bright);
+  ctx.fillStyle = "#183653";
+  ctx.beginPath();
+  ctx.moveTo(-24, -40);
+  ctx.lineTo(-24, -52);
+  ctx.lineTo(-20, -56);
+  ctx.lineTo(20, -56);
+  ctx.lineTo(24, -52);
+  ctx.lineTo(24, -48);
+  ctx.fill();
+  ctx.font = "31px Anton";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#000b18";
+  ctx.fillText(num, 0, -33, 44);
+  ctx.fillStyle = white;
+  ctx.fillText(num, 0, -35, 44);
+  if (pop > 0.12) {
+    ctx.globalAlpha *= pop;
+    for (const s of [-1, 1]) {
+      rect((39 + (1 - pop) * 12) * s - 5, -40, 10, 4, bright);
+      rect(35 * s - 2, -57, 5, 5, color);
     }
   }
-  pointerTriangle(x, tip, ballInk);
+  ctx.restore();
 }
+function playerShields(cam, carrier, defender) {
+  const pad = fieldPad(), size = mobileField ? 1.1 : 1;
+  const zoom = runZoom(), inset = 1 - 1 / zoom;
+  const left = -pad + (runCamera.x + pad) * inset + 10 * size;
+  const right = left + viewWidth() / zoom - 20 * size;
+  const top = (23 * (mobileField ? scoreScale : 1) - fieldInset()) / zoom +
+    runCamera.y * inset + 18 * size;
+  const age = g.shieldAt == null ? -1 : g.frame - g.shieldAt;
+  const pop = !quietMotion.matches && mode === "live" && age >= 0 && age < 16
+    ? Math.sin(Math.PI * age / 16) : 0;
+  function position(a, color) {
+    const lift = g.highCatch?.a === a ? g.highCatch.lift : jumpHeight(a);
+    const anchor = clamp(a.x - cam, left, right), tip = 47 + a.y - lift - 19;
+    // A high catch on the top sideline can put a crest behind the score strip.
+    // Move it beside the helmet before testing for a collision with another crest.
+    const offset = clamp((top - tip) * 3, 0, 16);
+    const x = anchor < 128 ? anchor + offset : anchor - offset;
+    return { x, y: Math.max(tip, top), color, num: a.p.num, anchor, tip };
+  }
+  const runner = carrier && position(carrier, playing(carrier.i) ? carrierInk : ballInk);
+  const player = defender && playing(defender.i) && position(defender, defenderInk);
+  if (runner && player) {
+    // Spread the numbers at contact, keeping the links tied to the two helmets.
+    const [a, b] = player.x <= runner.x ? [player, runner] : [runner, player];
+    const spacing = 19 * size;
+    const overlap = spacing - (b.x - a.x);
+    const vertical = Math.abs(b.y - a.y) / size;
+    if (overlap > 0 && vertical < 23) {
+      const shift = overlap * 0.5 * clamp((23 - vertical) / 5, 0, 1);
+      const gap = b.x - a.x + 2 * shift;
+      a.x = clamp(a.x - shift, left, right - gap);
+      b.x = a.x + gap;
+      const lift = Math.min(4, shift * 0.8, a.y - top, b.y - top);
+      a.y -= lift;
+      b.y -= lift;
+    }
+  }
+  for (const mark of [runner, player]) {
+    if (!mark) continue;
+    if (Math.abs(mark.x - mark.anchor) > 0.5) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(mark.anchor, mark.tip);
+      ctx.lineTo(mark.x, mark.y - 1);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = black;
+      ctx.stroke();
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = mark.color;
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawShield(mark.x, mark.y, mark.color, mark.num, mark === runner ? pop : 0);
+  }
+}
+// A loose ball and the field goal aim point have no player number.
 function pointerTriangle(px, tip, col) {
   // Grow away from the tip so the pointer stays anchored to the player.
   const pulse = quietMotion.matches
@@ -1999,16 +2084,10 @@ function matchReport(final) {
   ribbon(l, 0, w, 26, shade(col, -0.37));
   rect(l, 25, w, 1, sky);
   badge(ctx, l + 24, 13, 34);
-  yardText(title, 128, 14, 23, white, w - 99);
-  lettering(
-    final ? (g.q === 5 ? "FINAL  OT" : "FINAL") : "BFL",
-    256 - l - 9,
-    13,
-    7,
-    yellow,
-    "right",
-    36,
-  );
+  yardText(title, 128, 14, 23, white, w - 150);
+  actionButton("PLAYER STATS", l + w - 70, 3, 65, 20, showGamePlayers);
+  if (final)
+    lettering(g.q === 5 ? "FINAL  OT" : "FINAL", 128, 35, 6.5, yellow, "center");
   if (final && !tie)
     for (let j = 0; j < 46; j++) {
       const v = 27 + ((j * 71 + Math.floor(g.age * 0.7)) % 61);
@@ -2182,11 +2261,12 @@ function gameStar(i) {
                     ["REC", "YARDS", "TD"],
                     [catches, recYards, recTD],
                   ];
-    best = { grade, num: Number(num), pos, labels, values, title: "GAME MVP" };
+    best = { grade, num: Number(num.replace(/^(old-)+/, "")), name: row.name, pos, labels, values, title: "GAME MVP" };
   }
   return (
     best || {
       num: person(i, 0).num,
+      name: person(i, 0).name,
       pos: "CAPTAIN",
       title: "TEAM WIN",
       labels: ["POINTS", "YARDS", "DOWNS"],
@@ -2466,7 +2546,7 @@ function broadcastScene(kind, seconds) {
       );
       txt(mvp.title, 257, 92, 26, G, "center", -0.13);
       txt(
-        club(win).abbr + "    /    #" + mvp.num + "    /    " + mvp.pos,
+        (mvp.name?.toUpperCase() || club(win).abbr) + "  /  #" + mvp.num + "  /  " + mvp.pos,
         257,
         120,
         13,

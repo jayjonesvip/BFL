@@ -468,6 +468,18 @@ function defenseActions(d) {
   if (g.flight || g.loose || g.hitStick || !canCover(d)) return ["", ""];
   return [canHitStick(d) ? "HIT STICK" : "", "DIVE"];
 }
+// Keep compact jersey-only labels on sprites and play diagrams.
+function fieldPlayer(p) {
+  return last(p) + (p.name ? " " + p.name.toUpperCase() : "");
+}
+function playerStrip(p, color, prefix = "", limit = 100) {
+  const x = -fieldPad(), text = prefix + fieldPlayer(p);
+  ctx.font = fontAt(7.1);
+  const width = Math.min(limit, Math.ceil(ctx.measureText(text).width));
+  rect(x, 212, width + 9, 12, "#143546");
+  rect(x, 212, 1, 12, color);
+  lettering(text, x + 4, 218, 7.1, color, "left", limit);
+}
 function coverageBar(d) {
   const pad = fieldPad();
   const [x, z] = defenseActions(d);
@@ -476,10 +488,7 @@ function coverageBar(d) {
     : x
       ? "X " + x + (z ? "   Z " + z : "")
       : z ? "Z " + z : g.hitStick ? "HIT STICK" : "";
-  const name = last(d.p);
-  rect(-pad, 212, 36, 12, "#143546");
-  rect(-pad, 212, 1, 12, sky);
-  txt(name, 4 - pad, 214, sky);
+  playerStrip(d.p, sky, "", g.flight?.tip ? 80 + pad : 100);
   txt(action, 252 + pad, 214, yellow, "right");
 }
 function defenderClicks(cam) {
@@ -642,7 +651,8 @@ function drawFieldAction(showControls = true) {
   } else if (g.loose) {
     const b = g.loose;
     ball(b.x - cam, 47 + b.y, b.z, false, b.pose);
-    if (trackBall && b.hops === 4) ballPointer(b.x - cam, 47 + b.y - 6, cam);
+    if (trackBall && b.hops === 4)
+      pointerTriangle(clamp(b.x - cam, 8 - pad, 248 + pad), 41 + b.y, ballInk);
     if (mode === "live") {
       resultRibbon("FUMBLE!", "LOOSE BALL", "#ff765f", b.n + 4, 999, b.y < 80 ? 173 : 75, true);
       lettering(
@@ -663,7 +673,6 @@ function drawFieldAction(showControls = true) {
     const x = c.x + side * dx, y = c.y - lift - height;
     ball(x - cam + ((catchX ?? x) - x) * blend, 47 + c.y,
       lift + height + (y - (catchY ?? y)) * blend, true);
-    if (trackBall) ballPointer(c.x - cam, 47 + c.y - lift - 21, cam);
   } else if (c) {
     let tossing = g.shotgun && g.exchange > 0 && g.live < g.exchange;
     let u = stance
@@ -692,15 +701,13 @@ function drawFieldAction(showControls = true) {
         : (cocked ? 12 : BFL_DATA.modern && c.fall ? 1 : 5) * u,
       !stance && !tossing && u === 1,
     );
-    if (trackBall && !tossing) ballPointer(x, y - (cocked ? 21 : 19), cam);
     if (react) ctx.restore();
     if (g.carryMove?.kind === "dive") ctx.restore();
   }
   if (!showControls) return;
   if (mode !== "dead") {
-    if (c && !g.flight && playing(c.i))
-      marker(c.x - cam, 47 + c.y - (g.highCatch ? g.highCatch.lift + 4 : 0), yellow);
-    if (d && playing(d.i)) marker(d.x - cam, 47 + d.y, sky);
+    const inAir = g.flight || g.transfer || (g.shotgun && !stance && g.live < g.exchange);
+    playerShields(cam, inAir ? null : c, d);
     if (!mobileField && stance && playing(1 - g.off))
       lettering(coverages[g.coverage].name, 128, 218, 6.6, sky, "center");
     const defending = coveringKick() || defendingPlay();
@@ -719,14 +726,7 @@ function drawFieldAction(showControls = true) {
       routePointer(target, cam);
       if (mobileField) return;
       rect(-pad, 209, viewWidth(), 15, black);
-      const targetColor = receiverInk;
-      rect(-pad, 209, 44, 15, "#163244");
-      rect(-pad, 209, 1, 15, targetColor);
-      txt("TO " + last(target.p), 4 - pad, 213, targetColor);
-      if (defending) {
-        const name = last(d.p);
-        txt(name.slice(0, pad < 30 ? 9 : 13), 131 + pad, 213, sky, "right");
-      }
+      playerStrip(target.p, receiverInk, "TO ");
       txt(
         stance
           ? g.snapAt == null ? "X SNAP   Z NEXT" : "HIKE!   Z NEXT"
@@ -749,10 +749,10 @@ function drawFieldAction(showControls = true) {
     const previewRun = stance && playing(g.off) && !g.pass;
     if (previewRun) {
       routePointer(g.runner, cam, runInk);
-      txt("RUN " + last(g.runner.p), 4 - pad, 214, runInk);
+      if (!mobileField) playerStrip(g.runner.p, runInk, "RUN ");
     } else {
       const a = playing(g.off) ? c : d;
-      if (a) txt(last(a.p), 4 - pad, 214, white);
+      if (!mobileField && a) playerStrip(a.p, playing(a.i) && a.def ? sky : white, "", stance ? 88 : 100);
     }
     const key = "X";
     let hint = stance
@@ -834,7 +834,7 @@ function goalApproach() {
     );
   }
   if (ready) {
-    marker(x - 64 * s, y, yellow);
+    pointerTriangle(x - 64 * s, y - 17, yellow);
     if (playing(i)) kickGauge(true);
     if (playing(i)) hit(-fieldPad(), 32, viewWidth(), 192, launch);
   }
@@ -843,7 +843,7 @@ function goalApproach() {
       ? "POINT AFTER"
       : Math.round(117 - yard(g.spot, i)) + " YD FG") +
       "   " +
-      last(person(i, 28)).slice(0, 10) +
+      fieldPlayer(person(i, 28)) +
       (ready && playing(i) ? "    " + "X" + "  KICK" : ""),
     128,
     214,
@@ -864,8 +864,7 @@ function kickScreen() {
     x = g.spot - cam;
   if (mode === "airKick") {
     const b = g.kickBall,
-      receiver = g.actors[0],
-      rx = receiver.x - cam;
+      receiver = g.actors[0];
     if (b.style === "ONSIDE") {
       const line = g.spot + s * 80 - cam;
       for (let y = 48; y < 205; y += 7) rect(line - 1, y, 2, 4, yellow);
@@ -882,17 +881,10 @@ function kickScreen() {
     drawPlayers(cam, false);
     if (coveringKick()) {
       const d = defenders()[g.chosen];
-      marker(d.x - cam, 47 + d.y, sky);
+      playerShields(cam, null, d);
       if (!mobileField) coverageBar(d);
       defenderClicks(cam);
     }
-    if (
-      b.style !== "ONSIDE" &&
-      rx >= 6 - pad &&
-      rx <= 250 + pad &&
-      playing(receiver.i)
-    )
-      marker(rx, 47 + receiver.y, yellow);
     ball(
       b.x - cam,
       47 + (b.y ?? 80),
@@ -901,11 +893,7 @@ function kickScreen() {
       BFL_DATA.modern ? kickPose(s) : null,
     );
     if (coveringKick()) return;
-    const who =
-      rx >= -pad && rx < 256 + pad
-        ? "RETURN  " + last(receiver.p)
-        : "KICKER  " + last(person(i, g.kind === "punt" ? 29 : 28));
-    center(who.slice(0, 30), 128, 214, white);
+    if (!mobileField) playerStrip(receiver.p, yellow, "RETURN ", 125);
     return;
   }
   if (g.kind === "punt") {
@@ -922,20 +910,13 @@ function kickScreen() {
   }
   kickGauge(false);
   if (playing(i)) hit(-pad, 32, viewWidth(), 192, launch);
-  center(
-    playing(i)
-      ? g.kind === "kickoff"
-        ? touchLayout.matches
-          ? "TAP X   ONSIDE · SQUIB · DEEP"
-          : "X / CLICK   ONSIDE · SQUIB · DEEP"
-        : touchLayout.matches
-          ? "TAP X WHEN THE METER IS FULL"
-          : "X OR CLICK WHEN THE METER IS FULL"
-      : "GET READY TO RETURN",
-    128,
-    214,
-    white,
-  );
+  if (!mobileField) {
+    const kicking = playing(i);
+    playerStrip(kicking ? person(i, g.kind === "punt" ? 29 : 28) : person(1 - i, 2), yellow);
+    const hint = !kicking ? "GET READY TO RETURN" : g.kind === "kickoff"
+      ? "X / CLICK   ONSIDE · SQUIB · DEEP" : "X OR CLICK WHEN THE METER IS FULL";
+    lettering(hint, 252 + pad, 218, 7.1, white, "right", viewWidth() - 120);
+  }
 }
 // Only touch-first devices switch orientation between the menu and the game.
 const mobile = matchMedia("(pointer: coarse)");
@@ -1509,27 +1490,27 @@ function showFieldInfo() {
   let role = "notice", text = "";
   const defender = defenders()[g.chosen];
   if (mode === "kick" || mode === "airKick") {
-    if (goalKick()) text = g.kind === "pat" ? "PAT" : fieldGoalYards(g.kicker) + " YD FG";
+    if (goalKick()) text = (g.kind === "pat" ? "PAT" : fieldGoalYards(g.kicker) + " YD FG") + " " + fieldPlayer(person(g.kicker, 28));
     else if (coveringKick() && defender) {
       role = "defense";
-      text = last(defender.p);
+      text = fieldPlayer(defender.p);
     } else if (mode === "airKick" && g.actors[0]) {
       role = "carry";
-      text = last(g.actors[0].p);
-    } else text = playing(g.kicker) ? last(person(g.kicker, g.kind === "punt" ? 29 : 28)) : "RETURN";
+      text = fieldPlayer(g.actors[0].p);
+    } else text = playing(g.kicker) ? fieldPlayer(person(g.kicker, g.kind === "punt" ? 29 : 28)) : "RETURN " + fieldPlayer(person(1 - g.kicker, 2));
   } else if (mode !== "dead") {
     if (g.loose) text = "FUMBLE";
     else if (g.flight?.tip) text = "LIVE TIP!";
     else if (!playing(g.off) && defender) {
       role = "defense";
-      text = last(defender.p);
+      text = fieldPlayer(defender.p);
     } else if (g.pass && g.targets?.length) {
       role = "target";
-      text = "TO " + last((g.flight?.a || g.send || g.targets[g.target]).p);
-    } else if (mode === "ready" && g.runner) text = "RUN " + last(g.runner.p);
+      text = "TO " + fieldPlayer((g.flight?.a || g.send || g.targets[g.target]).p);
+    } else if (mode === "ready" && g.runner) text = "RUN " + fieldPlayer(g.runner.p);
     else if (g.carrier) {
       role = "carry";
-      text = last(g.carrier.p);
+      text = fieldPlayer(g.carrier.p);
     }
   }
   if (fieldInfo.textContent !== text) fieldInfo.textContent = text;
@@ -1755,7 +1736,7 @@ let previous = 0,
 function frame(t) {
   lag += Math.min(100, t - previous);
   previous = t;
-  if (needsRotation() || rotationNotice.open || atTitle || $("#guide").open || $("#confirmAction").open) lag = 0;
+  if (needsRotation() || rotationNotice.open || atTitle || $("#guide").open || $("#confirmAction").open || $("#roadPanel").open) lag = 0;
   while (lag >= 1000 / 60) {
     if (overlay === "replay") replay.tick();
     else if (!soundtrack.open()) step();

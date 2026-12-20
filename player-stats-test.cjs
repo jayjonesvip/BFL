@@ -46,6 +46,7 @@ function test() {
     assert.equal(stat(db).rushYards, undefined);
     assert.deepEqual(stat(qb), {
       pos: "QB",
+      name: qb.p.name,
       attempts: 4,
       completions: 2,
       passYards: 63,
@@ -87,6 +88,8 @@ function test() {
     endOfPlay(coord(101, i), "");
     assert.equal(stat(backup).rushYards, 50);
     assert.equal(stat(backup).rushTD, 1);
+    assert.equal(stat(backup).name, backup.p.name);
+    assert.notEqual(stat(backup).name, stat(rb).name);
     assert.equal(stat(rb).rushTD, undefined);
     newGame();
     assert.deepEqual(g.playerStats, [{}, {}]);

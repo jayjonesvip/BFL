@@ -19,6 +19,7 @@ for (const name of [
   "league-test",
   "season-test",
   "player-stats-test",
+  "stat-names-test",
   "playbook-test",
   "fourth-test",
   "coverage-test",
