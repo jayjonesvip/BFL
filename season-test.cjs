@@ -113,6 +113,20 @@ const url =
     await p.keyboard.press("Enter");
     await portrait();
     assert(await p.isVisible("#roadRedraw"));
+    const marker = async (abbr, type) => p.waitForFunction(({abbr, type}) => {
+      const canvas = document.querySelector("#roadStage canvas");
+      if (!canvas || canvas.width !== 960) return false;
+      const k = teams[roadIndex(abbr)].order;
+      const x = 12 + (k % 4) * 115, y = 187 + (k >> 3) * 136 + (k % 8 >= 4 ? 60 : 0);
+      const data = canvas.getContext("2d").getImageData(2*x+8, 2*y+6, 36, 32).data;
+      let red = 0, teal = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 180 && data[i+1] < 150 && data[i+2] < 150) red++;
+        if (data[i] === 83 && data[i+1] === 240 && data[i+2] === 212) teal++;
+      }
+      return type === "loss" ? red > 240 : teal > 150 && red < 240;
+    }, {abbr, type});
+    await marker(opponent, "loss");
     await action("REMATCH");
     assert.deepEqual(await ev("[club(1).abbr,g.road.round,g.score]"), [
       opponent,
@@ -122,6 +136,7 @@ const url =
     await finish(true, 32);
     await p.keyboard.press("Enter");
     await portrait();
+    await marker(opponent, "win");
     await click("seasonMenu");
     await click("roadStats");
     assert.deepEqual(
@@ -284,6 +299,8 @@ const url =
     await ev(`startSeason(roadIndex("SYR"));
       const state = season();
       state.wins = roadTeams.filter(a=>!["SYR","FWA","BOI"].includes(a));
+      for (const code of state.wins) addLeagueWeek(state,code,[21,7],0);
+      addLeagueWeek(state,"FWA",[10,14],1);
       state.opponent="FWA"; state.retry=true; state.losses=1;
       storeRecord(roadRecord());`);
     await click("roadBtn");
@@ -294,6 +311,7 @@ const url =
     await p.waitForSelector('#roadAction[aria-label="START GAME"]');
     assert(await p.isHidden("#roadRedraw"));
     assert.equal(await ev("season().opponent"),"BOI");
+    await marker("FWA", "loss");
     await action("START GAME");
     await finish(true, 0);
     await p.keyboard.press("Enter");

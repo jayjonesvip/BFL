@@ -12,6 +12,7 @@ function createRoadBoard() {
     statusText = $("#roadStatus");
   let YOU,
     beaten,
+    lostTo,
     opponent,
     picking,
     champ,
@@ -326,6 +327,22 @@ function createRoadBoard() {
         x + 11,
         y + 16,
       );
+    if (!won && lostTo.has(i)) {
+      ctx.save();
+      ctx.translate(x + 13, y + 12);
+      ctx.beginPath();
+      ctx.moveTo(-6, -6);
+      ctx.lineTo(6, 6);
+      ctx.moveTo(-6, 6);
+      ctx.lineTo(6, -6);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#081627";
+      ctx.stroke();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = "#ff554f";
+      ctx.stroke();
+      ctx.restore();
+    }
     if (user) star(x + 12, y + 11, 2, gold);
   }
   function savedScore() {
@@ -1191,6 +1208,18 @@ function createRoadBoard() {
         ? selected[0]
         : roadIndex(s.team);
     beaten = picking ? [] : s.wins.map(roadIndex);
+    // Resolve home/away and older winner-only records once per board opening.
+    lostTo = new Set();
+    if (!picking) {
+      for (const week of s.weeks) {
+        const game = week.find(([a, b]) => a === s.team || b === s.team);
+        if (!game) continue;
+        const [away, home, a, h, legacyWinner] = game;
+        const winner = legacyWinner || (a > h ? away : h > a ? home : null);
+        if (winner && winner !== s.team) lostTo.add(roadIndex(winner));
+      }
+      if (s.retry && s.opponent) lostTo.add(roadIndex(s.opponent));
+    }
     opponent = picking ? -1 : roadIndex(s.opponent);
     save = roadCheckpoint(s);
     milestone =

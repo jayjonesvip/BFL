@@ -2644,7 +2644,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.47+3fa60ed647</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.48+80811ad3bb</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -15679,6 +15679,7 @@ function createRoadBoard() {
     statusText = $("#roadStatus");
   let YOU,
     beaten,
+    lostTo,
     opponent,
     picking,
     champ,
@@ -15993,6 +15994,22 @@ function createRoadBoard() {
         x + 11,
         y + 16,
       );
+    if (!won && lostTo.has(i)) {
+      ctx.save();
+      ctx.translate(x + 13, y + 12);
+      ctx.beginPath();
+      ctx.moveTo(-6, -6);
+      ctx.lineTo(6, 6);
+      ctx.moveTo(-6, 6);
+      ctx.lineTo(6, -6);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#081627";
+      ctx.stroke();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = "#ff554f";
+      ctx.stroke();
+      ctx.restore();
+    }
     if (user) star(x + 12, y + 11, 2, gold);
   }
   function savedScore() {
@@ -16858,6 +16875,18 @@ function createRoadBoard() {
         ? selected[0]
         : roadIndex(s.team);
     beaten = picking ? [] : s.wins.map(roadIndex);
+    // Resolve home/away and older winner-only records once per board opening.
+    lostTo = new Set();
+    if (!picking) {
+      for (const week of s.weeks) {
+        const game = week.find(([a, b]) => a === s.team || b === s.team);
+        if (!game) continue;
+        const [away, home, a, h, legacyWinner] = game;
+        const winner = legacyWinner || (a > h ? away : h > a ? home : null);
+        if (winner && winner !== s.team) lostTo.add(roadIndex(winner));
+      }
+      if (s.retry && s.opponent) lostTo.add(roadIndex(s.opponent));
+    }
     opponent = picking ? -1 : roadIndex(s.opponent);
     save = roadCheckpoint(s);
     milestone =
