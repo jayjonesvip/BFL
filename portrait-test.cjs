@@ -88,6 +88,8 @@ const { chromium } = require("playwright-core"),
       assert(stick.x+stick.width<z.x && x.x>z.x && x.y<z.y && z.y+z.height<h);
     }
     await page.tap('[data-key="KeyX"]');
+    assert.equal(await ev("mode"),"ready");
+    await ev("for(let i=0;i<hikeFrames;i++)step();render()");
     assert.equal(await ev("mode"),"live");
     await ev("drive(1,320);openBook('pass');render()");
     const actions=await page.locator("#playTools button").evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
@@ -149,6 +151,7 @@ const { chromium } = require("playwright-core"),
     const [dx, dy] = await stick();
     assert(dx > 0 && dy < 0 && Math.hypot(dx, dy) < dir.x - neutral.x);
     await touch("touchStart", { ...dir, y: up.y }, x);
+    await ev("for(let i=0;i<hikeFrames;i++)step();render()");
     assert.deepEqual(await ev("[mode,vector(0),held.has('KeyX')]"), [
       "live",
       [1, -1],

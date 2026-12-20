@@ -230,7 +230,7 @@ function createMusicPlayer() {
   }
   function warmEffects() {
     // Keep synthesis off the critical path of a snap, throw or collision.
-    const queue = ["snap", "kick", "catch", "hit", "tackle", "bigHit", "monsterHit",
+    const queue = ["hike", "snap", "kick", "catch", "hit", "tackle", "bigHit", "monsterHit",
       "tip", "ground", "bounce", "dive", "throw", "whistle", "interception", "clockTick"];
     function warm() {
       if (!queue.length) return;
@@ -284,6 +284,7 @@ function createMusicPlayer() {
     src.stop(end);
   }
   function effect(name) {
+    if (name === "hike") stopEffect("ready");
     if (name.endsWith("Crowd")) return crowd.react(name);
     if (name === "interception" || name === "whistle") crowd.react(name);
     const fx = score.effects[name];

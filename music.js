@@ -94,7 +94,7 @@ for (const [id, name, base, notes] of [
   [37, "Changeover", 39, [19, 15, 10, 12]],
 ])
   song(id, name, 150, [base], notes, false);
-for (const name of "clockTick bounce monsterHit bigHit tackle flyover popcorn tap start select ready down hut snap kick catch interception throw ground tip hit whistle dive touchdown".split(
+for (const name of "clockTick bounce monsterHit bigHit tackle flyover popcorn tap start select ready hike snap kick catch interception throw ground tip hit whistle dive touchdown".split(
   " ",
 ))
   bflScore.effects[name] = {};
@@ -288,6 +288,43 @@ function renderSong(score, id) {
   });
   return { pcm, loop };
 }
+// A short voiced /haɪk/ built from breath, a falling glottal pulse, and
+// shifting vowel resonances. No speech service or audio file is needed.
+function renderHike(pcm) {
+  const ramp = x => Math.max(0, Math.min(1, x));
+  const formants = [100, 135, 190, 250, 630].map(band => {
+    const r = Math.exp(-Math.PI * band / musicRate);
+    let a = 0, b = 0;
+    return (input, hz) => {
+      const out = input + 2 * r * Math.cos(2 * Math.PI * hz / musicRate) * a - r * r * b;
+      b = a;
+      a = out;
+      return out;
+    };
+  });
+  let seed = 91, phase = 0;
+  for (let i = 0; i < musicRate * 0.32; i++) {
+    const t = i / musicRate;
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const noise = seed / 2147483648 - 1;
+    const pitch = 158 + 57 * Math.sin(16 * t + 0.42) - 235 * t;
+    phase = (phase + pitch * (1 + 0.09 * noise) / musicRate) % 1;
+    const voice = ramp((t - 0.048) / 0.018) * ramp((0.186 - t) / 0.022);
+    const breath = ramp(t / 0.008) * ramp((0.084 - t) / 0.028);
+    const pulse = Math.exp(-phase * 20) - 0.05;
+    const source = (pulse + noise * 0.04) * voice + noise * breath * 0.19;
+    const glide = ramp((t - 0.079) / 0.064);
+    const vowel = formants[0](source, 845 - 480 * glide) +
+      1.31 * formants[1](source, 1320 + 990 * glide) +
+      0.72 * formants[2](source, 2610 + 210 * glide) +
+      0.48 * formants[3](source, 3530);
+    const burst = t < 0.205 ? 0 : Math.exp(-(t - 0.205) * 58);
+    pcm[i] = 0.67 * Math.tanh(0.28 * vowel) + 0.108 * burst * formants[4](noise, 2100) + 0.08 * burst * noise;
+  }
+  // Short stadium reflection.
+  const delay = Math.round(musicRate * 0.065);
+  for (let i = delay; i < pcm.length; i++) pcm[i] += 0.155 * pcm[i - delay];
+}
 function renderEffect(score, name) {
   const seconds = name === "flyover" ? 1.95 : name === "popcorn" ? 0.9 : 0.56;
   const pcm = new Float32Array(Math.floor(musicRate * seconds));
@@ -356,9 +393,8 @@ function renderEffect(score, name) {
   } else if (name === "dive" || name === "throw") {
     sound(0, 0.25, 0, 0, 0.14, 4);
     sound(0, 0.18, 300, 840, 0.12, 0);
-  } else if (name === "hut" || name === "down") {
-    sound(0, 0.15, name === "hut" ? 290 : 190, 98, 0.34, 2);
-    sound(0, 0.09, 0, 0, 0.25, 4);
+  } else if (name === "hike") {
+    renderHike(pcm);
   } else {
     const notes = {
       tap: [600],

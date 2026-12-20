@@ -489,7 +489,7 @@ function defenderClicks(cam) {
     hit(player.x - cam - 7, 47 + player.y - 16, 15, 19, () => {
       if (mode !== "ready" && mode !== "airKick") return;
       g.chosen = player.k;
-      if (mode === "ready") g.snapAt = g.age + 90;
+      if (mode === "ready") delayCpuSnap();
       g.coverageCycle = [];
       tone("tap");
     });
@@ -729,7 +729,7 @@ function drawFieldAction(showControls = true) {
       }
       txt(
         stance
-          ? "X SNAP   Z NEXT"
+          ? g.snapAt == null ? "X SNAP   Z NEXT" : "HIKE!   Z NEXT"
           : g.flight
             ? "IN AIR"
             : g.pending || g.release
@@ -757,7 +757,7 @@ function drawFieldAction(showControls = true) {
     const key = "X";
     let hint = stance
       ? playing(g.off)
-        ? key + " SNAP"
+        ? g.snapAt == null ? key + " SNAP" : "HIKE!"
         : "X/Z SWITCH"
       : g.grab || (d?.lock && playing(d.i))
         ? "TAP " + key
@@ -1361,11 +1361,11 @@ function press(code) {
     else if (mode === "airKick" && coveringKick() && i === g.kicker && (A || B)) {
       if (switchCoverage(B)) tone("tap");
     } else if (mode === "ready") {
-      if (i === g.off && A) snap();
+      if (i === g.off && A) requestSnap();
       else if (i === g.off && B) cycleReceiver();
       else if (i !== g.off && (A || B)) {
         g.chosen = (g.chosen + 1) % unitSize;
-        g.snapAt = g.age + 90;
+        delayCpuSnap();
         tone("tap");
       }
     } else if (mode === "live") {
@@ -1540,7 +1540,7 @@ function showActions() {
     z = "";
   if (overlay) x = "CLOSE";
   else if (mode === "ready") {
-    x = g.off ? "SWITCH" : "SNAP";
+    x = g.off ? "SWITCH" : g.snapAt == null ? "SNAP" : "HIKE!";
     if (g.off) z = "SWITCH";
     else if (g.pass) z = "TARGET";
   } else if (mode === "kick" && !g.kicker) x = "KICK";

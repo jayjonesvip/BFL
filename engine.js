@@ -1290,6 +1290,18 @@ const trickPlays = [
     ],
   },
 ];
+// Keep the full defender selection window before the CPU calls for the ball.
+const hikeFrames = 14;
+const cpuSnapDelay = 90 + hikeFrames;
+function delayCpuSnap() {
+  // Once the QB calls, a last-second switch still works but can't restart the count.
+  if (g.snapAt - g.age > hikeFrames) g.snapAt = g.age + cpuSnapDelay;
+}
+function requestSnap() {
+  if (g.snapAt != null) return;
+  g.snapAt = g.age + hikeFrames;
+  tone("hike");
+}
 function lineup() {
   const i = g.off,
     s = dir(i),
@@ -1301,7 +1313,7 @@ function lineup() {
     play: p,
     playID: id,
     scramble: false,
-    snapAt: 90,
+    snapAt: playing(i) ? null : cpuSnapDelay,
     runPlan: null,
     coverage: d,
     deepRead: 0,
@@ -1349,8 +1361,7 @@ function lineup() {
   tone("ready");
 }
 function beforeSnap() {
-  if (g.age === 26) tone("down");
-  if ([56, 84, 112].includes(g.age)) tone("hut");
+  if (!playing(g.off) && g.age === g.snapAt - hikeFrames) tone("hike");
   for (const a of offPlayers()) {
     const path = a.shift;
     a.dx = a.dy = 0;
@@ -1383,9 +1394,7 @@ function snap() {
     g.recentSnaps.push(g.pass);
     if (g.recentSnaps.length > 8) g.recentSnaps.shift();
   }
-  const cadence = g.age - 56;
   phase("live");
-  if (cadence < 0 || cadence % 28 >= 19 || cadence > 74) tone("hut");
   tone("snap");
   const a = g.snapTo,
     wait = 4 + stagger(a);
@@ -4061,7 +4070,7 @@ function step() {
       break;
     case "ready":
       beforeSnap();
-      if (!playing(g.off) && g.age >= g.snapAt) snap();
+      if (g.snapAt != null && g.age >= g.snapAt) snap();
       break;
     case "live":
       live();

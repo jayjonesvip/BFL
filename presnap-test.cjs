@@ -56,6 +56,24 @@ const { chromium } = require("playwright-core"),
       }
     }
     const setup = "newGame();drive(1,400);g.calls=[3,6];lineup();render()";
+    await p.evaluate(() => {
+      window.cues = [];
+      window.originalTone = tone;
+      tone = name => {
+        cues.push([name, ticks]);
+        originalTone(name);
+      };
+    });
+    await ev("newGame();drive(0,400);g.calls=[8,2];lineup();cues.length=0;for(let j=0;j<180;j++)step()");
+    assert.deepEqual(await ev("[mode,cues]"), ["ready", []]);
+    const start = await ev("ticks");
+    await p.keyboard.press("x");
+    await ev("for(let j=0;j<7;j++)step()");
+    await p.keyboard.press("x");
+    await ev("for(let j=0;j<6;j++)step()");
+    assert.deepEqual(await ev("[mode,cues,g.pending]"), ["ready", [["hike",start]], false]);
+    await ev("step()");
+    assert.deepEqual(await ev("[mode,cues,g.pending]"), ["live", [["hike",start],["snap",start+14]], false]);
     await ev(setup);
     await ev("for(let j=0;j<89;j++)step()");
     assert.equal(await ev("mode"), "ready");
@@ -66,6 +84,10 @@ const { chromium } = require("playwright-core"),
     await ev("for(let j=0;j<89;j++)step()");
     assert.equal(await ev("mode"), "ready");
     await ev("step()");
+    assert.deepEqual(await ev("[mode,cues.at(-1)[0]]"), ["ready", "hike"]);
+    await p.keyboard.press("x");
+    await ev("for(let j=0;j<14;j++)step()");
+    assert.equal(await ev("cues.filter(c=>c[0]==='hike').length"), 2);
     assert.equal(await ev("mode"), "live");
     await ev(setup);
     await ev("for(let j=0;j<88;j++)step();render()");
@@ -77,7 +99,8 @@ const { chromium } = require("playwright-core"),
       box.x + box.width * pos[0],
       box.y + box.height * pos[1],
     );
-    assert.deepEqual(await ev("[g.chosen,g.snapAt]"), [7, 178]);
+    assert.deepEqual(await ev("[g.chosen,g.snapAt]"), [7, 192]);
+    await ev("tone=originalTone");
     const result = await p.evaluate(() => {
       let contacts = 0;
       for (const side of [0, 1])

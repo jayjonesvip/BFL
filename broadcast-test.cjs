@@ -99,18 +99,22 @@ const { chromium } = require("playwright-core"),
           original(a, cam, ink);
         };
         const team = selected[0];
+        function hike() {
+          press("KeyX");
+          for (let frame = 0; frame < hikeFrames; frame++) step();
+          if (mode !== "live") throw Error("Expected a snap after the hike call");
+          render();
+        }
         try {
           render();
           press("KeyZ");
           render();
-          press("KeyX");
-          render();
+          hike();
           drive(0, 400);
           g.calls = [1, 0];
           lineup();
           render();
-          press("KeyX");
-          render();
+          hike();
           // Check the pitch path as well as the inside handoff.
           drive(0, 400);
           const saved = club(0).book[0];
@@ -119,8 +123,7 @@ const { chromium } = require("playwright-core"),
           lineup();
           club(0).book[0] = saved;
           render();
-          press("KeyX");
-          render();
+          hike();
           drive(1, 400);
           g.calls = [0, 7];
           lineup();

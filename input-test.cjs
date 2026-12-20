@@ -49,6 +49,7 @@ const url = require("url").pathToFileURL(
     await key("x");
     assert.deepEqual(await ev("[mode,g.calls[0]]"), ["ready", 5]);
     await key("x");
+    await tick(14);
     await down("ArrowRight");
     await ev("dead('END',call);render()");
     await key("x");
@@ -115,6 +116,10 @@ const url = require("url").pathToFileURL(
     await tap("KeyZ");
     assert.deepEqual(await ev("[mode,g.target]"), ["ready", 1]);
     await tap("KeyX");
+    assert.deepEqual(await actions(), ["TARGET", "HIKE!"]);
+    await tick(13);
+    assert.equal(await ev("mode"), "ready");
+    await tick(1);
     assert.deepEqual(await ev("[mode,g.target]"), ["live", 1]);
     assert.deepEqual(await actions(), ["TARGET", "THROW"]);
     await tap("KeyZ");
@@ -138,7 +143,7 @@ const url = require("url").pathToFileURL(
     await key("1");
     await key("1");
     assert.deepEqual(await ev("[mode,g.coverage]"), ["ready", 1]);
-    await tick(100);
+    await tick(104);
     assert.equal(await ev("mode"), "live");
     await ev("newGame();drive(0,400);g.calls[1]=0;render()");
     await key("2");
@@ -155,6 +160,7 @@ const url = require("url").pathToFileURL(
     }
     const receiver = await ev("g.targets[g.target].p.num");
     await key("x");
+    await tick(14);
     assert.deepEqual(
       await ev("[mode,g.target,g.targets[g.target].p.num,g.pending]"),
       ["live", 1, receiver, false],
@@ -173,6 +179,7 @@ const url = require("url").pathToFileURL(
     await key("5");
     assert.equal(await ev("g.target"), 0);
     await key("x");
+    await tick(14);
     await key("z");
     assert(await ev("g.target===1 && !g.pending && !g.thrown"));
     const chosen = () => ev("g.chosen");
