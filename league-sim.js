@@ -50,10 +50,10 @@ function leagueScore(a, b, home, drives, rng) {
     ids.reduce((n, id) => n + team.players[id].ovr, 0) / ids.length;
   const pass = t.coach.passRate;
   const attack =
-    pass * mean(t, [0, 0, 6, 7, 10]) + (1 - pass) * mean(t, [2, 2, 12, 13, 14]);
+    pass * mean(t, [0, 0, 6, 7, 10]) + (1 - pass) * mean(t, [2, 2, 12, 15, 16]);
   const defense =
-    pass * mean(d, [24, 25, 26, 27, 20]) +
-    (1 - pass) * mean(d, [17, 18, 19, 20, 21]);
+    pass * mean(d, [24, 25, 26, 21, 22]) +
+    (1 - pass) * mean(d, [17, 18, 19, 21, 22]);
   const edge =
     (attack - defense) * 0.008 +
     (home ? 0.035 : 0) -

@@ -43,7 +43,7 @@ const scripts = {
   "sideline.js": data("cheerSheet", fs.readFileSync("cheer-sprites.png").toString("base64")) + read("sideline.js"),
   "season.js": join("history.js", "league-sim.js", "season.js", "city-selector.js",
     "season-board.js", "film.js", "highlights.js"),
-  "game.js": join("shell.js", "display.js"),
+  "game.js": join("shell.js", "display.js", "office.js"),
 };
 const styles = { "fonts.css": type, "game.css": layout };
 fs.mkdirSync("web", {recursive:true});
@@ -52,8 +52,16 @@ function asset(name, content) {
   fs.writeFileSync(path, content);
   return path + "?v=" + hash(content);
 }
+const portraits = [0, 1].map(n => {
+  const path = "coaches-" + n + ".png", bytes = fs.readFileSync(path);
+  return { url: path + "?v=" + hash(bytes), bytes };
+});
 function edition(offline) {
-  const css = Object.entries(styles).map(([name, content]) => offline
+  const office = read("office.css");
+  const portraitStyles = portraits.map(({url, bytes}, i) =>
+    ".oPhoto .atlas" + i + "{background-image:url(" +
+    (offline ? "data:image/png;base64," + bytes.toString("base64") : url) + ")}");
+  const css = Object.entries({...styles, "game.css": layout + "\n" + office}).map(([name, content]) => offline
     ? "<style>\n" + content + "\n</style>"
     : '<link rel="stylesheet" href="' + asset(name, content) + '">');
   const files = offline ? scripts : {...scripts, "updates.js": read("updates.js")};
@@ -62,7 +70,7 @@ function edition(offline) {
     : '<script defer src="' + asset(name, content) + '"></script>');
   return template.replace("__HEAD__", () => site.head(offline))
     .replace("__OFFLINE__", offline ? "Playing offline" : "Preparing offline play…")
-    .replace("__STYLES__", () => css.join("\n"))
+    .replace("__STYLES__", () => css.join("\n") + "\n<style>" + portraitStyles.join("\n") + "</style>")
     .replace("__SCRIPTS__", () => js.join("\n"));
 }
 site.writeDiscoveryFiles();
@@ -77,5 +85,7 @@ const paths = ["index.html", ...Array.from(web.matchAll(/(?:src|href)="(web\/[^"
 const precache = paths.map(url => [url, "sha256-" + createHash("sha256")
   .update(read(url.split("?")[0])).digest("base64")]);
 precache.push(["site.webmanifest"], ...JSON.parse(read("site.webmanifest")).icons.map(icon => [icon.src]));
+for (const {url, bytes} of portraits)
+  precache.push([url, "sha256-" + createHash("sha256").update(bytes).digest("base64")]);
 fs.writeFileSync("sw.js", "const release = " + JSON.stringify(version) +
   ", files = " + JSON.stringify(precache) + ";\n" + worker);

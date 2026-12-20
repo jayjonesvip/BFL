@@ -303,6 +303,7 @@ function createMusicPlayer() {
     const src = ac.createBufferSource(),
       gain = ac.createGain();
     src.buffer = buffers.get(name);
+    if (fx.semitones) src.playbackRate.value = 2 ** (fx.semitones / 12);
     const time = ac.currentTime;
     const scale =
       {
@@ -313,7 +314,7 @@ function createMusicPlayer() {
         tip: 0.65,
         ground: 0.52,
         select: 0.72,
-      }[name] ?? (voice ? 1.35 : 1);
+      }[name] ?? fx.gain ?? (voice ? 1.35 : 1);
     const volume = (scale * fxLevel.value) / 100;
     gain.gain.setValueAtTime(volume, time);
     src.connect(gain).connect(ac.destination);

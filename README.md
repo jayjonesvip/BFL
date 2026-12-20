@@ -15,6 +15,16 @@ Exhibition and Road to Glory share the same four regional groups. Your saved tea
 - **South** — Austin, Birmingham, Memphis, Louisville, Knoxville, Charleston, Savannah, Little Rock
 - **West** — Boise, Reno, Spokane, Fresno, Tucson, Albuquerque, Colorado Springs, Salt Lake City
 
+## Coach’s Office
+
+Open **Coach’s Office** below the Exhibition matchup or on the Road to Glory board. Use the city selector to scout another team without changing your matchup.
+
+- **Coach** shows the city identity, play-calling tendencies, scouting notes and projected chances against another team at home and away.
+- **Roster** shows the eight starters on each side, specialists and reserves. Select a player to see their jersey, role, draft pick, attributes and any recorded stats for your current Road to Glory season.
+- **Power rankings** compares the founding rosters against all 31 opponents at home and away. The percentages are projections from the ten-drive season scoring model. Season standings track actual results separately.
+
+All 32 teams share one fixed founding draft. The first 16 rounds filled the offensive and defensive starters, rounds 17 and 18 filled kicker and punter, and the last 12 rounds filled reserves. Players keep the ratings they had on draft day and use their new team's position-based jerseys.
+
 ## Getting started
 
 Choose **Exhibition** or press **Enter** for a standalone game with any two teams. You can play an exhibition at any point in a season, even against a team you already defeated. Use **Home** or **Esc** at team selection to return to the title screen.
@@ -247,7 +257,8 @@ A change of domain starts a separate set of browser saves. Records and season pr
 
 ### Source files
 
-- `engine.js` runs the simulation at 60 ticks per second. `offense.cjs` defines the 16 offensive formations and routes. `league.json` holds city, uniform and position data. Movement, pursuit, ball flight and catch outcomes use equations in `engine.js`. `roster.cjs` generates 60 fictional players per city at build time, including the 30 depth chart slots. Each team has a stable seed for position-based ratings and unique jersey numbers. Season stats from before the roster change are labeled “Prior roster” when continuing an existing season.
+- `engine.js` runs the simulation at 60 ticks per second. `offense.cjs` defines the 16 offensive formations and routes. `league.json` holds city, uniform and position data. Movement, pursuit, ball flight and catch outcomes use equations in `engine.js`.
+- `founders.json` stores all 960 picks, coaching profiles and preseason projections. `data.cjs` applies the picks to the stable roster slots and jersey numbers from `roster.cjs`. Season stats from before the roster change are labeled “Prior roster” when continuing an existing season. `office.js` and `office.css` implement the team browser.
 - `shell.js`, `shell.css`, `history.js` and `title-art.js` handle the title screen, preferences and local record. `season.js` manages season progress and checkpoints. `season-board.js` draws the season board, matchup reveal and championship.
 - `display.js`, `broadcast.js`, `stadium.js`, `venues.js` and `uniform-render.js` draw the field, overlays and players. `music.js` generates music and effects. `crowd.cjs` synthesizes crowd loops at build time and `crowd-player.js` mixes them during games.
 - `verify.cjs` runs the full suite. For a quick check of kick distances, eligibility and possession in both directions, run `node squib-test.cjs`. Run `node kickoff-test.cjs` after building to check the other kicking animations and replays.

@@ -8,10 +8,10 @@ let roadRecord, roadBoard, exhibitionChoices, roadSave;
 const season = () => roadRecord().road?.current;
 const roadIndex = (id) => roadTeams.indexOf(id);
 // A reused jersey must not inherit another player's stats from an old save.
-const rosterEdition = 1;
+const rosterEdition = 2;
 function previousPlayers(lines) {
-  return Object.fromEntries(Object.entries(lines).map(([num, line]) =>
-    [/^\d{1,2}$/.test(num) ? "old-" + num : num, line]));
+  return Object.fromEntries(Object.entries(lines || {}).map(([num, line]) =>
+    [/^(old-)*\d{1,2}$/.test(num) ? "old-" + num : num, line]));
 }
 // One fixed venue per opponent draw. Retries don't consume another slot.
 function venueSchedule(random = Math.random) {
@@ -61,7 +61,7 @@ function readRoad(value) {
       s.venues[s.wins.length] = 0;
     }
   }
-  if (valid && !s.rosterEdition) {
+  if (valid && (s.rosterEdition ?? 0) < rosterEdition) {
     s.players = previousPlayers(s.players);
     s.rosterEdition = rosterEdition;
   }
@@ -243,7 +243,7 @@ function playRoad() {
   if (saved) {
     const d = saved.data;
     Object.assign(g, structuredClone(d));
-    if (!saved.rosterEdition) {
+    if ((saved.rosterEdition ?? 0) < rosterEdition) {
       g.playerStats = g.playerStats.map(previousPlayers);
     }
     if (g.injury) {

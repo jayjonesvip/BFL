@@ -24,7 +24,7 @@ const { chromium } = require("playwright-core"),
       page
         .locator("nav button:visible,nav select:visible")
         .evaluateAll((elements) => elements.map((el) => el.id));
-    assert.deepEqual(await visibleNav(), ["homeBtn", "help"]);
+    assert.deepEqual(await visibleNav(), ["officeBtn", "homeBtn", "help"]);
     const tapMenu = async (x, y) => {
       const field = await page.locator("canvas").boundingBox();
       const [w, h] = await ev("[viewWidth(),viewHeight()]");

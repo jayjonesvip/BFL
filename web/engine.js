@@ -756,7 +756,9 @@ function call() {
   if (!playing(i)) {
     const gamble =
       g.down === 4 &&
-      (g.rival ? g.rival.style.gamble : club(i).coach.gamble && n <= 62 && g.time > 600) &&
+      (g.rival ? g.rival.style.gamble :
+        n <= 62 && g.time > 600 && (club(i).coach.gamble ||
+          (need <= 2 && n >= 47 && pick(100) < (club(i).coach.style.fourth - 50) * 0.6))) &&
       (g.q !== 5 || n <= 62) &&
       n >= 40 &&
       (need <= 4 || (need <= 8 && n >= 50 && pick(2)));
@@ -1006,9 +1008,13 @@ function cityOffense(need) {
   const short = need <= 3 || yard(g.spot, g.off) >= 96;
   const long = g.down >= 3 && need > 4;
   // Situational calls keep a smaller share of the city's normal pass bias.
-  const lean = coach.passRate - 0.51;
-  const chance = hurry ? 0.89 + lean * 0.16 : short ? 0.28 + lean * 0.48 :
-    long ? 0.85 + lean * 0.22 : coach.passRate;
+  const style = coach.style;
+  const baseline = coach.passRate * 0.85 + style.passing * 0.0015;
+  const lean = baseline - 0.51;
+  const protectLead = g.q === 4 && g.time <= 3600 && g.score[1] > g.score[0];
+  const chance = hurry ? 0.89 + lean * 0.16 + (style.clock - 70) / 1000 :
+    short ? 0.28 + lean * 0.48 - (style.powerRun - 50) / 900 :
+    long ? 0.85 + lean * 0.22 : baseline - (protectLead ? style.clock / 500 : 0);
   const pass = gameRandom() < clamp(chance + tier * (short && !hurry ? -0.012 : 0.012), 0.1, 0.96);
   const cards = pass ? playSlots.pass : playSlots.run;
   const favorites = pass ? coach.passes : coach.runs;
@@ -1032,10 +1038,12 @@ function autoCoverage() {
   const tier = g.road?.tier ?? 0;
   const coach = g.rival ? null : club(1 - g.off).coach;
   const passChance = clamp((urgent ? 81 : short ? 24 : long ? 83 : 53) +
-    (coach?.readBias ?? 0) + trend * (3 + tier / 2) + (long ? tier * 2 : short ? -tier * 2 : 0), 8, 94);
+    (coach?.readBias ?? 0) + trend * (3 + tier / 2 + ((coach?.style.adapt ?? 70) - 70) / 90) +
+    (long ? tier * 2 : short ? -tier * 2 : 0), 8, 94);
   const pass = pick(100) < passChance;
   const slots = defenseSlots[pass ? "pass" : "run"];
-  if (coach && pick(100) < (long || short || urgent ? 24 : 48)) {
+  if (coach && pick(100) < (long || short || urgent ? 24 : 48) +
+      (coach.style.aggression - 50) / 12 + (coach.style.blitz - 50) / 9) {
     const preferred = pass ? coach.shells : coach.fronts;
     return preferred[pick(preferred.length)];
   }
@@ -1806,7 +1814,8 @@ function cpuPressure(a) {
       throwBall();
       return true;
     }
-    if (pick(100) >= clamp(16 + (a.p.ms - 2) * 11, 10, 88)) return false;
+    const lean = g.rival ? 0 : (club(g.off).coach.style.scramble - 50) / 5;
+    if (pick(100) >= clamp(16 + (a.p.ms - 2) * 11 + lean, 10, 88)) return false;
     const angle = escapeAngle(a, def);
     if (angle == null) return false;
     a.rollout = { start: g.live, angle };
@@ -1849,7 +1858,8 @@ function cpuPass(a) {
       break;
     }
   }
-  const bias = g.rival ? g.rival.style.deep : club(g.off).coach.depth;
+  const bias = g.rival ? g.rival.style.deep :
+    club(g.off).coach.depth + (club(g.off).coach.style.deep - 50) / 300;
   if (g.road && pick(5) < g.road.tier && g.targets.length) {
     const value = (r) => {
       const depth = (r.x - g.snapX) * dir(g.off);

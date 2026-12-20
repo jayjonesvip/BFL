@@ -58,7 +58,7 @@ const { chromium } = require("playwright-core"),
     assert.equal(await ev("Object.keys(bflScore.songs).length"), 25);
     assert(
       await ev(
-        "teams.every(t=>!t.pool.some(p=>p.full||p.name)&&new Set(t.pool.map(p=>p.num)).size===t.pool.length)",
+        "teams.every(t=>t.players.every(p=>p.name&&p.role&&p.pick)&&new Set(t.pool.map(p=>p.num)).size===t.pool.length)",
       ),
     );
     assert(

@@ -28,13 +28,16 @@ function test() {
   }));
   let blitzes = 0,
     stops = 0;
-  for (let n = 0; n < 1024; n++) {
+  // Rotate the teams independently of the run so each drafted line faces
+  // every defensive call with all eight runs, in both directions.
+  const rotations = playSlots.run.length;
+  for (let n = 0; n < 1024 * rotations; n++) {
     let seed = n * 400313 + 119;
     Math.random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     let i = (n >> 8) % 2,
-      slot = playSlots.run[n % 8], id = n % 32,
-      d = (n >> 5) % 8 + (n >> 9) * 8;
+      slot = playSlots.run[n % 8], id = (n + Math.floor(n / 1024)) % 32,
+      d = (n >> 5) % 8 + ((n >> 9) % 2) * 8;
     scripted = true;
     selected = [(id + 3 * d) % 32, (id + 13 + d * 2) % 32];
     newGame();
@@ -138,15 +141,15 @@ function test() {
       "yards per run",
     );
     assert(
-      t.runs === 448 &&
+      t.runs === 448 * rotations &&
         t.drive > t.runs * 0.9 &&
         t.holes > t.runs * 0.7 &&
         t.lead > t.runs * 0.5,
     );
     assert(t.losses > 0 && t.losses < t.runs * 0.25);
   }
-  assert(blitzes === 128 && stops > blitzes * 0.6);
-  console.log(blitzes, "blitzes tested");
+  assert(blitzes === 128 * rotations && stops > blitzes * 0.6);
+  console.log(blitzes, "blitzes tested,", stops, "stops behind the line");
   kick(1, "kickoff");
   assert(!g.runPlan);
   drive(0, 400);

@@ -1,0 +1,575 @@
+/* Coach’s Office shares the menu palette and opens above either team picker. */
+#officeBtn,
+#roadOffice {
+  color: var(--mint);
+  white-space: nowrap;
+}
+main.live #officeBtn {
+  display: none !important;
+}
+#roadNav #roadOffice {
+  white-space: normal;
+  line-height: 1.15;
+}
+#office {
+  width: min(96vw, 970px);
+  max-width: 100vw;
+  max-height: 96dvh;
+  padding: 0;
+  border: 2px solid #456988;
+  border-radius: 10px;
+  color: var(--paper);
+  font:
+    16px/1.28 Anton,
+    sans-serif;
+  background: #061626;
+  overflow: hidden;
+  box-shadow: 0 15px 90px #010715a6;
+}
+#office[open] {
+  display: flex;
+  flex-direction: column;
+}
+#office::backdrop {
+  background: #020b1bcf;
+  backdrop-filter: blur(5px);
+}
+body:has(#office[open]) {
+  overflow: hidden;
+}
+#office
+  :is(h2, h3, h4, button, select, small, strong, .oTeamStats, .oPair, li) {
+  font-weight: 400;
+  text-transform: uppercase;
+}
+#office :is(h2, h3, h4, p) {
+  margin: 0;
+}
+#office :is(button, select) {
+  font: inherit;
+  letter-spacing: 0.025em;
+  min-height: 40px;
+  background: linear-gradient(#1b4057, #0f293e);
+  color: var(--paper);
+  border: 1px solid #3e627c;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 7px 11px;
+}
+#office button[aria-pressed="true"] {
+  background: var(--mint);
+  color: #031525;
+  border-color: #bbfff1;
+}
+#office :is(button, select):is(:hover, :focus-visible) {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+#office .officeHead {
+  display: flex;
+  align-items: center;
+  padding: 14px 20px;
+  gap: 18px;
+  background:
+    linear-gradient(90deg, #02152ad9, #03142760),
+    var(--stadium) center 50% / cover;
+  border-bottom: 3px solid var(--mint);
+}
+.officeHead svg {
+  width: 108px;
+  filter: drop-shadow(0 4px #010e1d);
+}
+#office h2 {
+  font-size: 36px;
+  transform: skew(-8deg);
+  text-shadow: 0 4px #041124;
+}
+#office .officeHead button {
+  margin-left: auto;
+  padding-inline: 20px;
+  color: var(--amber);
+}
+#office :is(h2 span, strong) {
+  color: var(--amber);
+}
+.officeTeam,
+.officeTabs,
+.oGroups {
+  display: flex;
+  gap: 7px;
+}
+.officeTabs,
+.officeTeam {
+  margin: 11px 15px 0;
+}
+#office .officeTeam button {
+  color: var(--amber);
+  width: 58px;
+}
+#office select {
+  min-width: 0;
+  flex: 1;
+  color: var(--mint);
+  text-align: center;
+  font-size: 18px;
+}
+#office option {
+  background: #11283c;
+}
+.officeTabs button,
+.oGroups button {
+  flex: 1;
+}
+#officeBody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 13px 15px 16px;
+  min-height: 0;
+}
+.oGrid {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  gap: 13px;
+}
+#office article {
+  min-width: 0;
+  overflow: hidden;
+  background: linear-gradient(145deg, #14364e, #08192b);
+  border: 1px solid #385973;
+  border-radius: 8px;
+}
+.oBio,
+.oPlayer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background:
+    repeating-linear-gradient(122deg, #fff0 0 10px, #fff1 11px 12px),
+    linear-gradient(120deg, var(--club), #091b30);
+  border-bottom: 3px solid var(--amber);
+}
+.oPhoto {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  flex: 0 0 43%;
+  align-self: flex-end;
+}
+.oPhoto span {
+  position: absolute;
+  inset: -0.7%;
+  background-size: 400% 400%;
+}
+.oLid {
+  width: 48px;
+  image-rendering: pixelated;
+}
+#office small {
+  display: block;
+  font:
+    21px/1.05 "Jersey 10",
+    monospace;
+  letter-spacing: 0.025em;
+  color: var(--mint);
+}
+#office h3 {
+  font-size: clamp(27px, 3vw, 34px);
+  line-height: 1.18;
+  margin: 4px 0;
+  text-shadow: 0 3px #061329;
+}
+.oBio > div + div,
+.oPlayer > div + div {
+  padding: 10px 12px 10px 0;
+  min-width: 0;
+}
+#office .oTeamStats {
+  display: flex;
+  justify-content: space-around;
+  padding: 10px 4px;
+  background: #061629;
+  color: #b2cde1;
+  font-size: 15px;
+}
+.oTeamStats b {
+  font:
+    24px/1 "Jersey 10",
+    monospace;
+  color: var(--paper);
+  margin-left: 4px;
+}
+#office section {
+  padding: 17px;
+}
+#office section h3 {
+  color: var(--amber);
+}
+#office p,
+#office aside {
+  font:
+    15px/1.48 system-ui,
+    sans-serif;
+  color: #e6f1fa;
+}
+#office p {
+  margin: 11px 0;
+}
+#office aside {
+  padding: 12px;
+  background: #061829;
+  border-left: 4px solid var(--mint);
+}
+#office aside small {
+  margin-bottom: 5px;
+}
+.oVs {
+  margin: 0 17px 12px;
+}
+.oVs label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-transform: uppercase;
+  color: var(--mint);
+  font-size: 15px;
+}
+#office .oVs select {
+  min-height: 34px;
+  padding: 4px;
+  font-size: 15px;
+  color: var(--paper);
+}
+.oOdds {
+  color: var(--amber);
+  margin-top: 7px;
+  text-transform: uppercase;
+  font:
+    21px/1.1 "Jersey 10",
+    monospace;
+  text-align: center;
+}
+#office .oSeason {
+  margin-inline: 14px;
+}
+#office h4,
+.oPair {
+  background: linear-gradient(#204861, #102b43);
+  border-bottom: 1px solid #385973;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 15px;
+  font-size: 19px;
+}
+#office h4 small {
+  color: #b7d2e5;
+  font-size: 18px;
+}
+#office .oBars {
+  padding: 9px 15px;
+}
+.oBar {
+  display: grid;
+  grid-template-columns: 44% 1fr 24px;
+  align-items: center;
+  gap: 6px;
+  min-height: 29px;
+  font:
+    600 14px system-ui,
+    sans-serif;
+}
+.oBar i {
+  height: 11px;
+  background: #041226;
+  position: relative;
+}
+.oBar em {
+  display: block;
+  height: 100%;
+  background: var(--mint);
+  box-shadow: inset 0 -3px #0002;
+}
+.oBar i:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(5% - 2px),
+    #07172a calc(5% - 2px) 5%
+  );
+}
+.oCard .oBar i:after {
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(6.6667% - 2px),
+    #07172a calc(6.6667% - 2px) 6.6667%
+  );
+}
+.oBar b {
+  font: 24px/1 "Jersey 10";
+  text-align: right;
+}
+.oPair div {
+  flex: 1;
+}
+.oPair div + div {
+  border-left: 1px solid #53728a;
+  padding-left: 15px;
+}
+#office ol {
+  margin: 9px 0;
+  padding-left: 42px;
+  line-height: 1.6;
+}
+#office li::marker {
+  color: var(--amber);
+  font-family: "Jersey 10";
+  font-size: 20px;
+}
+#office .oGo {
+  margin: 0 12px 12px;
+  width: calc(100% - 24px);
+  color: #061326;
+  background: linear-gradient(#ffdd80, #ffbd3a);
+  border-color: #ffe8a2;
+}
+.oGroups {
+  margin-bottom: 10px;
+}
+#office .oGroups button {
+  min-height: 34px;
+  padding: 5px;
+  font-size: 15px;
+}
+#office .oGroups button[aria-pressed="true"] {
+  color: var(--amber);
+  background: #483820;
+  border-color: var(--amber);
+}
+.oGrid.oRoster {
+  grid-template-columns: 1fr 1.1fr;
+  align-items: start;
+}
+#office .oList button,
+#office .oRow,
+#office .oCols {
+  display: grid;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid #304b61;
+  align-items: center;
+  text-align: left;
+  background: #0b2135;
+  gap: 5px;
+}
+#office .oList button {
+  grid-template-columns: 43px 35px 1fr 32px 12px;
+  min-height: 49px;
+}
+#office .oList button:nth-child(odd),
+#office .oRow:nth-child(odd) {
+  background: #102d43;
+}
+#office .oList button[aria-pressed="true"],
+#office .oRow[aria-current="true"] {
+  background: #214e60;
+  box-shadow: inset 4px 0 var(--mint);
+  color: var(--paper);
+}
+.oList b,
+.oList em,
+.oRanks b {
+  font: 22px/1 "Jersey 10";
+  color: var(--mint);
+}
+.oList em {
+  color: #bdd5e6;
+}
+.oCard {
+  position: sticky;
+  top: 0;
+}
+.oPlayerArt {
+  width: 42%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.oPlayerArt img {
+  width: 108%;
+  margin-left: -5%;
+  display: block;
+  image-rendering: pixelated;
+}
+.oRanks p {
+  padding: 0 15px;
+}
+#office :is(.oCols, .oRow) {
+  grid-template-columns: 45px 1fr repeat(4, 11%);
+  text-align: center;
+  padding: 7px 10px;
+}
+#office .oCols {
+  background: #061425;
+  padding-block: 3px;
+}
+#office .oCols button {
+  color: var(--mint);
+  font-size: 15px;
+  min-height: 32px;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+#office .oCols button[aria-pressed="true"] {
+  color: var(--amber);
+}
+.oRow > span:nth-child(2) {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+}
+.oRow .oLid {
+  width: 38px;
+}
+#office .oRow small {
+  font-size: 17px;
+  color: #a9ccdf;
+}
+@media (max-width: 680px) {
+  #office {
+    width: 99vw;
+    max-height: 99dvh;
+    font-size: 15px;
+  }
+  #office .officeHead {
+    padding: 10px;
+    gap: 10px;
+  }
+  #office h2 {
+    font-size: clamp(21px, 6.3vw, 30px);
+  }
+  .officeHead svg {
+    width: 22%;
+  }
+  #office .officeHead button {
+    padding: 6px 10px;
+  }
+  #office :is(button, select) {
+    padding: 6px 4px;
+    min-height: 38px;
+  }
+  .officeTabs,
+  .officeTeam {
+    margin: 7px 8px 0;
+    gap: 5px;
+  }
+  #office .officeTeam button {
+    width: 42px;
+  }
+  #office .officeTabs button {
+    font-size: clamp(12px, 3.6vw, 16px);
+  }
+  #officeBody {
+    padding: 9px 8px;
+  }
+  #office .oGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  #office article {
+    width: 100%;
+  }
+  #office .oCard {
+    order: -1;
+    position: static;
+  }
+  .oBio,
+  .oPlayer {
+    gap: 10px;
+  }
+  #office h3 {
+    font-size: clamp(22px, 6vw, 30px);
+  }
+  .oBio img {
+    width: 34px;
+  }
+  #office small {
+    font-size: 18px;
+  }
+  #office .oTeamStats {
+    font-size: 13px;
+  }
+  .oTeamStats b {
+    font-size: 21px;
+  }
+  #office section {
+    padding: 13px;
+  }
+  #office p,
+  #office aside {
+    font-size: 14px;
+  }
+  .oBar {
+    min-height: 25px;
+    font-size: 13px;
+  }
+  #office .oPlayerArt {
+    width: 33%;
+  }
+  #office .oCard .oBars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px 12px;
+    padding: 6px 9px;
+  }
+  .oCard .oBar {
+    font-size: 12px;
+    grid-template-columns: 1fr 20px;
+    gap: 0;
+  }
+  .oCard .oBar i {
+    display: none;
+  }
+  #office .oGroups button {
+    font-size: 13px;
+    padding: 4px 0;
+  }
+  #office .oRanks :is(.oCols, .oRow) {
+    grid-template-columns: 23px 1fr 11% 11% 11% 15%;
+    font-size: 13px;
+    padding-inline: 4px;
+    gap: 2px;
+  }
+  #office .oCols button {
+    font-size: 13px;
+  }
+  .oRow .oLid {
+    display: none;
+  }
+  #office .oRow small {
+    font-size: 14px;
+  }
+  #office .oRanks b {
+    font-size: 18px;
+  }
+}
+@media (max-height: 480px) {
+  #office .officeHead {
+    padding: 4px 10px;
+  }
+  #office h2 {
+    font-size: 22px;
+  }
+  .officeTeam,
+  .officeTabs {
+    margin-top: 4px;
+  }
+  #office :is(button, select) {
+    min-height: 30px;
+    padding-block: 2px;
+  }
+}

@@ -129,7 +129,7 @@ const playerCategories = [
 function showPlayerLines(panel, team, stats) {
   panel.replaceChildren();
   const players = Object.entries(stats).filter(
-    ([num, line]) => /^(old-)?\d{1,2}$/.test(num) && typeof line?.pos === "string",
+    ([num, line]) => /^(old-)*\d{1,2}$/.test(num) && typeof line?.pos === "string",
   );
   for (const { title, sort, keys, columns } of playerCategories) {
     const rows = players
@@ -151,7 +151,7 @@ function showPlayerLines(panel, team, stats) {
       const player = document.createElement("th");
       player.scope = "row";
       const jersey = document.createElement("b");
-      jersey.textContent = "#" + num.replace(/^old-/, "");
+      jersey.textContent = "#" + num.replace(/^(old-)+/, "");
       if (num.startsWith("old-")) player.append("Prior roster ");
       player.append(jersey, line.pos);
       tr.append(player);
@@ -359,10 +359,10 @@ function leagueScore(a, b, home, drives, rng) {
     ids.reduce((n, id) => n + team.players[id].ovr, 0) / ids.length;
   const pass = t.coach.passRate;
   const attack =
-    pass * mean(t, [0, 0, 6, 7, 10]) + (1 - pass) * mean(t, [2, 2, 12, 13, 14]);
+    pass * mean(t, [0, 0, 6, 7, 10]) + (1 - pass) * mean(t, [2, 2, 12, 15, 16]);
   const defense =
-    pass * mean(d, [24, 25, 26, 27, 20]) +
-    (1 - pass) * mean(d, [17, 18, 19, 20, 21]);
+    pass * mean(d, [24, 25, 26, 21, 22]) +
+    (1 - pass) * mean(d, [17, 18, 19, 21, 22]);
   const edge =
     (attack - defense) * 0.008 +
     (home ? 0.035 : 0) -
@@ -521,10 +521,10 @@ let roadRecord, roadBoard, exhibitionChoices, roadSave;
 const season = () => roadRecord().road?.current;
 const roadIndex = (id) => roadTeams.indexOf(id);
 // A reused jersey must not inherit another player's stats from an old save.
-const rosterEdition = 1;
+const rosterEdition = 2;
 function previousPlayers(lines) {
-  return Object.fromEntries(Object.entries(lines).map(([num, line]) =>
-    [/^\d{1,2}$/.test(num) ? "old-" + num : num, line]));
+  return Object.fromEntries(Object.entries(lines || {}).map(([num, line]) =>
+    [/^(old-)*\d{1,2}$/.test(num) ? "old-" + num : num, line]));
 }
 // One fixed venue per opponent draw. Retries don't consume another slot.
 function venueSchedule(random = Math.random) {
@@ -574,7 +574,7 @@ function readRoad(value) {
       s.venues[s.wins.length] = 0;
     }
   }
-  if (valid && !s.rosterEdition) {
+  if (valid && (s.rosterEdition ?? 0) < rosterEdition) {
     s.players = previousPlayers(s.players);
     s.rosterEdition = rosterEdition;
   }
@@ -756,7 +756,7 @@ function playRoad() {
   if (saved) {
     const d = saved.data;
     Object.assign(g, structuredClone(d));
-    if (!saved.rosterEdition) {
+    if ((saved.rosterEdition ?? 0) < rosterEdition) {
       g.playerStats = g.playerStats.map(previousPlayers);
     }
     if (g.injury) {
@@ -2021,7 +2021,7 @@ function createRoadBoard() {
         h = mobile ? 258 : 148;
       box(l, b, w, h, grad(b, h, "#143452", "#061526"), "#4a7893", 2, 8);
       const bar = b + (mobile ? 30 : 22);
-      txt("SCOUTING REPORT", C, bar, mobile ? 23 : 19, gold);
+      txt("HC  " + other.coach.name.toUpperCase(), C, bar, mobile ? 23 : 19, gold, "center", mobile ? w - 28 : 190);
       if (mobile) {
         txt(pf + "     •     " + pa, C, b + 152, 19, gold);
       } else {
@@ -2369,7 +2369,7 @@ function createRoadBoard() {
         teams[opponent].coach.tip;
       draw.focus({ preventScroll: true });
     }
-    if (!document.hidden && !$("#roadPanel").open) paint(t, ms);
+    if (!document.hidden && !$("#roadPanel").open && !$("#office").open) paint(t, ms);
     frameId = requestAnimationFrame(loop);
   }
   function close() {
@@ -2477,6 +2477,10 @@ function createRoadBoard() {
     }
   });
   draw.onclick = actionClick;
+  $("#roadOffice").onclick = () => {
+    if (mode === "result" && opponent >= 0) openCoachOffice(opponent, YOU);
+    else openCoachOffice(YOU, opponent);
+  };
   back.setAttribute("aria-label", "Season board");
   scoreBtn.onclick = () => showLeagueScores(s, s.weeks.length - 1);
   back.onclick = () => {

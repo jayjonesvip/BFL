@@ -15,7 +15,16 @@ const numbers = {
 };
 const groups = {FB:"RB",WR:"RB",TE:"RB",LG:"C",RG:"C",LT:"C",RT:"C",DT:"DE",FS:"CB",SS:"CB",P:"K"};
 for (const team of teams) {
-  assert.deepEqual(team.pool, roster(team.legacy));
+  const base = roster(team.legacy);
+  assert.deepEqual(team.pool.map(p=>[p.pos,p.id,p.num]),base.map(p=>[p.pos,p.id,p.num]));
+  assert.deepEqual(team.pool.slice(30),base.slice(30));
+  assert.deepEqual(team.players,team.pool.slice(0,30));
+  assert.deepEqual(team.players.map(p=>Math.ceil(p.pick/32)).sort((a,b)=>a-b),Array.from({length:30},(_,n)=>n+1));
+  for(const p of team.players){
+    const [code,id] = p.source.split("-");
+    const original = roster(teams.find(t=>t.abbr===code).legacy)[+id-1];
+    for(const k of ["pos","ovr","rs","rp","ms","hp","v","w","ap","avoid"])assert.equal(p[k],original[k]);
+  }
   assert.equal(team.pool.length,60);
   assert.equal(new Set(team.pool.map(p => p.num)).size,60);
   assert.equal(team.players.length,30);
@@ -26,6 +35,8 @@ for (const team of teams) {
       assert(Number.isInteger(player[attr]) && player[attr]>=0 && player[attr]<=15);
   }
 }
+for(const k of ["name","pick","source"])
+  assert.equal(new Set(teams.flatMap(t=>t.players.map(p=>p[k]))).size,960);
 assert.equal(new Set(teams.map(t=>t.players.map(p=>p.ms).join(","))).size,32);
 assert(teams.some(t=>t.players.some(p=>p.num==="0")));
 
@@ -40,7 +51,8 @@ assert(teams.some(t=>t.players.some(p=>p.num==="0")));
       season().opponent = "ABQ";
       const num = teams[0].players[0].num;
       season().players[num] = {pos:"WR", receptions:3};
-      delete season().rosterEdition;
+      season().players["old-" + num] = {pos:"TE", receptions:7};
+      season().rosterEdition = 1;
       storeRecord(roadRecord());
       playRoad();
       checkpoint();
@@ -56,7 +68,8 @@ assert(teams.some(t=>t.players.some(p=>p.num==="0")));
       const qb = person(0,0);
       credit({i:0,p:qb},"attempts");
       const old = "old-"+qb.num;
-      return season().players[old].receptions === 3 &&
+      return season().players["old-" + old].receptions === 7 &&
+        season().players[old].receptions === 3 &&
         g.playerStats[0][old].receptions === 1 &&
         g.playerStats[0][qb.num].pos === "QB" &&
         person(0,2) === teams[0].players[4];

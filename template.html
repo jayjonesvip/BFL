@@ -67,6 +67,24 @@ __STYLES__</head>
   </div>
   </div>
 </section>
+<dialog id="office" aria-labelledby="officeTitle">
+  <div class="officeHead">
+    <svg viewBox="0 0 610 195" aria-hidden="true"><use href="#brandArt"/></svg>
+    <h2 id="officeTitle">Coach’s <span>Office</span></h2>
+    <button id="officeClose" autofocus>Done</button>
+  </div>
+  <div class="officeTeam">
+    <button id="officePrev" aria-label="Previous team">◀</button>
+    <select id="officeCity" aria-label="View team"></select>
+    <button id="officeNext" aria-label="Next team">▶</button>
+  </div>
+  <div class="officeTabs">
+    <button data-office="coach">Coach</button>
+    <button data-office="roster">Roster</button>
+    <button data-office="rankings">Power rankings</button>
+  </div>
+  <div id="officeBody"></div>
+</dialog>
 <dialog id="reel" aria-labelledby="reelTitle">
   <header><span id="reelTitle">Highlight Reel</span><button id="reelDone" autofocus>Done</button></header>
   <p id="reelStatus" role="status"></p>
@@ -158,6 +176,7 @@ __STYLES__</head>
 </table>
 </div>
 <nav>
+<button id="officeBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 11l4 4m0-4-4 4m7 2v-6l-2 2m2-2 2 2"/></svg>Coach’s Office</button>
 <button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><button id="navRecord" aria-haspopup="dialog" title="View game history"></button>
 
 
@@ -193,6 +212,7 @@ __STYLES__</head>
   </div>
   <div id="roadNav">
     <button id="roadHome">Home</button>
+    <button id="roadOffice" aria-haspopup="dialog">Coach’s Office</button>
     <button id="roadStats">Season stats</button>
     <button id="roadRestart" hidden>Restart / Change team</button>
     <button id="roadCase">Trophy case</button>

@@ -20,7 +20,8 @@ const url = require("node:url").pathToFileURL(
       await p.click("#startBtn");
       await p.evaluate("document.fonts.ready");
       const result = await p.evaluate(() => {
-        let seed = 27;
+        // Reproducible diving first down with the founding draft personnel.
+        let seed = 20;
         Math.random = () =>
           (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
         selected = [3, 24];
@@ -37,7 +38,7 @@ const url = require("node:url").pathToFileURL(
         snap();
         held.add("ArrowRight");
         for (let i = 0; i < 180; i++) {
-          if (i === 73) throwBall();
+          if (i === 80) throwBall();
           step();
         }
         render();
@@ -54,7 +55,7 @@ const url = require("node:url").pathToFileURL(
           throw Error("Announcer did not outlast the first-down toast");
         return fieldResult();
       });
-      assert.match(ribbon[1], /DIVING CATCH.*19 YDS/);
+      assert.match(ribbon[1], /DIVING CATCH.*17 YDS/);
       if (!mobile) {
         await p.evaluate("replay.open();render()");
         await p.evaluate("$('#saveHighlight').onclick()");
@@ -62,7 +63,7 @@ const url = require("node:url").pathToFileURL(
         const label = await p.evaluate(
           "reelStore('list').then(items=>items[0].result)",
         );
-        assert.match(label, /Diving Catch.*19 YDS.*FIRST DOWN/);
+        assert.match(label, /Diving Catch.*17 YDS.*FIRST DOWN/);
       }
       const kinds = await p.evaluate(() => {
         if(overlay==="replay") replay.key("Escape");

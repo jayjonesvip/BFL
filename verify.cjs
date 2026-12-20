@@ -2,6 +2,7 @@ const { execFileSync } = require("node:child_process");
 for (const name of [
   "site-test",
   "roster-test",
+  "office-test",
   "updates-test",
   "offline-test",
   "check",

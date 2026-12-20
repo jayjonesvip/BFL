@@ -120,9 +120,10 @@ const runningCrests = {
   HOU: [0x63, 0x36, 0x1c, 0x08],
 };
 function uniformSprite(pose, i, num = 7, left = false, outline = false) {
-  const team = club(i),
-    side = uniformSide(i),
-    key = [team.legacy, side, pose, num, left, outline].join("/");
+  return teamSprite(club(i), uniformSide(i), pose, num, left, outline);
+}
+function teamSprite(team, side, pose, num, left = false, outline = false) {
+  const key = [team.legacy, side, pose, num, left, outline].join("/");
   if (suitCache.has(key)) return suitCache.get(key);
   const kit = team.uniforms[side],
     number = String(num);

@@ -94,10 +94,14 @@ for (const [id, name, base, notes] of [
   [37, "Changeover", 39, [19, 15, 10, 12]],
 ])
   song(id, name, 150, [base], notes, false);
-for (const name of "clockTick bounce monsterHit bigHit tackle flyover popcorn tap start select ready hike snap kick catch interception throw ground tip hit whistle dive touchdown".split(
+for (const name of "clockTick bounce flyover popcorn tap start select ready hike snap kick catch interception throw ground tip hit whistle dive touchdown".split(
   " ",
 ))
   bflScore.effects[name] = {};
+// Hit Lab presets. Gain and semitones apply at playback, after sample generation.
+bflScore.effects.tackle = { preset: 2, rms: 0.145 };
+bflScore.effects.bigHit = { preset: 4, rms: 0.118 };
+bflScore.effects.monsterHit = { preset: 8, rms: 0.225, gain: 0.75, semitones: 5 };
 const waves = Array.from({ length: 4 }, (_, j) =>
   Float32Array.from({ length: 1024 }, (_, i) => {
     const f = i / 1024,
@@ -331,7 +335,131 @@ function renderHike(pcm) {
     pcm[i] = heldSample;
   }
 }
+function renderTackle({ preset, rms }) {
+  const rate = musicRate;
+  const pcm = new Float32Array(Math.round(rate * 0.68));
+  let seed = 6143 + (preset - 1) * 3327;
+  function noise() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 2147483648 - 1;
+  }
+  // Local time in milliseconds. Shape noisy transients separately from the body.
+  function layer(start, duration, f) {
+    const offset = Math.round((rate * start) / 1000);
+    for (let n = 0; n < (duration * rate) / 1000 && offset + n < pcm.length; n++) {
+      const t = (n * 1000) / rate;
+      pcm[offset + n] += f(t, n) * Math.min(1, (duration - t) / 4);
+    }
+  }
+  function thud(at, amp, hi, lo, drop, decay, dirt = 0) {
+    let phase = 0;
+    layer(at, decay * 5, (t) => {
+      phase += (2 * Math.PI * (lo + (hi - lo) * Math.exp(-t / drop)) * (1 + dirt * noise())) / rate;
+      return (
+        amp *
+        Math.exp(-t / decay) *
+        (Math.sin(phase) + 0.17 * Math.sin(2.04 * phase)) *
+        Math.min(t / 1.2, 1)
+      );
+    });
+  }
+  function crack(at, amplitude, center, width, decay, attack = 0.42) {
+    const r = Math.exp((-Math.PI * width) / rate),
+      c = 2 * r * Math.cos((2 * Math.PI * center) / rate);
+    let a = 0,
+      b = 0;
+    layer(at, decay * 5, (t) => {
+      const y = noise() + c * a - r * r * b;
+      const band = (y - b) * Math.sqrt(1 - r);
+      b = a;
+      a = y;
+      return amplitude * band * Math.exp(-t / decay) * Math.min(t / attack, 1);
+    });
+  }
+  function scuff(at, power, dur) {
+    for (let n = 0; n < 25; n++) {
+      const k = n / 25;
+      crack(
+        at + dur * (k + 0.019 * noise()),
+        power * (0.9 + 0.5 * noise()) * (1 - k),
+        1550 - 920 * k,
+        1020,
+        6 + 9 * k,
+        2,
+      );
+    }
+  }
+  function pad(at, power, k = 1) {
+    crack(at, 0.62 * power, 2830 * k, 2400, 5);
+    thud(at + 1, 0.55 * power, 575 * k, 310 * k, 4, 12, 0.18);
+    crack(at + 2, 0.44 * power, 840 * k, 690, 14);
+    crack(at + 9, 0.33 * power, 1590 * k, 1230, 11);
+    thud(at + 3, 0.76 * power, 240 * k, 89 * k, 9, 34, 0.085);
+  }
+  function body(at, power, k = 1) {
+    crack(at, 0.54 * power, 312 * k, 315, 22, 1.1);
+    thud(at + 1, 0.98 * power, 164 * k, 60 * k, 20, 69, 0.075);
+    thud(at + 3, 0.35 * power, 251 * k, 110 * k, 18, 36, 0.22);
+    crack(at + 6, 0.36 * power, 130 * k, 165, 54, 4);
+  }
+  function echo(ms, level) {
+    const offset = Math.round((rate * ms) / 1000);
+    let lp = 0;
+    for (let i = offset; i < pcm.length; i++) {
+      lp += 0.45 * (pcm[i - offset] - lp);
+      pcm[i] += lp * level;
+    }
+  }
+  switch (preset) {
+    case 2: // Wrap up
+      crack(0, 0.32, 1540, 1350, 17);
+      thud(3, 0.55, 223, 125, 6, 31, 0.11);
+      body(9, 0.5, 1.12);
+      scuff(9, 0.25, 151);
+      body(140, 0.29, 0.91);
+      break;
+    case 4: {
+      // 8-bit
+      let phase = 0,
+        last = 0;
+      layer(0, 185, (t, n) => {
+        phase += (t < 33 ? 408 - 9 * t : 142 * Math.pow(0.989, t - 33)) / rate;
+        if (n % 5 === 0) last = noise();
+        const buzzer = phase % 1 < 0.34 ? 0.81 : -0.43;
+        const value = buzzer * 0.69 + last * (t < 14 ? 0.95 : 0.44);
+        return Math.round(value * 10 * Math.exp(-t / 72)) / 10;
+      });
+      thud(7, 0.77, 200, 63, 19, 55);
+      crack(119, 0.32, 840, 900, 15);
+      break;
+    }
+    case 8: // Thunder
+      pad(0, 0.84, 0.9);
+      crack(0, 0.41, 4180, 4800, 19);
+      thud(7, 0.61, 340, 93, 15, 52, 0.12);
+      body(15, 0.9, 0.8);
+      crack(16, 0.36, 290, 260, 81);
+      thud(31, 0.8, 127, 45, 24, 122, 0.075);
+      echo(56, 0.26);
+      echo(104, 0.21);
+      echo(149, 0.16);
+      break;
+  }
+  // Match the lab's loudness calibration, fade and 16-bit preview samples.
+  let energy = 0;
+  for (let i = 0; i < pcm.length; i++) {
+    pcm[i] = Math.tanh(pcm[i] * 1.46);
+    energy += pcm[i] * pcm[i];
+  }
+  const gain = rms / Math.sqrt(energy / (rate * 0.3));
+  for (let i = 0; i < pcm.length; i++) {
+    pcm[i] = pcm[i] * gain * Math.min(1, (pcm.length - i) / 400);
+    pcm[i] = Math.round(pcm[i] * 32767) / 32768;
+  }
+  return pcm;
+}
 function renderEffect(score, name) {
+  if (score.effects[name]?.preset) return renderTackle(score.effects[name]);
   const seconds = name === "flyover" ? 1.95 : name === "popcorn" ? 0.9 : 0.56;
   const pcm = new Float32Array(Math.floor(musicRate * seconds));
   function sound(t, len, f, end, amp, w) {
@@ -345,14 +473,6 @@ function renderEffect(score, name) {
   } else if (name === "bounce") {
     sound(0, 0.075, 191, 75, 0.19, 0);
     sound(0, 0.055, 0, 0, 0.085, 4);
-  } else if (name === "monsterHit") {
-    sound(0, 0.072, 0, 0, 0.23, 5);
-    sound(0.004, 0.09, 630, 97, 0.26, 2);
-    sound(0.018, 0.12, 0, 0, 0.2, 4);
-    sound(0.034, 0.34, 152, 31, 0.47, 1);
-    sound(0.066, 0.31, 80, 33, 0.26, 0);
-    sound(0.165, 0.25, 0, 0, 0.29, 6);
-    sound(0.17, 0.28, 106, 35, 0.35, 0);
   } else if (name === "flyover") {
     for (let j = 0; j < 22; j++) {
       let t = j * 0.065,
@@ -374,23 +494,6 @@ function renderEffect(score, name) {
     });
   } else if (name === "whistle") {
     for (let j = 0; j < 2; j++) sound(j * 0.16, 0.16, 1960, 2210, 0.27, 3);
-  } else if (name === "tackle" || name === "bigHit") {
-    const hard = name === "bigHit";
-    // Pad crack, descending thump and a delayed turf landing.
-    sound(0, 0.045, 0, 0, 0.19, 5);
-    sound(0.003, 0.076, 386, 89, 0.21, 2);
-    sound(0.006, 0.098, 0, 0, 0.17, 4);
-    sound(
-      0.016,
-      hard ? 0.31 : 0.22,
-      hard ? 117 : 148,
-      39,
-      hard ? 0.52 : 0.36,
-      0,
-    );
-    if (hard) sound(0.039, 0.048, 0, 0, 0.13, 5);
-    sound(0.16, 0.17, 92, 38, hard ? 0.24 : 0.15, 1);
-    sound(0.16, 0.19, 0, 0, hard ? 0.15 : 0.09, 6);
   } else if (["kick", "hit", "ground", "catch", "snap"].includes(name)) {
     const power = name === "hit" || name === "kick";
     sound(0, power ? 0.33 : 0.15, power ? 155 : 256, 42, 0.58, 0);

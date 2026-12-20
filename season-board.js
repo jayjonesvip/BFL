@@ -1006,7 +1006,7 @@ function createRoadBoard() {
         h = mobile ? 258 : 148;
       box(l, b, w, h, grad(b, h, "#143452", "#061526"), "#4a7893", 2, 8);
       const bar = b + (mobile ? 30 : 22);
-      txt("SCOUTING REPORT", C, bar, mobile ? 23 : 19, gold);
+      txt("HC  " + other.coach.name.toUpperCase(), C, bar, mobile ? 23 : 19, gold, "center", mobile ? w - 28 : 190);
       if (mobile) {
         txt(pf + "     •     " + pa, C, b + 152, 19, gold);
       } else {
@@ -1354,7 +1354,7 @@ function createRoadBoard() {
         teams[opponent].coach.tip;
       draw.focus({ preventScroll: true });
     }
-    if (!document.hidden && !$("#roadPanel").open) paint(t, ms);
+    if (!document.hidden && !$("#roadPanel").open && !$("#office").open) paint(t, ms);
     frameId = requestAnimationFrame(loop);
   }
   function close() {
@@ -1462,6 +1462,10 @@ function createRoadBoard() {
     }
   });
   draw.onclick = actionClick;
+  $("#roadOffice").onclick = () => {
+    if (mode === "result" && opponent >= 0) openCoachOffice(opponent, YOU);
+    else openCoachOffice(YOU, opponent);
+  };
   back.setAttribute("aria-label", "Season board");
   scoreBtn.onclick = () => showLeagueScores(s, s.weeks.length - 1);
   back.onclick = () => {
