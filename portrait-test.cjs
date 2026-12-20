@@ -74,6 +74,12 @@ const { chromium } = require("playwright-core"),
     await tapMenu(87, 183);
     await tapMenu(28, 60);
     assert.deepEqual(await ev("[mode,selected[0]]"), ["menu", 4]);
+    // Pick cities directly over the Start Game button underneath the list.
+    for (const [sideX, cityX, sideIndex, order] of [[87, 130, 0, 13], [265, 215, 1, 14]]) {
+      await tapMenu(sideX, 183);
+      await tapMenu(cityX, 219);
+      assert.deepEqual(await ev(`[mode, !!g, selected[${sideIndex}] === cityOrder[${order}]]`), ["menu", false, true]);
+    }
     const beforeSwap = await imageKey();
     await page.tap("#quickOptions");
     await page.tap("#swapBtn");

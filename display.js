@@ -1248,7 +1248,21 @@ function point(e) {
 }
 canvas.onpointermove = point;
 canvas.onpointerleave = () => (mouse = [-1, -1]);
+// Keep the city grid in place through release so the tap cannot click
+// a newly exposed matchup button. Only accept clicks begun on this grid.
+let cityPress = null;
+canvas.onclick = (e) => {
+  const pressed = cityPress;
+  cityPress = null;
+  if (!pressed || mode !== "list" || overlay || atTitle) return;
+  point(e);
+  if (!inside(pressed.x, pressed.y, pressed.w, pressed.h)) return;
+  pressed.act();
+  render();
+};
+canvas.onpointercancel = () => { cityPress = null; };
 canvas.onpointerdown = (e) => {
+  cityPress = null;
   e.preventDefault();
   canvas.focus();
   unlock();
@@ -1261,6 +1275,10 @@ canvas.onpointerdown = (e) => {
     return;
   let r = hits.findLast((r) => inside(r.x, r.y, r.w, r.h));
   if (r && overlay !== "replay") {
+    if (mode === "list" && !overlay) {
+      cityPress = r;
+      return;
+    }
     // A touch or pen release authorizes the fullscreen request.
     if (r.act === startExhibition && mobile.matches && e.pointerType !== "mouse") {
       canvas.setPointerCapture(e.pointerId);
