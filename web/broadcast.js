@@ -2143,7 +2143,7 @@ function matchReport(final) {
     if (g.road) {
       const won = g.score[0] > g.score[1];
       const champ = won && g.road.wins === 30;
-      lettering(champ ? "BFL CHAMPIONS" : won ? "OPPONENT DEFEATED" : "REMATCH REQUIRED", 128, 182, 7, sky, "center");
+      lettering(champ ? "BFL CHAMPIONS" : won ? "OPPONENT DEFEATED" : g.road.wins === 30 ? "ONE OPPONENT LEFT" : "REMATCH OR DRAW AGAIN", 128, 182, 7, sky, "center");
       actionButton(champ ? "LIFT TROPHY" : "SEASON BOARD", 12, 190, 139, 25, () => leaveRoad(false), true);
       actionButton("HOME", 157, 190, 87, 25, () => leaveRoad(true));
       return;

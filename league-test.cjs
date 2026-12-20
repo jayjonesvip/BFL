@@ -94,12 +94,14 @@ const { chromium } = require("playwright-core"),
         snap,
       );
       await p.click("#roadBtn");
+      await p.click("#seasonMenu");
       await p.click("#roadScores");
       assert.equal(await p.locator(".league-score").count(), 17);
       await p.click(".week-nav button:first-child");
       assert.equal(await p.textContent("#roadPanelTitle"), "Week 9 scores");
       await p.click("#roadDone");
-      await p.click("#roadBack");
+      await p.click("#seasonMenu");
+      await p.click("#roadRanks");
       if (mobile) {
         await p.click("#roadAction");
         assert.equal(
@@ -119,7 +121,7 @@ const { chromium } = require("playwright-core"),
       assert(Math.abs(banner.x) < 1 && Math.abs(banner.width - p.viewportSize().width) < 1);
       assert(await p.locator("#road").evaluate(d => d.scrollHeight === d.clientHeight));
       await p.click("#roadBack");
-      assert(await p.isVisible('#roadBack[aria-label="Standings"]'));
+      assert(await p.isVisible('#seasonMenu'));
       assert.deepEqual(errors, []);
       await p.close();
     }

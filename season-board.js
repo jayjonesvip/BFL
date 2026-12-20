@@ -6,6 +6,7 @@ function createRoadBoard() {
     cv = document.createElement("canvas"),
     ctx = cv.getContext("2d"),
     draw = $("#roadAction"),
+    redraw = $("#roadRedraw"), sheet = $("#seasonSheet"),
     scoreBtn = $("#roadScores"),
     back = $("#roadBack"),
     statusText = $("#roadStatus");
@@ -249,7 +250,6 @@ function createRoadBoard() {
     lights(y, mobile ? 147 : 202);
   }
   let table = [],
-    headline = "",
     rankPage = 0;
   const rowFor = (id) => table.find((row) => row.id === id);
   function fire(x, y) {
@@ -283,7 +283,7 @@ function createRoadBoard() {
   }
   function clubTile(i, power) {
     const [x, y, w, h] = pos(i),
-      row = table.find((z) => z.id === i),
+
       user = i === YOU,
       won = beaten.includes(i),
       color = power ? white : user ? gold : won ? mint : "#40647e";
@@ -306,11 +306,10 @@ function createRoadBoard() {
     txt(
       teams[i].abbr,
       x + 73,
-      y + h * 0.34,
+      y + h * 0.5,
       mobile ? 18 : 20,
       user ? gold : white,
     );
-    txt(row.record, x + 73, y + h * 0.71, mobile ? 16 : 17, user ? gold : mint);
     if (won)
       poly(
         mint,
@@ -328,62 +327,28 @@ function createRoadBoard() {
         y + 16,
       );
     if (user) star(x + 12, y + 11, 2, gold);
-    if (row.run >= 3) fire(x + w - 7, y + 7);
-    rect(x + 8, y + h - 3, w - 16, 2, teams[i].uniforms[0][2]);
   }
   function savedScore() {
     const { q, score } = save.data;
     return "SAVED  •  " + (q === 5 ? "OT" : "Q" + q) + "   " +
       teams[YOU].abbr + " " + score[0] + " – " + score[1] + " " + teams[opponent].abbr;
   }
+  function canRedraw() {
+    return mode === "board" && !picking && !save && s.retry && opponent >= 0 && beaten.length < roadLimit - 1;
+  }
+  function boardActions() {
+    const x = mobile ? 12 : 180, y = mobile ? 786 : 617, w = W - 2 * x;
+    const split = canRedraw(), width = split ? Math.floor(w * .41) : w;
+    return { primary: [x, y, width, 62], alternate: [x + width + 10, y, w - width - 10, 62] };
+  }
   function leagueBar() {
-    const x = mobile ? 12 : 32,
-      y = mobile ? 722 : 558,
-      w = W - 2 * x;
-    box(x, y, w, 36, "#07192deb", "#335975", 1);
-    txt("WEEK " + (s.weeks.length || 1), x + 12, y + 18, 15, gold, "left");
-    txt(save ? savedScore() : headline, C, y + 18, 16, white, "center", w - 180);
-    txt(
-      s.weeks.length ? "SCORES  ›" : "",
-      W - x - 12,
-      y + 18,
-      14,
-      mint,
-      "right",
-    );
-    const q = y + 49;
-    if (!mobile) {
-      helmet(YOU, 63, q + 3, 56);
-      txt(
-        (rowFor(YOU).rank > 0 ? "#" + rowFor(YOU).rank + "   " : "") + teams[YOU].name,
-        105,
-        q + 18,
-        23,
-        gold,
-        "left",
-        235,
-      );
-      txt(
-        rowFor(YOU).record +
-          "    •    " +
-          (champ
-            ? "CHAMPIONS"
-            : opponent >= 0
-              ? (roadHost(s) ? "AT " : "VS ") + teams[opponent].abbr
-              : "GAME " + (s.weeks.length + 1)),
-        106,
-        q + 45,
-        15,
-        white,
-        "left",
-      );
-    }
-    action(mobile ? 12 : 358, q, mobile ? 184 : 218, 57, "STANDINGS", false);
-    action(mobile ? 206 : 595, q, mobile ? 262 : 333, 57, actionLabel());
-    const cy = mobile ? 855 : 688;
-    txt("✓  DEFEATED", C - 95, cy, 14, mint);
-    fire(C + 12, cy);
-    txt("3+ STRAIGHT WINS", C + 86, cy, 14, white);
+    const {primary, alternate} = boardActions();
+    const label = save ? savedScore() : opponent >= 0 ?
+      (s.retry ? "LAST LOSS   •   " : "") + (roadHost(s) ? "AT " : "VS ") + teams[opponent].name :
+      champ ? "CHAMPIONS" : "";
+    txt(label, C, primary[1] - 31, 19, white);
+    action(...primary, actionLabel());
+    if (canRedraw()) action(...alternate, "DRAW NEW OPPONENT", false);
   }
   function rankings(page) {
     ctx.clearRect(0, 0, W, H);
@@ -477,59 +442,24 @@ function createRoadBoard() {
   }
 
   function staticBoard() {
-    head();
-    const pad = mobile ? 12 : 32,
-      w = W - pad * 2,
-      py = mobile ? 98 : 106;
-    box(pad, py, w, 64, grad(py, 64, "#193d55", "#0c253a"), "#37617c", 2);
-    const tx = pad + (mobile ? 52 : 67),
-      end = W - pad - 18;
-    trophy(pad + (mobile ? 25 : 33), py + 32, mobile ? 2 : 3);
+    const pad = mobile ? 12 : 32, w = W - pad * 2;
     if (picking) {
-      txt("CHOOSE YOUR TEAM", tx, py + 20, 20, gold, "left");
-      txt(
-        s && s.wins.length < roadLimit
-          ? "Keep your team or pick another. Confirm to start over."
-          : "Beat all 31 opponents with the team you choose.",
-        tx,
-        py + 44,
-        16,
-        white,
-        "left",
-        end - tx,
-      );
+      head();
+      const y = mobile ? 98 : 106;
+      box(pad,y,w,64,"#0c253a","#37617c");
+      txt("CHOOSE YOUR TEAM", C,y+19,20,gold);
+      txt(s && s.wins.length < roadLimit ? "Confirm to restart with your chosen team." : "Beat all 31 opponents with the team you choose.", C,y+44,16,white,"center",w-20);
     } else {
-      txt(
-        beaten.length + " / 31 DEFEATED",
-        tx,
-        py + 21,
-        mobile ? 17 : 19,
-        white,
-        "left",
-      );
-      txt(
-        roadLimit - beaten.length + " REMAINING",
-        end,
-        py + 21,
-        mobile ? 16 : 18,
-        mint,
-        "right",
-      );
-      txt(
-        champ ? "CHAMPION" : roadLevels[roadTier(beaten.length)].toUpperCase(),
-        C + 18,
-        py + 21,
-        16,
-        gold,
-        "center",
-        mobile ? 98 : 200,
-      );
-      const step = (end - tx + 3) / roadLimit;
-      for (let j = 0; j < roadLimit; j++) {
-        const x = tx + j * step;
-        rect(x, py + 38, step - 3, 12, j < beaten.length ? gold : "#05192b");
-        rect(x, py + 38, step - 3, 3, j < beaten.length ? sun : "#06101e");
-      }
+      txt("ROAD TO GLORY", C, 37, 31, white);
+      badge(ctx,W-pad-37,37,67);
+      box(pad,73,w,64,"#06162bf5","#18364c",1);
+      helmet(YOU,pad+35,76,55);
+      txt(teams[YOU].name,pad+73,94,23,white,"left",w-200);
+      txt("SEASON " + number + "   •   WEEK " + (beaten.length+s.losses+(champ?0:1)),pad+73,120,15,mint,"left");
+      txt(beaten.length+" W   "+s.losses+" L",W-pad-13,105,23,gold,"right");
+      rect(pad,137,w,4,"#294359");
+      rect(pad,137,w*beaten.length/roadLimit,4,gold);
+      txt(beaten.length+" OF 31 DEFEATED",W-pad,155,14,white,"right");
     }
     divisions.forEach((name, i) => {
       const y = mobile ? 175 + i * 136 : 178 + i * 92;
@@ -704,32 +634,20 @@ function createRoadBoard() {
     }
     const league = mode === "board" && !picking,
       ranks = mode === "standings";
-    back.hidden = !(result || ranks || league);
-    back.setAttribute("aria-label", league ? "Standings" : "Season board");
+    dialog.toggleAttribute("data-board",league || result);
+    $("#roadHome").hidden = result;
+    $("#seasonMenu").hidden = !league;
+    $("#roadScout").hidden = !(result || picking);
+    $("#roadScout").textContent = result ? "Scouting Report" : "Coach’s Office";
+    back.hidden = !(result || ranks);
+    back.setAttribute("aria-label","Season board");
     draw.hidden = ranks && !mobile;
     scoreBtn.hidden = !league || !s.weeks.length;
+    redraw.hidden = !canRedraw();
     if (league) {
-      controls(
-        scoreBtn,
-        mobile ? 12 : 32,
-        mobile ? 722 : 558,
-        mobile ? 456 : 896,
-        36,
-      );
-      controls(
-        back,
-        mobile ? 12 : 358,
-        mobile ? 771 : 607,
-        mobile ? 184 : 218,
-        57,
-      );
-      controls(
-        draw,
-        mobile ? 206 : 595,
-        mobile ? 771 : 607,
-        mobile ? 262 : 333,
-        57,
-      );
+      const {primary, alternate} = boardActions();
+      controls(draw, ...primary);
+      if (!redraw.hidden) controls(redraw, ...alternate);
     }
     if (ranks) {
       controls(
@@ -746,9 +664,8 @@ function createRoadBoard() {
     draw.setAttribute("aria-label", actionLabel());
     if (league || ranks) return;
     if (result) {
-      const y = mobile ? 780 : 599;
-      controls(back, C - (mobile ? 219 : 307), y, mobile ? 178 : 223, 58);
-      controls(draw, C - (mobile ? 30 : 68), y, mobile ? 250 : 376, 58);
+      controls(back, 10, 10, 54, 54);
+      controls(draw, ...boardActions().primary);
     } else
       controls(
         draw,
@@ -921,7 +838,7 @@ function createRoadBoard() {
       );
       const line = rowFor(side < 0 ? YOU : i);
       txt(
-        "#" + line.rank + "    " + line.record + "    •    " + line.streak,
+        line.record,
         x,
         y + 53,
         17,
@@ -929,7 +846,7 @@ function createRoadBoard() {
         "center",
         mobile ? 146 : 225,
       );
-      if (line.run >= 3) fire(x + (mobile ? 88 : 112), y + 53);
+
       ctx.restore();
     }
     if (u >= 400 && u < 520)
@@ -940,95 +857,17 @@ function createRoadBoard() {
         H,
         "rgba(255,246,210," + 0.48 * (1 - (u - 400) / 120) + ")",
       );
-    const ay = mobile ? 780 : 599;
     ctx.save();
     ctx.globalAlpha = ease((u - 685) / 325);
-    {
-      const { attack: off, coverage: def, tip } = other.coach;
-      const stats = rowFor(i),
-        avg = (n) => (stats.scored ? (n / stats.scored).toFixed(1) : "–");
-      const pf = avg(stats.pf) + " PTS / GAME",
-        pa = avg(stats.pa) + " ALLOWED";
-      ctx.save();
-      ctx.translate(0, (1 - ease((u - 590) / 320)) * 32);
-      const l = mobile ? 12 : 48,
-        r = W - l,
-        w = r - l,
-        b = mobile ? 498 : 432,
-        h = mobile ? 258 : 148;
-      box(l, b, w, h, grad(b, h, "#143452", "#061526"), "#4a7893", 2, 8);
-      const bar = b + (mobile ? 30 : 22);
-      txt("HC  " + other.coach.name.toUpperCase(), C, bar, mobile ? 23 : 19, gold, "center", mobile ? w - 28 : 190);
-      if (mobile) {
-        txt(pf + "     •     " + pa, C, b + 152, 19, gold);
-      } else {
-        txt(pf, C - 330, bar, 15, white);
-        txt(pa, C + 330, bar, 15, white);
-      }
-      for (let side of [-1, 1]) {
-        const start = side < 0 ? l + 18 : C + 100;
-        rect(
-          start + (!mobile && side < 0 ? 160 : 0),
-          bar - 1,
-          C - l - (mobile ? 118 : 278),
-          2,
-          "#46738c",
-        );
-        const x = C + (side * w) / 4;
-        txt(
-          side < 0 ? "OFFENSE" : "DEFENSE",
-          x,
-          b + (mobile ? 76 : 56),
-          mobile ? 17 : 15,
-          mint,
-        );
-        txt(
-          (side < 0 ? off : def).toUpperCase(),
-          x,
-          b + (mobile ? 111 : 85),
-          mobile ? 26 : 28,
-          white,
-          "center",
-          w / 2 - 24,
-        );
-      }
-      rect(C - 1, b + (mobile ? 60 : 44), 2, mobile ? 74 : 58, "#396079");
-      rect(l + 12, b + h - (mobile ? 78 : 40), w - 24, 1, "#386481");
-      txt(
-        "GAME TIP",
-        mobile ? C : C - 290,
-        b + h - (mobile ? 56 : 20),
-        16,
-        gold,
-      );
-      txt(
-        tip,
-        mobile ? C : C + 58,
-        b + h - (mobile ? 25 : 20),
-        mobile ? 21 : 19,
-        white,
-        "center",
-        mobile ? w - 42 : w - 210,
-      );
-      ctx.restore();
-    }
-    action(
-      C - (mobile ? 219 : 307),
-      ay,
-      mobile ? 178 : 223,
-      58,
-      "SEASON BOARD",
-      false,
-    );
-    action(
-      C - (mobile ? 30 : 68),
-      ay,
-      mobile ? 250 : 376,
-      58,
-      "START GAME",
-      true,
-      Math.sin(u * 0.006) * 2,
-    );
+    const [x,ay,w,hgt] = boardActions().primary;
+    const tipY = ay - (mobile ? 130 : 103);
+    rect(x,tipY,w,85,"#05182af2");
+    rect(x,tipY,4,85,mint);
+    txt("GAME TIP",x+20,tipY+22,16,mint,"left");
+    txt(other.coach.tip,x+20,tipY+55,21,white,"left",w-40);
+    action(x,ay,w,hgt,"START GAME");
+    box(10,10,54,54,navy,"#43637a");
+    txt("←",37,36,28,mint);
     ctx.restore();
   }
   function paint(t, elapsed = -1) {
@@ -1045,7 +884,7 @@ function createRoadBoard() {
       const index = times.findLastIndex((x) => x <= elapsed),
         id = index < 0 ? opponent : order[index],
         locked = index < 0 ? id >= 0 : elapsed >= stop;
-      glint(mobile ? 48 : 78, mobile ? 119 : 117, 4 + Math.sin(t * 0.004) * 5);
+      if (picking) glint(mobile ? 48 : 78, mobile ? 119 : 117, 4 + Math.sin(t * 0.004) * 5);
       if (id >= 0) {
         const [x, y, w, h] = pos(id),
           phase = index < 0 ? t : elapsed - times[index];
@@ -1139,7 +978,7 @@ function createRoadBoard() {
     if (picking) return "START SEASON";
     if (champ) return "NEW SEASON";
     if (save) return "RESUME GAME";
-    if (opponent >= 0) return s.retry ? "RETRY GAME" : "START GAME";
+    if (opponent >= 0) return s.retry ? "REMATCH" : "START GAME";
     return "DRAW OPPONENT";
   }
   function banner(t) {
@@ -1215,12 +1054,14 @@ function createRoadBoard() {
     );
     action(C - 145, H - 80, 290, 53, "SEASON BOARD");
   }
-  function drawOpponent() {
-    if (!s || s !== season() || s.opponent || champ) return;
+  function drawOpponent(replace = false) {
+    if (!s || s !== season() || champ || (replace ? !canRedraw() : !!s.opponent)) return;
     const pool = roadTeams
       .map((_, i) => i)
-      .filter((i) => i !== YOU && !beaten.includes(i));
+      .filter(i => i !== YOU && !beaten.includes(i) && i !== opponent);
+    if (!pool.length) return;
     opponent = pool[pick(pool.length)];
+    s.retry = false;
     s.opponent = roadTeams[opponent];
     storeRecord(roadRecord());
     // Only the visual sequence is shuffled. The final pick is already saved.
@@ -1329,6 +1170,7 @@ function createRoadBoard() {
     cancelAnimationFrame(frameId);
     bus?.disconnect();
     bus = null;
+    sheet.close();
     dialog.close();
     cv.remove();
     wins.replaceChildren();
@@ -1339,10 +1181,7 @@ function createRoadBoard() {
     bus?.disconnect();
     bus = null;
     s = season();
-    if (s && !fresh) {
-      table = leagueTable(s);
-      headline = leagueHeadline(s);
-    }
+    if (s && !fresh) table = leagueTable(s);
     number = nextSeasonNumber();
     picking = !s || fresh;
     champ = !picking && s.wins.length === roadLimit;
@@ -1363,6 +1202,7 @@ function createRoadBoard() {
     $("#roadStats").hidden = picking;
     $("#roadRestart").hidden = picking || champ;
     $("#roadHome span").textContent = fresh ? "Back" : "Home";
+    $("#roadHome").setAttribute("aria-label", fresh ? "Back" : "Home");
     statusText.textContent = save && !picking ? savedScore() : "";
     stage.prepend(cv);
     if (!dialog.open) dialog.showModal();
@@ -1392,6 +1232,7 @@ function createRoadBoard() {
     }
   };
   dialog.addEventListener("keydown", (e) => {
+    if (sheet.open) return;
     if (e.repeat && ["Enter", "Space", "KeyX"].includes(e.code)) {
       e.preventDefault();
       return;
@@ -1399,7 +1240,7 @@ function createRoadBoard() {
     if (e.code === "KeyX") {
       e.stopPropagation();
       e.preventDefault();
-      if (wins.contains(e.target) || e.target === back || e.target === scoreBtn)
+      if (wins.contains(e.target) || e.target === back || e.target === redraw)
         e.target.click();
       else actionClick();
     }
@@ -1419,20 +1260,24 @@ function createRoadBoard() {
     }
   });
   draw.onclick = actionClick;
-  $("#roadOffice").onclick = () => {
+  redraw.onclick = () => drawOpponent(true);
+  $("#seasonMenu").onclick = () => sheet.showModal();
+  sheet.addEventListener("click", e => {
+    if (e.target.closest("button")) sheet.close();
+  }, true);
+  $("#roadRanks").onclick = () => {
+    mode = "standings";
+    rankPage = 0;
+    statusText.textContent = "League standings • " + teams[YOU].name + " " + rowFor(YOU).record;
+    layout();
+  };
+  $("#roadScout").onclick = $("#roadOffice").onclick = () => {
     if (mode === "result" && opponent >= 0) openCoachOffice(opponent, YOU);
     else openCoachOffice(YOU, opponent);
   };
   back.setAttribute("aria-label", "Season board");
   scoreBtn.onclick = () => showLeagueScores(s, s.weeks.length - 1);
-  back.onclick = () => {
-    if (mode !== "board") return open();
-    mode = "standings";
-    rankPage = 0;
-    statusText.textContent =
-      "League standings • " + teams[YOU].name + " " + rowFor(YOU).record;
-    layout();
-  };
+  back.onclick = () => open();
   $("#roadRestart").onclick = () => open(false, true);
   $("#roadHome").onclick = () => (picking && s ? open() : close());
   dialog.oncancel = (e) => {

@@ -65,9 +65,11 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
     await click("#roadBtn");
     await p.waitForFunction("$('#roadAction').getAttribute('aria-label')==='START GAME'");
     await pic("road");
+    await click("#seasonMenu");
     await click("#roadRestart");
     await click("#roadHome");
     assert(await ev("season().number===1 && season().wins.length===1"));
+    await click("#seasonMenu");
     await click("#roadRestart");
     await click("#roadAction");
     await pic("confirm");

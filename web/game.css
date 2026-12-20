@@ -1286,6 +1286,21 @@ main:not(.live) #matchup-art{margin-top:0;background:#061525}
 #console:has(#quick:not([hidden])) canvas {outline:none;box-shadow:none}
 #quick .pickCity span {font-size:min(4.25cqw,32px);white-space:nowrap}
 
+#roadNav button {font-size:clamp(14px,2.25dvh,20px);flex-direction:row;background:#06162bf5}
+#road[data-board] #roadHome {position:absolute;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:44px;height:44px;z-index:2}
+#road[data-board] #roadHome span{display:none}
+#seasonSheet{width:min(100%,450px);max-width:100%;max-height:94dvh;background:#061629;color:white;padding:14px 18px max(18px,env(safe-area-inset-bottom));border:none;border-top:2px solid var(--mint);font:19px var(--type);text-transform:uppercase}
+#seasonSheet::backdrop{background:#010919ab}
+#seasonSheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#seasonSheet button{background:none;border:0;box-shadow:none}
+#seasonSheet header button{font:28px sans-serif;color:var(--mint)}
+#seasonSheet>button{width:100%;min-height:52px;justify-content:space-between;padding:10px 4px;border-top:1px solid #243f55;border-radius:0;font-size:17px}
+#seasonSheet>button:hover{background:#12324b}
+#seasonSheet>button::after{content:"›";color:var(--mint)}
+#seasonSheet svg{display:none}
+#seasonSheet #roadRestart{color:#ffad96}
+@media(max-width:600px){#seasonSheet{margin:auto auto 0}}
+
 #film {
   --gap: clamp(8px, 1.4dvh, 14px);
   padding: var(--gap);

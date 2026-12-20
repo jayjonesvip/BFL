@@ -33,7 +33,7 @@ const url =
         label,
       );
       await click("roadAction");
-      if (["START GAME","RETRY GAME","RESUME GAME"].includes(label)) await landscape();
+      if (["START GAME","REMATCH","RESUME GAME"].includes(label)) await landscape();
     };
     const finish = async (win, yds) =>
       ev(
@@ -83,7 +83,7 @@ const url =
         return bounds.width === innerWidth && bounds.height === innerHeight &&
           getComputedStyle(road).borderWidth === "0px" &&
           road.scrollHeight === road.clientHeight &&
-          buttons.length === 4 && buttons.every(btn => {
+          buttons.length === 2 && buttons.every(btn => {
             const b = btn.getBoundingClientRect();
             return b.height >= 44 && b.bottom <= innerHeight && b.right <= innerWidth &&
               btn.scrollWidth <= btn.clientWidth && btn.scrollHeight <= btn.clientHeight;
@@ -112,7 +112,8 @@ const url =
     await finish(false, 25);
     await p.keyboard.press("Enter");
     await portrait();
-    await action("RETRY GAME");
+    assert(await p.isVisible("#roadRedraw"));
+    await action("REMATCH");
     assert.deepEqual(await ev("[club(1).abbr,g.road.round,g.score]"), [
       opponent,
       2,
@@ -121,6 +122,7 @@ const url =
     await finish(true, 32);
     await p.keyboard.press("Enter");
     await portrait();
+    await click("seasonMenu");
     await click("roadStats");
     assert.deepEqual(
       await ev(
@@ -277,6 +279,34 @@ const url =
       ),
       [63, 1, 64],
     );
+    // Leave two opponents. A redraw must skip the last loss exactly once.
+    await p.reload();
+    await ev(`startSeason(roadIndex("SYR"));
+      const state = season();
+      state.wins = roadTeams.filter(a=>!["SYR","FWA","BOI"].includes(a));
+      state.opponent="FWA"; state.retry=true; state.losses=1;
+      storeRecord(roadRecord());`);
+    await click("roadBtn");
+    await click("roadRedraw");
+    assert.deepEqual(await ev("[season().opponent,season().retry,season().losses,season().wins.length]"),["BOI",false,1,29]);
+    await p.reload();
+    await click("roadBtn");
+    await p.waitForSelector('#roadAction[aria-label="START GAME"]');
+    assert(await p.isHidden("#roadRedraw"));
+    assert.equal(await ev("season().opponent"),"BOI");
+    await action("START GAME");
+    await finish(true, 0);
+    await p.keyboard.press("Enter");
+    await portrait();
+    await action("DRAW OPPONENT");
+    assert.equal(await ev("season().opponent"),"FWA");
+    await action("START GAME");
+    await finish(false, 0);
+    await p.keyboard.press("Enter");
+    await portrait();
+    await p.waitForSelector('#roadAction[aria-label="REMATCH"]');
+    assert(await p.isHidden("#roadRedraw"));
+    assert.equal(await ev("season().wins.length"),30);
     assert.deepEqual(errors, []);
     console.log(
       "Season draw, checkpoint, exhibition isolation, retries, history, tiers, all 31 opponents and both championships passed",

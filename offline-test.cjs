@@ -73,7 +73,7 @@ const { version } = require("./version.json");
       if (!path) {
         await q.click("#roadBtn");
         await q.waitForSelector("#road[open]");
-        await q.click("#roadOffice");
+        await q.click("#roadScout");
         await q.evaluate(async () => {
           const img = new Image();
           img.src = getComputedStyle(document.querySelector(".oPhoto span")).backgroundImage.slice(5, -2);

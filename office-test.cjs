@@ -120,7 +120,7 @@ const file = (name) =>
       await p.click("#roadBtn");
       await p.waitForSelector("#road canvas");
       await photo("road");
-      await p.click("#roadOffice");
+      await p.click("#roadScout");
       await p.waitForSelector("#office[open]");
       await p.click("#officeClose");
       assert(await p.locator("#road").isVisible());
@@ -129,7 +129,7 @@ const file = (name) =>
         season().opponent = "AKR";
         roadBoard.open();
       });
-      await p.waitForSelector("#roadStats:visible");
+      await p.click("#seasonMenu");
       await photo("season");
       await p.evaluate(() => {
         season().players[teams[roadIndex("TUC")].players[0].num] = {
