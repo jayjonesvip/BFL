@@ -20,7 +20,9 @@ const url =
       'localStorage.setItem("bfl.record",JSON.stringify({wins:7,losses:3}))',
     );
     await p.reload();
-    await p.click(".record");
+    assert(!(await p.isVisible(".record")));
+    await p.click("#trophyBtn");
+    await p.click("#navRecord");
     assert(await p.isVisible("#history-note"));
     assert.equal(await p.locator(".past-game").count(), 0);
     await p.keyboard.press("Escape");
@@ -119,7 +121,9 @@ const url =
       ["13", "8"],
     );
     await p.setViewportSize({ width: 320, height: 568 });
-    await p.click(".record");
+    assert(!(await p.isVisible(".record")));
+    await p.click("#trophyBtn");
+    await p.click("#navRecord");
     assert.equal(await p.locator(".past-game").count(), 10);
     const latest = p.locator(".past-game").first();
     assert.deepEqual(await latest.locator(".club span").allTextContents(), [

@@ -77,12 +77,6 @@ function storeRecord(record) {
 function showRecord({ wins, losses }) {
   $("#winCount").textContent = wins;
   $("#lossCount").textContent = losses;
-  $("#navRecord").textContent = wins + " W  ·  " + losses + " L";
-  for (const button of [$(".record"), $("#navRecord")])
-    button.setAttribute(
-      "aria-label",
-      "Game history, " + wins + " wins, " + losses + " losses",
-    );
 }
 const playerCategories = [
   {
@@ -301,7 +295,8 @@ function installRecord() {
     dialog.showModal();
     if (!atTitle) render();
   }
-  $(".record").onclick = $("#navRecord").onclick = openHistory;
+  $(".record").onclick = openHistory;
+  $("#navRecord").onclick = () => { $("#roadPanel").close(); openHistory(); };
   $("#close-history").onclick = () => dialog.close();
   dialog.onclose = () => {
     if (!atTitle) canvas.focus({ preventScroll: true });

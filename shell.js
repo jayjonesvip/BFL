@@ -139,6 +139,7 @@ function installTutorial() {
 function installShell() {
   restoreChoices();
   installTutorial();
+  installQuickMenu();
   installRecord();
   installHighlights(installFilmRoom());
   $("#guideBtn").prepend($("#help svg").cloneNode(true));

@@ -82,17 +82,15 @@ function readRoad(value) {
   };
 }
 function refreshRoad() {
-  const s = season(),
-    n = roadRecord().road?.trophies.length || 0;
-  $("#seasonLabel").textContent = !s
-    ? "New season"
-    : s.team +
-      " · " +
-      (s.wins.length === roadLimit
-        ? "Champions"
-        : s.wins.length + " / " + roadLimit);
-  $("#trophyBtn").textContent = "Trophy case" + (n ? " · " + n : "");
-  $("#trophyBtn").prepend($(".record svg").cloneNode(true));
+  const s = season(), card = $(".record");
+  $("#roadBtn span").textContent = s && s.wins.length < roadLimit ? "Continue Season" : "New Season";
+  card.hidden = !s || !(s.wins.length || s.losses);
+  if (!card.hidden) {
+    const index = roadIndex(s.team);
+    card.querySelector("img").src = helmetArt(index).toDataURL();
+    card.querySelector("span").textContent = teams[index].name;
+    card.querySelector("strong").textContent = s.wins.length + " W  ·  " + s.losses + " L";
+  }
   if ($("#road").open) roadBoard.open();
 }
 function nextSeasonNumber() {
@@ -373,7 +371,7 @@ function roadPanel(stats) {
           " · Best " +
           t.best,
       );
-      const cup = $(".record svg").cloneNode(true);
+      const cup = $("#trophyBtn svg").cloneNode(true);
       cup.setAttribute("aria-hidden", "true");
       item.append(cup);
       heading.append(item);
@@ -394,8 +392,9 @@ function initRoad(record) {
   restoreLeague(season(), record().games);
   onRoadCheckpoint = checkpoint;
   roadBoard = createRoadBoard();
-  $("#roadBtn").onclick = () => roadBoard.open();
-  $("#trophyBtn").onclick = () => roadPanel(false);
+  $("#roadBtn").onclick = () => roadBoard.open(false, season()?.wins.length === roadLimit);
+  $("#trophyBtn").onclick = () => { $("#navRecord").hidden = false; roadPanel(false); };
+  $("#roadPanel").addEventListener("close", () => { $("#navRecord").hidden = true; });
   $("#roadStats").onclick = () => roadPanel(true);
   $("#roadDone").onclick = () => $("#roadPanel").close();
   refreshRoad();

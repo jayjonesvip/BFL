@@ -144,7 +144,8 @@ const assert = require("node:assert/strict");
       await page.evaluate(() => {
         teams[roadIndex("TUC")].players[0].name = "Future QB";
       });
-      await page.click(".record");
+      await page.click("#trophyBtn");
+      await page.click("#navRecord");
       await page.click("#history .stat-views button:nth-child(2)");
       const lines = page.locator("#history .player-lines");
       assert.match(await lines.textContent(), /Wyatt Mercer#1 QB/);

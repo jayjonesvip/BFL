@@ -17,7 +17,7 @@ Quick Game and Road to Glory share the same four regional groups. Your saved tea
 
 ## Coach’s Office
 
-Open **Coach’s Office** below the Quick Game matchup or on the Road to Glory board. Use the city selector to scout another team without changing your matchup.
+Open **Coach’s Office** from **Game Options** in Quick Game or on the Road to Glory board. Use the city selector to scout another team without changing your matchup.
 
 - **Coach** shows the city identity, play-calling tendencies, scouting notes and projected chances against another team at home and away.
 - **Roster** shows the eight starters on each side, specialists and reserves. Select a player to see their jersey, role, draft pick, attributes and any recorded stats for your current Road to Glory season.
@@ -27,9 +27,9 @@ All 32 teams share one fixed founding draft. The first 16 rounds filled the offe
 
 ## Getting started
 
-Choose **Quick Game** or press **Enter** for a standalone game with any two teams. You can play a quick game at any point in a season, even against a team you already defeated. Use **Home** or **Esc** at team selection to return to the title screen.
+Choose **Quick Game** or press **Enter** for a standalone game with any two teams. You can play a quick game at any point in a season, even against a team you already defeated. Use the back arrow or **Esc** at team selection to return to the title screen.
 
-**Your record** counts wins and losses in completed games against the CPU, including overtime, in both modes. Each result shows its mode and season games include the season and game numbers. Select it to open **Game History**. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
+After your first season result, the main menu displays your team and season record. Choose **Continue Season** to return to the board. Tap the record or open **Trophy Case → Game History** to see lifetime totals and completed games from both modes. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
 
 Choose either team's **Players** button for passing, rushing, receiving, tackles and interceptions by name, jersey number and position. The quarter and final scorecards also have a **Player Stats** button. Older results without a saved player identity retain their original numbers. Passing yards include yards after the catch. Team net passing yards also account for sacks. Returns do not count as rushes.
 
@@ -49,7 +49,7 @@ Quick Game always puts you at home. Each city has its own stadium, skyline and l
 
 Each finished Road to Glory game advances one week, including losses and retries. The other 30 teams play 15 simulated games based on their rosters, coaching styles, home advantage and quarter length. Open **Standings** to see records, points for and against and streaks. Teams are ranked by wins, then point differential, points scored and city name. A flame marks three or more consecutive wins. Select **Scores** on the weekly headline to browse all 16 results for each week. Older seasons use saved results where available. Missing scores count toward records only.
 
-Select **Road to Glory**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Start Game**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
+Select **New Season**, choose a helmet and press **Start Season**. Your team and the current quarter length are locked for this season. Choose **Draw Opponent** for a random matchup, then **Start Game**. A win crosses that opponent off the board. After a loss, you have to beat the same opponent to advance.
 
 - **Save & Exit** at play selection returns to the board. The game saves before each kick and at play selection. **Resume Game** restores the latest checkpoint, including the score, down, injuries and stats. Closing during a play rolls back to the checkpoint.
 - **Restart** lets you pick your current team or a new one. Confirm **Start over** to replace your active season and saved game. Your lifetime record, completed game history, trophies and highlights carry over.
@@ -66,7 +66,7 @@ Open [bfl.rocks](https://bfl.rocks/) online once in the browser or installed app
 
 [Download the standalone game](https://github.com/jayjonesvip/BFL/raw/refs/heads/main/BFL%20-%20Bigtime%20Football%20League.html) and open the saved HTML file in a desktop browser. Everything is bundled in that file. You can play without a server, internet connection or emulator.
 
-In Quick Game, pick both helmets and press **Enter** or choose **Start Game** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
+In Quick Game, tap a helmet or city to pick a team, or swipe across a helmet to cycle teams. Open **Game Options** to change quarter length or swap jerseys. Pick both teams and press **Enter** or choose **Start Game** to play the CPU. You always control the home team. Choosing a home team with the arrows or team list saves it as your default in this browser. Shuffling or changing the opponent leaves that default alone. **S** shuffles the matchup, **T** changes quarter length and **U** swaps uniforms.
 
 ## Scramble drill
 

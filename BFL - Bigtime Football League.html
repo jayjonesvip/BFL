@@ -308,17 +308,7 @@ body:not(.at-title) main.live ~ #skyline {
     0 0 6px #061428;
   color: #ffffed;
 }
-#titleActions {
-  --gap:clamp(6px,1dvh,10px);
-  width:min(100%,56dvh,482px);
-  min-width:min(91vw,360px);
-  display:grid;
-  gap:var(--gap);
-  padding:calc(var(--gap) + 3px);
-  background:linear-gradient(160deg,#0c2236fa,#050f1efa 70%);
-  border-block:2px solid var(--mint);
-  box-shadow:0 8px 24px #020b1980;
-}
+#titleActions {width:min(89vw,49dvh,440px);display:grid;gap:10px}
 button,
 #music-panel button,
 #review button,
@@ -353,39 +343,21 @@ button svg,
   box-shadow:inset 0 2px #ffffff0a;
 }
 #titleActions .record {
-  min-height:clamp(42px,6dvh,60px);
-  padding:0 3% 0 1%;
-  justify-content:space-between;
-  letter-spacing:.025em;
-  font-size:clamp(13px,min(3.75vw,2dvh),18px);
-  color:#bdd9ea;
-  border:none;
-  box-shadow:none;
-  background:none;
+  padding:0 5% 0 3%;gap:.6em;background:#071829f7;border-radius:5px;
+  outline:3px solid #041226;border:1px solid #426579;min-height:clamp(48px,7.2dvh,68px);
+  font-size:clamp(15px,min(4.6vw,2.7dvh),23px);color:white;white-space:nowrap;
 }
-.record span {
-  display:flex;
-  align-items:center;
-  gap:.42em;
-  line-height:1;
-}
-.record .cap {color:var(--amber)}
-#titleActions .cap svg {width:1.15em;height:1.15em;stroke:currentColor}
-.record b {
-  font-weight:400;
-  color:var(--paper);
-  font-size:1.5em;
-  font-variant-numeric:tabular-nums;
-  background:#1d3c53;
-  padding:.29em .52em;
-  clip-path:polygon(17% 0,100% 0,83% 100%,0 100%);
-}
+.record img{width:2.15em;image-rendering:pixelated}
+.record span{overflow:hidden;text-overflow:ellipsis}
+.record small{margin-left:auto;color:#bed7ed;font-size:.8em;letter-spacing:.04em}
+.record strong{color:var(--amber);font-weight:400}
 #titleActions :is(#startBtn,#roadBtn) {
-  min-height:clamp(54px,8.4dvh,80px);
+  min-height:clamp(58px,8.8dvh,82px);
+  border-radius:6px;outline:3px solid #041226;box-shadow:0 4px 0 #020c1e;
   padding:0 5%;
   justify-content:flex-start;
   gap:.42em;
-  font-size:clamp(20px,min(5.9vw,3.35dvh),32px);
+  font-size:clamp(22px,min(6.35vw,3.7dvh),34px);
   line-height:1;
   letter-spacing:.035em;
   white-space:nowrap;
@@ -402,7 +374,7 @@ button svg,
   box-shadow:inset 0 -3px #e4972b;
 }
 #titleActions #startBtn svg {stroke:currentColor}
-#startBtn i {
+#startBtn i, #roadBtn i, #kickBtn i {
   margin-left:auto;
   width:.95em;
   height:.75em;
@@ -410,29 +382,23 @@ button svg,
   clip-path:polygon(0 0,30% 0,55% 50%,30% 100%,0 100%,25% 50%,0 0,45% 0,75% 0,100% 50%,75% 100%,45% 100%,70% 50%,45% 0);
 }
 #titleActions #roadBtn {
-  background:linear-gradient(103deg,#12384b 62%,#0a293b 62%);
+  background:linear-gradient(103deg,#10364c 76%,#0b293e 76%);
   border-color:#2e817f;
 }
-#seasonLabel {
-  margin-left:auto;
-  font-size:clamp(12px,min(3.6vw,2dvh),19px);
-  color:var(--mint);
-}
-.tools {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:var(--gap);
-}
-.tools button {
-  padding:4px;
-  gap:.42em;
-  min-height:clamp(42px,6.4dvh,60px);
-  font-size:clamp(13px,min(4vw,2.2dvh),20px);
-  letter-spacing:.025em;
-  line-height:1.15;
-}
-.tools svg {width:1.15em;height:1.15em;flex:none}
-#titleActions #trophyBtn svg {stroke:var(--amber)}
+#roadBtn i {background:linear-gradient(90deg,#2f8b91 50%,#5ef1d6 50%)}
+#titleActions :is(#roadBtn,#startBtn):focus-visible{outline-color:var(--mint)}
+#titleScene {--foot:max(3.5dvh,env(safe-area-inset-bottom),16px);--icon:clamp(46px,7dvh,58px)}
+#titleScene #mast {padding-bottom:10dvh;gap:clamp(20px,5dvh,52px)}
+.tools {position:absolute;bottom:var(--foot);right:4vw;display:flex;gap:8px}
+.tools.extras {left:4vw;right:auto}
+.tools button {height:var(--icon);width:var(--icon);background:#061a2ded;border:1px solid #4d798b;box-shadow:0 3px #031321;border-radius:8px;padding:5px}
+.tools button svg{height:54%;width:54%}
+#trophyBtn svg{stroke:var(--amber)}
+#titleScene #menuOffline {position:absolute;bottom:calc(var(--foot) + var(--icon)/2);transform:translateY(50%);padding:5px 9px;border-radius:4px;background:#051829df;font-size:13px}
+#menuOffline span {display:none}
+@media(max-width:600px){#titleScene{--icon:46px}}
+@media(max-width:370px){#titleScene #menuOffline{bottom:calc(var(--foot) + 66px)}.record small{display:none}}
+@media(max-height:500px){#titleScene #mast{padding-bottom:100px}}
 #noSave {
   background: #061425;
   padding: 6px;
@@ -709,12 +675,6 @@ nav svg {
   display: flex;
   align-items: center;
   gap: 9px;
-}
-#navRecord:before {
-  content: "RECORD";
-  color: #b5d2e6;
-  font-size: 0.86em;
-  letter-spacing: 0.08em;
 }
 main.live:not(.options) #navRecord {
   margin-right: 10px;
@@ -1304,6 +1264,44 @@ summary:hover .match-line {
   width:9px;height:5px;background:none;border:solid currentColor;border-width:0 0 2px 2px;
   border-radius:0;transform:translateY(-1px) rotate(-45deg);
 }
+
+#roadPanel #navRecord {display:flex;width:calc(100% - 28px);margin:12px auto;justify-content:space-between}
+#navRecord b{font-weight:400}
+main:not(.live) nav {display:none}
+#console{position:relative}
+#quick{position:absolute;inset:0;container-type:inline-size;pointer-events:none}
+#quick button{position:absolute;pointer-events:auto;min-height:0;font-size:min(4.6cqw,32px);padding:0;box-shadow:none;letter-spacing:.02em}
+#quick :is(#homeBtn,#shuffle){top:3%;width:clamp(40px,11%,62px);height:clamp(40px,15%,62px);background:#06182ded;border-color:#648399}
+#homeBtn{left:3%} #shuffle{right:3%}
+#quick svg,#quickSheet svg{width:1.2em;height:1.2em;flex:none}
+#quick .pickCity{top:19%;height:59%;width:45.5%;background:none;border:none;touch-action:none;user-select:none}
+.pickCity:nth-of-type(3){left:3%}.pickCity:nth-of-type(4){right:3%}
+.pickCity span{position:absolute;bottom:0;width:100%;height:28%;display:flex;align-items:center;justify-content:center;border-radius:5px;border:1px solid #6387a0;padding-right:9%;background:linear-gradient(105deg,transparent 60%,#ffffff14 60% 65%,transparent 65% 68%,#ffffff14 68% 73%,transparent 73%),linear-gradient(90deg,var(--team),#091b30)}
+.pickCity span:after{content:"";position:absolute;right:7%;width:.42em;height:.42em;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pickCity:is(:focus-visible,:hover) span {border-color:var(--mint)}
+#quick #kickBtn,#quickSheet #quickDone{background:linear-gradient(105deg,#ffce52 78%,#ffc043 78%);color:#061525;border-color:#ffe391;box-shadow:inset 0 -3px #dd9027}
+#quick #kickBtn{top:81%;left:3%;width:94%;height:18%;font-size:min(5.75cqw,38px)}
+#kickBtn i{position:absolute;right:5%}
+#quick #quickOptions{top:100%;left:0;width:100%;height:var(--options-height);background:#061525;border:0;font-size:clamp(14px,3.8cqw,21px);color:#d8e9f4;gap:10px}
+#quickOptions small{border-left:1px solid #537288;padding-left:11px;color:#6de4d6;font-size:.92em}
+main:not(.live) #console:has(#quick:not([hidden])){--options-height:48px;margin-bottom:var(--options-height)}
+main:not(.live) #matchup-art{margin-top:0;background:#061525}
+#quickSheet{width:min(100%,450px);max-width:100%;max-height:100dvh;background:#071829;color:white;padding:16px;border:none;border-top:2px solid var(--mint);font:18px var(--type);text-transform:uppercase}
+#quickSheet::backdrop{background:#010a18a8}
+#quickSheet header,#quickSheet section,#quickSheet footer {display:flex;align-items:center;gap:8px}
+#quickSheet header>svg{stroke:var(--mint);stroke-width:2;fill:none}
+#quickSheet button{min-height:42px;padding:5px 9px;font-size:clamp(13px,3.9vw,16px)}
+#quickSheet header button{margin-left:auto;border:none;background:none;box-shadow:none}
+#quickSheet section,#quickSheet footer{margin:14px 0}
+#quickSheet section span{margin-right:auto;font-size:clamp(14px,4vw,17px)}
+#quickSheet [aria-pressed=true]{color:#061525;background:var(--mint)}
+#quickSheet footer button{flex:1;min-height:48px}
+#quickSheet #quickDone{width:100%;height:48px;font-size:19px}
+@media(max-width:720px),(pointer:coarse){#quickSheet{margin:auto auto 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+
+@media(max-width:460px){#titleScene #menuOffline:not([data-state="ready"]){bottom:calc(var(--foot) + 66px)}}
+#console:has(#quick:not([hidden])) canvas {outline:none;box-shadow:none}
+#quick .pickCity span {font-size:min(4.25cqw,32px);white-space:nowrap}
 
 #film {
   --gap: clamp(8px, 1.4dvh, 14px);
@@ -2448,17 +2446,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button id="nextLesson">Next</button>
       </footer>
     </section>
-    <button class="record" aria-haspopup="dialog" title="View game history"><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg>Your record</span><span><b id="winCount">0</b>Wins</span><span><b id="lossCount">0</b>Losses</span></button>
+    <button class="record" hidden aria-haspopup="dialog" title="Game history"><img alt=""><span></span><small>Season</small><strong></strong></button>
     <button id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C1 10 10 1 21 3c2 11-7 20-18 18ZM4 13l7 7m2-16 7 7m-11 4 6-6m-5 3 2 2m0-4 2 2"/></svg>Quick Game<i aria-hidden="true"></i></button>
-    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><span>Road to Glory</span><small id="seasonLabel">New season</small></button>
-    <div class="tools extras"><button id="reelBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Highlight Reel</button>
-      <button id="trophyBtn" aria-haspopup="dialog">Trophy case</button>
-    </div>
-    <div class="tools"><button id="guideBtn" aria-haspopup="dialog">Controls</button><button id="prefBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg>Settings</button></div>
-    <small id="menuOffline" role="status">Playing offline</small>
+    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><span>New Season</span><i aria-hidden="true"></i></button>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
+    <div class="tools extras"><button id="trophyBtn" title="Trophy Case" aria-label="Trophy Case" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg></button><button id="reelBtn" title="Highlight Reel" aria-label="Highlight Reel" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="tools"><button id="guideBtn" aria-label="Controls" title="Controls" aria-haspopup="dialog"></button><button id="prefBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button></div>
+    <small id="menuOffline" role="status">Playing offline</small>
 </section>
 <dialog id="office" aria-labelledby="officeTitle">
   <div class="officeHead">
@@ -2551,7 +2548,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="guideList"></div>
     <p class="game-intro">For a single game, choose Quick Game and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
   </dialog>
-<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas></div>
+<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas>
+<div id="quick" hidden>
+  <button id="homeBtn" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+  <button id="shuffle" aria-label="Shuffle teams" title="Shuffle teams"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg></button>
+  <button class="pickCity"><span></span></button><button class="pickCity"><span></span></button>
+  <button id="kickBtn">Start Game<i></i></button>
+  <button id="quickOptions" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m6 4v6"/></svg>Game options <small></small></button>
+</div></div>
+<dialog id="quickSheet" aria-labelledby="quickHeading">
+  <header id="quickHeading"><svg viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m6 4v6"/></svg>Game options<button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></header>
+  <section role="group" aria-label="Quarter length"><span>Quarter length</span><button data-min="1">1 min</button><button data-min="2">2 min</button><button data-min="5">5 min</button></section>
+  <footer><button id="swapBtn"><svg viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 2-1v10h10V11l2 1 3-5-6-4q-4 6-8 0Z"/></svg>Swap jerseys</button><button id="officeBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 11l4 4m0-4-4 4m7 2v-6l-2 2m2-2 2 2"/></svg>Coach’s Office</button></footer>
+  <button id="quickDone">Done</button>
+</dialog>
 <div id="playTools" role="group" aria-label="Between plays" hidden>
 <button id="lastPlay" disabled><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/><path fill="currentColor" stroke="none" d="M10 8l6 4-6 4z"/></svg>Replay</button>
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button>
@@ -2569,12 +2579,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </table>
 </div>
 <nav>
-<button id="officeBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 11l4 4m0-4-4 4m7 2v-6l-2 2m2-2 2 2"/></svg>Coach’s Office</button>
-<button id="homeBtn" aria-label="Title screen"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/></svg>Home</button><button id="navRecord" aria-haspopup="dialog" title="View game history"></button>
-
-
-
-<button id="help" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
+<button id="help" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
 
 
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
@@ -2613,10 +2618,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog id="roadPanel" aria-labelledby="roadPanelTitle">
   <header><span id="roadPanelTitle"></span><button id="roadDone">Done</button></header>
+  <button id="navRecord" hidden aria-haspopup="dialog">Game history <span><b id="winCount">0</b> W · <b id="lossCount">0</b> L</span></button>
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.44+a97381fc78</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.45+fc70e20a0b</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -11185,27 +11191,60 @@ function startExhibition() {
   g.intro = 180;
   expandGame();
 }
+const quickMenu = document.querySelector("#quick"), quickSheet = document.querySelector("#quickSheet");
+const quickTeams = Array.from(quickMenu.querySelectorAll(".pickCity"));
+let quickMinutes;
+function syncQuickMenu() {
+  for (const [i, button] of quickTeams.entries()) {
+    if (button.dataset.team === String(selected[i])) continue;
+    const t = club(i);
+    button.dataset.team = selected[i];
+    button.querySelector("span").textContent = t.name;
+    button.style.setProperty("--team", shade(t.uniforms[0][2], -0.26));
+    button.setAttribute("aria-label", (i ? "Change opponent, " : "Change team, ") + t.name);
+  }
+  if (quickMinutes === quarters) return;
+  quickMinutes = quarters;
+  $("#quickOptions small").textContent = quarters + " min qtrs";
+  for (const btn of quickSheet.querySelectorAll("[data-min]"))
+    btn.setAttribute("aria-pressed", Number(btn.dataset.min) === quarters);
+}
+function installQuickMenu() {
+  const finish = () => { canvas.focus({preventScroll:true}); render(); };
+  for (const [i, button] of quickTeams.entries()) {
+    let start = null;
+    button.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      start = e;
+      button.setPointerCapture(e.pointerId);
+    };
+    button.onpointercancel = () => { start = null; };
+    button.onpointerup = e => {
+      if (start?.pointerId !== e.pointerId) return;
+      const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+      start = null;
+      const swiped = Math.max(Math.abs(dx),Math.abs(dy)) > 24;
+      if (!swiped) listOpen(i);
+      else if (Math.abs(dx) > Math.abs(dy)) change(i, dx < 0 ? 1 : -1);
+      finish();
+    };
+    button.onclick = e => {
+      if (e.detail || mode !== "menu") return; // Keyboard and assistive activation.
+      listOpen(i);
+      finish();
+    };
+  }
+  $("#shuffle").onclick = () => { shuffleTeams(); finish(); };
+  $("#kickBtn").onclick = () => { unlock(); startExhibition(); finish(); };
+  $("#quickOptions").onclick = () => quickSheet.showModal();
+  quickSheet.querySelector("header button").onclick = $("#quickDone").onclick = () => quickSheet.close();
+  quickSheet.onclose = finish;
+  for (const btn of quickSheet.querySelectorAll("[data-min]"))
+    btn.onclick = () => { setQuarterLength(Number(btn.dataset.min)); syncQuickMenu(); };
+  $("#swapBtn").onclick = () => { swapKits(); render(); };
+}
+// Alternate matchup controls for the dormant simulated opponent.
 function arcadeMenu() {
-  previewKits();
-  if (!onlineSimEnabled) {
-    const hot = hit(12, 199, 328, 27, startExhibition);
-    panel(12, 199, 328, 27, 2, hot ? white : yellow);
-    if (!touchLayout.matches) {
-      panel(20, 205, 30, 15, 2, navy);
-      lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
-    }
-    lettering("START GAME", 176, 212.5, 12, black, "center", 108);
-    for (let k = 0; k < 2; k++) {
-      ctx.beginPath();
-      const x = 310 + k * 8;
-      ctx.moveTo(x, 207);
-      ctx.lineTo(x + 4, 212.5);
-      ctx.lineTo(x, 218);
-      ctx.strokeStyle = k ? black : "#a26a20";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
-  } else
     for (const sim of [false, true]) {
       const x = sim ? 179 : 12;
       const hot = hit(x, 199, 161, 27, sim ? findRival : startExhibition);
@@ -14630,12 +14669,6 @@ function storeRecord(record) {
 function showRecord({ wins, losses }) {
   $("#winCount").textContent = wins;
   $("#lossCount").textContent = losses;
-  $("#navRecord").textContent = wins + " W  ·  " + losses + " L";
-  for (const button of [$(".record"), $("#navRecord")])
-    button.setAttribute(
-      "aria-label",
-      "Game history, " + wins + " wins, " + losses + " losses",
-    );
 }
 const playerCategories = [
   {
@@ -14854,7 +14887,8 @@ function installRecord() {
     dialog.showModal();
     if (!atTitle) render();
   }
-  $(".record").onclick = $("#navRecord").onclick = openHistory;
+  $(".record").onclick = openHistory;
+  $("#navRecord").onclick = () => { $("#roadPanel").close(); openHistory(); };
   $("#close-history").onclick = () => dialog.close();
   dialog.onclose = () => {
     if (!atTitle) canvas.focus({ preventScroll: true });
@@ -15178,17 +15212,15 @@ function readRoad(value) {
   };
 }
 function refreshRoad() {
-  const s = season(),
-    n = roadRecord().road?.trophies.length || 0;
-  $("#seasonLabel").textContent = !s
-    ? "New season"
-    : s.team +
-      " · " +
-      (s.wins.length === roadLimit
-        ? "Champions"
-        : s.wins.length + " / " + roadLimit);
-  $("#trophyBtn").textContent = "Trophy case" + (n ? " · " + n : "");
-  $("#trophyBtn").prepend($(".record svg").cloneNode(true));
+  const s = season(), card = $(".record");
+  $("#roadBtn span").textContent = s && s.wins.length < roadLimit ? "Continue Season" : "New Season";
+  card.hidden = !s || !(s.wins.length || s.losses);
+  if (!card.hidden) {
+    const index = roadIndex(s.team);
+    card.querySelector("img").src = helmetArt(index).toDataURL();
+    card.querySelector("span").textContent = teams[index].name;
+    card.querySelector("strong").textContent = s.wins.length + " W  ·  " + s.losses + " L";
+  }
   if ($("#road").open) roadBoard.open();
 }
 function nextSeasonNumber() {
@@ -15469,7 +15501,7 @@ function roadPanel(stats) {
           " · Best " +
           t.best,
       );
-      const cup = $(".record svg").cloneNode(true);
+      const cup = $("#trophyBtn svg").cloneNode(true);
       cup.setAttribute("aria-hidden", "true");
       item.append(cup);
       heading.append(item);
@@ -15490,8 +15522,9 @@ function initRoad(record) {
   restoreLeague(season(), record().games);
   onRoadCheckpoint = checkpoint;
   roadBoard = createRoadBoard();
-  $("#roadBtn").onclick = () => roadBoard.open();
-  $("#trophyBtn").onclick = () => roadPanel(false);
+  $("#roadBtn").onclick = () => roadBoard.open(false, season()?.wins.length === roadLimit);
+  $("#trophyBtn").onclick = () => { $("#navRecord").hidden = false; roadPanel(false); };
+  $("#roadPanel").addEventListener("close", () => { $("#navRecord").hidden = true; });
   $("#roadStats").onclick = () => roadPanel(true);
   $("#roadDone").onclick = () => $("#roadPanel").close();
   refreshRoad();
@@ -17581,6 +17614,7 @@ function installTutorial() {
 function installShell() {
   restoreChoices();
   installTutorial();
+  installQuickMenu();
   installRecord();
   installHighlights(installFilmRoom());
   $("#guideBtn").prepend($("#help svg").cloneNode(true));
@@ -17767,40 +17801,18 @@ function menu() {
   lobby();
   rect(0, 148, 352, 108, black);
   for (let i = 0; i < 2; i++) {
-    let t = club(i),
-      x = i ? 265 : 87,
-      active = side === i,
-      left = i ? 180 : 12,
-      hover = hit(left, 50, 160, 144, () => listOpen(i));
-    const edge = hover ? white : active ? yellow : sky;
-    const accent = i ? sky : yellow;
-    lettering(i ? "CPU" : "YOU", x - 6, 58, 8, accent, "right");
-    rect(x, 54, 1, 9, "#7491a8");
-    lettering(i ? "AWAY" : "HOME", x + 7, 58, 8, white);
+    const x = i ? 265 : 87;
+    lettering(i ? "CPU" : "YOU", x, 58, 9, i ? sky : yellow, "center");
+    if (onlineSimEnabled) hit(x - 77, 50, 154, 143, () => listOpen(i));
     rect(x - 41, 142, 82, 4, "#055031");
     rect(x - 30, 146, 60, 2, "#055031");
     helmet(selected[i], x, 65, 82, !!i);
-    for (const d of [-1, 1]) {
-      const xx = x + d * 55;
-      const over = hit(xx - 14, 65, 28, 45, () => change(i, d));
-      panel(xx - 10, 72, 20, 28, 3, over ? "#23546c" : "#071829dc", over ? white : "#476981");
-      ctx.beginPath();
-      ctx.moveTo(xx - d * 2, 80);
-      ctx.lineTo(xx + d * 3, 86);
-      ctx.lineTo(xx - d * 2, 92);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = over ? white : accent;
-      ctx.stroke();
-    }
-    panel(left, 149, 160, 44, 3, hover ? "#24506a" : "#122c43", hover ? white : active ? "#d4a74f" : "#39627c");
-    teamPlate(i, left + 2, 151, 156, 22);
-    lettering(t.name, left + 80, 162, 12, white, "center", 132);
-    lettering(i ? "CHANGE OPPONENT" : "CHANGE TEAM", left + 77, 183, 9, edge, "center", 120);
-    for (let j = 0; j < 4; j++) rect(left + 139 + j, 181 + j, 7 - 2 * j, 1, edge);
   }
   broadcastPlate(159, 76, 34, 20, "#061323ec");
   lettering("VS", 176, 86, 10, white, "center");
-  arcadeMenu();
+  previewKits();
+  if (onlineSimEnabled) arcadeMenu();
+  else syncQuickMenu();
   updateMatchupArt();
 }
 // Extra pixels reveal field on both sides without changing the simulation,
@@ -18423,6 +18435,8 @@ function showStats() {
 }
 function render() {
   if (syncRotation() || atTitle) return;
+  const showQuick = mode === "menu" && !g && !overlay && !onlineSimEnabled;
+  if (quickMenu.hidden === showQuick) quickMenu.hidden = !showQuick;
   soundtrack.sync();
   const onField = !overlay && fieldScene();
   mobileField = onField && mobile.matches;
@@ -18799,7 +18813,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (filmRoom.open || $("#reel").open || $("#confirmAction").open || $("#office").open) return;
+  if (quickSheet.open || filmRoom.open || $("#reel").open || $("#confirmAction").open || $("#office").open) return;
   if (needsRotation() || rotationNotice.open || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (
@@ -19524,11 +19538,13 @@ function openCoachOffice(index, opponent) {
   renderOffice();
   dialog.showModal();
 }
-$("#officeBtn").onclick = () =>
+$("#officeBtn").onclick = () => {
+  $("#quickSheet").close();
   openCoachOffice(
     mode === "list" ? menuCursor : selected[side],
     selected[1 - side],
   );
+};
 
 </script>
 </body></html>

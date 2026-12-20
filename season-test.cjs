@@ -131,6 +131,8 @@ const url =
     assert.match(await p.locator("#roadDetails").textContent(), /57/);
     await click("roadDone");
     await click("roadHome");
+    assert.equal(await p.textContent("#roadBtn span"), "Continue Season");
+    assert.match(await p.textContent(".record strong"), /1 W.*1 L/);
     await p.click(".record");
     assert.deepEqual(await p.locator(".game-mode").allTextContents(), [
       "Road to Glory · S1 · Game 2",
@@ -253,7 +255,10 @@ const url =
     assert.equal((await complete()).length, 31);
     await portrait();
     await p.reload();
+    assert.equal(await p.textContent("#roadBtn span"), "New Season");
     await click("roadBtn");
+    await p.waitForSelector('#roadAction[aria-label="START SEASON"]');
+    await click("roadHome");
     await wins.first().click();
     assert.match(await boxScore.locator(".game-mode").textContent(), /S2/);
     await click("roadDone");

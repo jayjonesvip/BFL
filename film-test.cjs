@@ -23,8 +23,8 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
       await ev("window.originalRandom = gameRandom");
       await picture(mobile ? "title-phone" : "title");
       assert.equal(await p.locator("#filmBtn").count(), 0);
-      assert.deepEqual(await ev("Array.from(document.querySelectorAll('#titleActions .extras button'), b => b.id)"),
-        ["reelBtn", "trophyBtn"]);
+      assert.deepEqual(await ev("Array.from(document.querySelectorAll('#titleScene .extras button'), b => b.id)"),
+        ["trophyBtn", "reelBtn"]);
       assert.equal(await ev("$('#filmDefense').options.length"), 0);
       await ev("openFilmRoom()");
       await p.waitForFunction(() => Number(document.querySelector("#filmSeek").value) > 0, null, {timeout:5000});

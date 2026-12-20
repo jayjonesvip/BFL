@@ -40,6 +40,7 @@ const file = (name) =>
       });
       await photo("entry");
       const start = await p.evaluate(() => selected.slice());
+      await p.click("#quickOptions");
       await p.click("#officeBtn");
       await p.waitForSelector(".oPhoto span");
       await p.evaluate(async () => {

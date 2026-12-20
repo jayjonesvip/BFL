@@ -20,27 +20,60 @@ function startExhibition() {
   g.intro = 180;
   expandGame();
 }
+const quickMenu = document.querySelector("#quick"), quickSheet = document.querySelector("#quickSheet");
+const quickTeams = Array.from(quickMenu.querySelectorAll(".pickCity"));
+let quickMinutes;
+function syncQuickMenu() {
+  for (const [i, button] of quickTeams.entries()) {
+    if (button.dataset.team === String(selected[i])) continue;
+    const t = club(i);
+    button.dataset.team = selected[i];
+    button.querySelector("span").textContent = t.name;
+    button.style.setProperty("--team", shade(t.uniforms[0][2], -0.26));
+    button.setAttribute("aria-label", (i ? "Change opponent, " : "Change team, ") + t.name);
+  }
+  if (quickMinutes === quarters) return;
+  quickMinutes = quarters;
+  $("#quickOptions small").textContent = quarters + " min qtrs";
+  for (const btn of quickSheet.querySelectorAll("[data-min]"))
+    btn.setAttribute("aria-pressed", Number(btn.dataset.min) === quarters);
+}
+function installQuickMenu() {
+  const finish = () => { canvas.focus({preventScroll:true}); render(); };
+  for (const [i, button] of quickTeams.entries()) {
+    let start = null;
+    button.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      start = e;
+      button.setPointerCapture(e.pointerId);
+    };
+    button.onpointercancel = () => { start = null; };
+    button.onpointerup = e => {
+      if (start?.pointerId !== e.pointerId) return;
+      const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+      start = null;
+      const swiped = Math.max(Math.abs(dx),Math.abs(dy)) > 24;
+      if (!swiped) listOpen(i);
+      else if (Math.abs(dx) > Math.abs(dy)) change(i, dx < 0 ? 1 : -1);
+      finish();
+    };
+    button.onclick = e => {
+      if (e.detail || mode !== "menu") return; // Keyboard and assistive activation.
+      listOpen(i);
+      finish();
+    };
+  }
+  $("#shuffle").onclick = () => { shuffleTeams(); finish(); };
+  $("#kickBtn").onclick = () => { unlock(); startExhibition(); finish(); };
+  $("#quickOptions").onclick = () => quickSheet.showModal();
+  quickSheet.querySelector("header button").onclick = $("#quickDone").onclick = () => quickSheet.close();
+  quickSheet.onclose = finish;
+  for (const btn of quickSheet.querySelectorAll("[data-min]"))
+    btn.onclick = () => { setQuarterLength(Number(btn.dataset.min)); syncQuickMenu(); };
+  $("#swapBtn").onclick = () => { swapKits(); render(); };
+}
+// Alternate matchup controls for the dormant simulated opponent.
 function arcadeMenu() {
-  previewKits();
-  if (!onlineSimEnabled) {
-    const hot = hit(12, 199, 328, 27, startExhibition);
-    panel(12, 199, 328, 27, 2, hot ? white : yellow);
-    if (!touchLayout.matches) {
-      panel(20, 205, 30, 15, 2, navy);
-      lettering("ENTER", 35, 212.5, 6.2, yellow, "center", 24);
-    }
-    lettering("START GAME", 176, 212.5, 12, black, "center", 108);
-    for (let k = 0; k < 2; k++) {
-      ctx.beginPath();
-      const x = 310 + k * 8;
-      ctx.moveTo(x, 207);
-      ctx.lineTo(x + 4, 212.5);
-      ctx.lineTo(x, 218);
-      ctx.strokeStyle = k ? black : "#a26a20";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
-  } else
     for (const sim of [false, true]) {
       const x = sim ? 179 : 12;
       const hot = hit(x, 199, 161, 27, sim ? findRival : startExhibition);

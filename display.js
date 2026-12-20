@@ -159,40 +159,18 @@ function menu() {
   lobby();
   rect(0, 148, 352, 108, black);
   for (let i = 0; i < 2; i++) {
-    let t = club(i),
-      x = i ? 265 : 87,
-      active = side === i,
-      left = i ? 180 : 12,
-      hover = hit(left, 50, 160, 144, () => listOpen(i));
-    const edge = hover ? white : active ? yellow : sky;
-    const accent = i ? sky : yellow;
-    lettering(i ? "CPU" : "YOU", x - 6, 58, 8, accent, "right");
-    rect(x, 54, 1, 9, "#7491a8");
-    lettering(i ? "AWAY" : "HOME", x + 7, 58, 8, white);
+    const x = i ? 265 : 87;
+    lettering(i ? "CPU" : "YOU", x, 58, 9, i ? sky : yellow, "center");
+    if (onlineSimEnabled) hit(x - 77, 50, 154, 143, () => listOpen(i));
     rect(x - 41, 142, 82, 4, "#055031");
     rect(x - 30, 146, 60, 2, "#055031");
     helmet(selected[i], x, 65, 82, !!i);
-    for (const d of [-1, 1]) {
-      const xx = x + d * 55;
-      const over = hit(xx - 14, 65, 28, 45, () => change(i, d));
-      panel(xx - 10, 72, 20, 28, 3, over ? "#23546c" : "#071829dc", over ? white : "#476981");
-      ctx.beginPath();
-      ctx.moveTo(xx - d * 2, 80);
-      ctx.lineTo(xx + d * 3, 86);
-      ctx.lineTo(xx - d * 2, 92);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = over ? white : accent;
-      ctx.stroke();
-    }
-    panel(left, 149, 160, 44, 3, hover ? "#24506a" : "#122c43", hover ? white : active ? "#d4a74f" : "#39627c");
-    teamPlate(i, left + 2, 151, 156, 22);
-    lettering(t.name, left + 80, 162, 12, white, "center", 132);
-    lettering(i ? "CHANGE OPPONENT" : "CHANGE TEAM", left + 77, 183, 9, edge, "center", 120);
-    for (let j = 0; j < 4; j++) rect(left + 139 + j, 181 + j, 7 - 2 * j, 1, edge);
   }
   broadcastPlate(159, 76, 34, 20, "#061323ec");
   lettering("VS", 176, 86, 10, white, "center");
-  arcadeMenu();
+  previewKits();
+  if (onlineSimEnabled) arcadeMenu();
+  else syncQuickMenu();
   updateMatchupArt();
 }
 // Extra pixels reveal field on both sides without changing the simulation,
@@ -815,6 +793,8 @@ function showStats() {
 }
 function render() {
   if (syncRotation() || atTitle) return;
+  const showQuick = mode === "menu" && !g && !overlay && !onlineSimEnabled;
+  if (quickMenu.hidden === showQuick) quickMenu.hidden = !showQuick;
   soundtrack.sync();
   const onField = !overlay && fieldScene();
   mobileField = onField && mobile.matches;
@@ -1191,7 +1171,7 @@ function press(code) {
   }
 }
 window.addEventListener("keydown", (e) => {
-  if (filmRoom.open || $("#reel").open || $("#confirmAction").open || $("#office").open) return;
+  if (quickSheet.open || filmRoom.open || $("#reel").open || $("#confirmAction").open || $("#office").open) return;
   if (needsRotation() || rotationNotice.open || soundtrack.open() || $("#guide").open || $("#history").open || $("#road").open || $("#roadPanel").open) return;
   if (overlay === "replay") {
     if (

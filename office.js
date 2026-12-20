@@ -303,8 +303,10 @@ function openCoachOffice(index, opponent) {
   renderOffice();
   dialog.showModal();
 }
-$("#officeBtn").onclick = () =>
+$("#officeBtn").onclick = () => {
+  $("#quickSheet").close();
   openCoachOffice(
     mode === "list" ? menuCursor : selected[side],
     selected[1 - side],
   );
+};

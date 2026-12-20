@@ -130,12 +130,14 @@ const url = require("url").pathToFileURL(
     await key("Escape");
     assert.equal(await ev("mode"), "menu");
     const teams = await ev("selected.slice()");
-    await click(58, 240);
+    await p.click("#shuffle");
     const after = await ev("selected.slice()");
     assert(after.every((t) => !teams.includes(t)) && after[0] !== after[1]);
     await key("2");
     assert.deepEqual(await ev("[playing(0),playing(1)]"), [true, false]);
-    await click(298, 240);
+    await p.click("#quickOptions");
+    await p.click("[data-min=\"1\"]");
+    await p.click("#quickDone");
     await click(88, 212);
     assert.deepEqual(await ev("[mode,playing(1),g.time,quarters,g.kind]"), [
       "kick",

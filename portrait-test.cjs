@@ -29,7 +29,7 @@ const { chromium } = require("playwright-core"),
       page
         .locator("nav button:visible,nav select:visible")
         .evaluateAll((elements) => elements.map((el) => el.id));
-    assert.deepEqual(await visibleNav(), ["officeBtn", "homeBtn", "help"]);
+    assert.deepEqual(await visibleNav(), []);
     const tapMenu = async (x, y) => {
       const field = await page.locator("canvas").boundingBox();
       const [w, h] = await ev("[viewWidth(),viewHeight()]");
@@ -46,6 +46,13 @@ const { chromium } = require("playwright-core"),
     );
     const imageKey = () => art.evaluate((img) => img.src);
     const initial = await imageKey();
+    const client = await page.context().newCDPSession(page);
+    async function swipe(x, dx) {
+      const b = await page.locator("canvas").boundingBox();
+      const pos = n => [{x:b.x+(x+n)*b.width/352, y:b.y+b.height*.36}];
+      for(const [type,touchPoints] of [["touchStart",pos(0)],["touchMove",pos(dx)],["touchEnd",[]]])
+        await client.send("Input.dispatchTouchEvent",{type,touchPoints});
+    }
     for (const [i, x] of [
       [0, 87],
       [1, 265],
@@ -57,20 +64,24 @@ const { chromium } = require("playwright-core"),
         assert.equal(await ev("mode"), "menu");
       }
       const team = await ev("selected[" + i + "]");
-      await tapMenu(x + 55, 86);
+      await swipe(x,-50);
       assert.equal(await ev("mode"), "menu");
       assert.notEqual(await ev("selected[" + i + "]"), team);
       assert.notEqual(await imageKey(), initial);
-      await tapMenu(x - 55, 86);
+      await swipe(x,50);
       assert.equal(await ev("selected[" + i + "]"), team);
     }
     await tapMenu(87, 183);
     await tapMenu(28, 60);
     assert.deepEqual(await ev("[mode,selected[0]]"), ["menu", 4]);
     const beforeSwap = await imageKey();
-    await tapMenu(165, 240);
+    await page.tap("#quickOptions");
+    await page.tap("#swapBtn");
+    await page.tap("#quickDone");
     assert.notEqual(await imageKey(), beforeSwap);
-    await tapMenu(165, 240);
+    await page.tap("#quickOptions");
+    await page.tap("#swapBtn");
+    await page.tap("#quickDone");
     const notice = page.locator("#rotate");
     async function rotate(width, height) {
       await page.setViewportSize({ width, height });
@@ -131,7 +142,6 @@ const { chromium } = require("playwright-core"),
     assert(await page.isVisible("#guide"));
     await page.tap("#closeGuide");
     await ev("g.calls=[1,6];lineup();render()");
-    const client = await page.context().newCDPSession(page);
     const touch = (type, ...touchPoints) =>
       client.send("Input.dispatchTouchEvent", { type, touchPoints });
     const center = async (selector, id) => {

@@ -147,17 +147,7 @@ body:not(.at-title) main.live ~ #skyline {
     0 0 6px #061428;
   color: #ffffed;
 }
-#titleActions {
-  --gap:clamp(6px,1dvh,10px);
-  width:min(100%,56dvh,482px);
-  min-width:min(91vw,360px);
-  display:grid;
-  gap:var(--gap);
-  padding:calc(var(--gap) + 3px);
-  background:linear-gradient(160deg,#0c2236fa,#050f1efa 70%);
-  border-block:2px solid var(--mint);
-  box-shadow:0 8px 24px #020b1980;
-}
+#titleActions {width:min(89vw,49dvh,440px);display:grid;gap:10px}
 button,
 #music-panel button,
 #review button,
@@ -192,39 +182,21 @@ button svg,
   box-shadow:inset 0 2px #ffffff0a;
 }
 #titleActions .record {
-  min-height:clamp(42px,6dvh,60px);
-  padding:0 3% 0 1%;
-  justify-content:space-between;
-  letter-spacing:.025em;
-  font-size:clamp(13px,min(3.75vw,2dvh),18px);
-  color:#bdd9ea;
-  border:none;
-  box-shadow:none;
-  background:none;
+  padding:0 5% 0 3%;gap:.6em;background:#071829f7;border-radius:5px;
+  outline:3px solid #041226;border:1px solid #426579;min-height:clamp(48px,7.2dvh,68px);
+  font-size:clamp(15px,min(4.6vw,2.7dvh),23px);color:white;white-space:nowrap;
 }
-.record span {
-  display:flex;
-  align-items:center;
-  gap:.42em;
-  line-height:1;
-}
-.record .cap {color:var(--amber)}
-#titleActions .cap svg {width:1.15em;height:1.15em;stroke:currentColor}
-.record b {
-  font-weight:400;
-  color:var(--paper);
-  font-size:1.5em;
-  font-variant-numeric:tabular-nums;
-  background:#1d3c53;
-  padding:.29em .52em;
-  clip-path:polygon(17% 0,100% 0,83% 100%,0 100%);
-}
+.record img{width:2.15em;image-rendering:pixelated}
+.record span{overflow:hidden;text-overflow:ellipsis}
+.record small{margin-left:auto;color:#bed7ed;font-size:.8em;letter-spacing:.04em}
+.record strong{color:var(--amber);font-weight:400}
 #titleActions :is(#startBtn,#roadBtn) {
-  min-height:clamp(54px,8.4dvh,80px);
+  min-height:clamp(58px,8.8dvh,82px);
+  border-radius:6px;outline:3px solid #041226;box-shadow:0 4px 0 #020c1e;
   padding:0 5%;
   justify-content:flex-start;
   gap:.42em;
-  font-size:clamp(20px,min(5.9vw,3.35dvh),32px);
+  font-size:clamp(22px,min(6.35vw,3.7dvh),34px);
   line-height:1;
   letter-spacing:.035em;
   white-space:nowrap;
@@ -241,7 +213,7 @@ button svg,
   box-shadow:inset 0 -3px #e4972b;
 }
 #titleActions #startBtn svg {stroke:currentColor}
-#startBtn i {
+#startBtn i, #roadBtn i, #kickBtn i {
   margin-left:auto;
   width:.95em;
   height:.75em;
@@ -249,29 +221,23 @@ button svg,
   clip-path:polygon(0 0,30% 0,55% 50%,30% 100%,0 100%,25% 50%,0 0,45% 0,75% 0,100% 50%,75% 100%,45% 100%,70% 50%,45% 0);
 }
 #titleActions #roadBtn {
-  background:linear-gradient(103deg,#12384b 62%,#0a293b 62%);
+  background:linear-gradient(103deg,#10364c 76%,#0b293e 76%);
   border-color:#2e817f;
 }
-#seasonLabel {
-  margin-left:auto;
-  font-size:clamp(12px,min(3.6vw,2dvh),19px);
-  color:var(--mint);
-}
-.tools {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:var(--gap);
-}
-.tools button {
-  padding:4px;
-  gap:.42em;
-  min-height:clamp(42px,6.4dvh,60px);
-  font-size:clamp(13px,min(4vw,2.2dvh),20px);
-  letter-spacing:.025em;
-  line-height:1.15;
-}
-.tools svg {width:1.15em;height:1.15em;flex:none}
-#titleActions #trophyBtn svg {stroke:var(--amber)}
+#roadBtn i {background:linear-gradient(90deg,#2f8b91 50%,#5ef1d6 50%)}
+#titleActions :is(#roadBtn,#startBtn):focus-visible{outline-color:var(--mint)}
+#titleScene {--foot:max(3.5dvh,env(safe-area-inset-bottom),16px);--icon:clamp(46px,7dvh,58px)}
+#titleScene #mast {padding-bottom:10dvh;gap:clamp(20px,5dvh,52px)}
+.tools {position:absolute;bottom:var(--foot);right:4vw;display:flex;gap:8px}
+.tools.extras {left:4vw;right:auto}
+.tools button {height:var(--icon);width:var(--icon);background:#061a2ded;border:1px solid #4d798b;box-shadow:0 3px #031321;border-radius:8px;padding:5px}
+.tools button svg{height:54%;width:54%}
+#trophyBtn svg{stroke:var(--amber)}
+#titleScene #menuOffline {position:absolute;bottom:calc(var(--foot) + var(--icon)/2);transform:translateY(50%);padding:5px 9px;border-radius:4px;background:#051829df;font-size:13px}
+#menuOffline span {display:none}
+@media(max-width:600px){#titleScene{--icon:46px}}
+@media(max-width:370px){#titleScene #menuOffline{bottom:calc(var(--foot) + 66px)}.record small{display:none}}
+@media(max-height:500px){#titleScene #mast{padding-bottom:100px}}
 #noSave {
   background: #061425;
   padding: 6px;
@@ -548,12 +514,6 @@ nav svg {
   display: flex;
   align-items: center;
   gap: 9px;
-}
-#navRecord:before {
-  content: "RECORD";
-  color: #b5d2e6;
-  font-size: 0.86em;
-  letter-spacing: 0.08em;
 }
 main.live:not(.options) #navRecord {
   margin-right: 10px;
@@ -1143,3 +1103,41 @@ summary:hover .match-line {
   width:9px;height:5px;background:none;border:solid currentColor;border-width:0 0 2px 2px;
   border-radius:0;transform:translateY(-1px) rotate(-45deg);
 }
+
+#roadPanel #navRecord {display:flex;width:calc(100% - 28px);margin:12px auto;justify-content:space-between}
+#navRecord b{font-weight:400}
+main:not(.live) nav {display:none}
+#console{position:relative}
+#quick{position:absolute;inset:0;container-type:inline-size;pointer-events:none}
+#quick button{position:absolute;pointer-events:auto;min-height:0;font-size:min(4.6cqw,32px);padding:0;box-shadow:none;letter-spacing:.02em}
+#quick :is(#homeBtn,#shuffle){top:3%;width:clamp(40px,11%,62px);height:clamp(40px,15%,62px);background:#06182ded;border-color:#648399}
+#homeBtn{left:3%} #shuffle{right:3%}
+#quick svg,#quickSheet svg{width:1.2em;height:1.2em;flex:none}
+#quick .pickCity{top:19%;height:59%;width:45.5%;background:none;border:none;touch-action:none;user-select:none}
+.pickCity:nth-of-type(3){left:3%}.pickCity:nth-of-type(4){right:3%}
+.pickCity span{position:absolute;bottom:0;width:100%;height:28%;display:flex;align-items:center;justify-content:center;border-radius:5px;border:1px solid #6387a0;padding-right:9%;background:linear-gradient(105deg,transparent 60%,#ffffff14 60% 65%,transparent 65% 68%,#ffffff14 68% 73%,transparent 73%),linear-gradient(90deg,var(--team),#091b30)}
+.pickCity span:after{content:"";position:absolute;right:7%;width:.42em;height:.42em;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pickCity:is(:focus-visible,:hover) span {border-color:var(--mint)}
+#quick #kickBtn,#quickSheet #quickDone{background:linear-gradient(105deg,#ffce52 78%,#ffc043 78%);color:#061525;border-color:#ffe391;box-shadow:inset 0 -3px #dd9027}
+#quick #kickBtn{top:81%;left:3%;width:94%;height:18%;font-size:min(5.75cqw,38px)}
+#kickBtn i{position:absolute;right:5%}
+#quick #quickOptions{top:100%;left:0;width:100%;height:var(--options-height);background:#061525;border:0;font-size:clamp(14px,3.8cqw,21px);color:#d8e9f4;gap:10px}
+#quickOptions small{border-left:1px solid #537288;padding-left:11px;color:#6de4d6;font-size:.92em}
+main:not(.live) #console:has(#quick:not([hidden])){--options-height:48px;margin-bottom:var(--options-height)}
+main:not(.live) #matchup-art{margin-top:0;background:#061525}
+#quickSheet{width:min(100%,450px);max-width:100%;max-height:100dvh;background:#071829;color:white;padding:16px;border:none;border-top:2px solid var(--mint);font:18px var(--type);text-transform:uppercase}
+#quickSheet::backdrop{background:#010a18a8}
+#quickSheet header,#quickSheet section,#quickSheet footer {display:flex;align-items:center;gap:8px}
+#quickSheet header>svg{stroke:var(--mint);stroke-width:2;fill:none}
+#quickSheet button{min-height:42px;padding:5px 9px;font-size:clamp(13px,3.9vw,16px)}
+#quickSheet header button{margin-left:auto;border:none;background:none;box-shadow:none}
+#quickSheet section,#quickSheet footer{margin:14px 0}
+#quickSheet section span{margin-right:auto;font-size:clamp(14px,4vw,17px)}
+#quickSheet [aria-pressed=true]{color:#061525;background:var(--mint)}
+#quickSheet footer button{flex:1;min-height:48px}
+#quickSheet #quickDone{width:100%;height:48px;font-size:19px}
+@media(max-width:720px),(pointer:coarse){#quickSheet{margin:auto auto 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+
+@media(max-width:460px){#titleScene #menuOffline:not([data-state="ready"]){bottom:calc(var(--foot) + 66px)}}
+#console:has(#quick:not([hidden])) canvas {outline:none;box-shadow:none}
+#quick .pickCity span {font-size:min(4.25cqw,32px);white-space:nowrap}

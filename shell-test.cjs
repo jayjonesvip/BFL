@@ -52,7 +52,7 @@ const url =
     assert(await skyline.isVisible());
     assert.equal(await skyline.getAttribute("src"), titleBackdrop);
     assert(await ev("!!exhibitionStadium && getComputedStyle($('#skyline')).filter.includes('blur')"));
-    await p.click("#help");
+    await key("h");
     await key("Escape");
     await p.click("#homeBtn");
     await p.click("#prefBtn");
