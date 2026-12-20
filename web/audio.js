@@ -306,6 +306,7 @@ function createMusicPlayer() {
     const time = ac.currentTime;
     const scale =
       {
+        hike: 0.49,
         touchdown: 0.78,
         hit: 0.58,
         whistle: 0.49,

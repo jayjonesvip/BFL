@@ -288,11 +288,11 @@ function renderSong(score, id) {
   });
   return { pcm, loop };
 }
-// A short voiced /haɪk/ built from breath, a falling glottal pulse, and
-// shifting vowel resonances. No speech service or audio file is needed.
+// Hike Lab #06, 8-bit. Synthesize at the game's native rate, then
+// quantize the waveform and hold each value for three samples.
 function renderHike(pcm) {
   const ramp = x => Math.max(0, Math.min(1, x));
-  const formants = [100, 135, 190, 250, 630].map(band => {
+  const formants = [95, 155, 220, 290, 480].map(band => {
     const r = Math.exp(-Math.PI * band / musicRate);
     let a = 0, b = 0;
     return (input, hz) => {
@@ -302,28 +302,34 @@ function renderHike(pcm) {
       return out;
     };
   });
-  let seed = 91, phase = 0;
-  for (let i = 0; i < musicRate * 0.32; i++) {
-    const t = i / musicRate;
+  const labGain = 0.44473438;
+  let seed = 928, phase = 0, low = 0, body = 0, heldSample = 0;
+  for (let i = 0; i < musicRate * 0.44; i++) {
+    const t = i / musicRate / 0.91;
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     const noise = seed / 2147483648 - 1;
-    const pitch = 158 + 57 * Math.sin(16 * t + 0.42) - 235 * t;
-    phase = (phase + pitch * (1 + 0.09 * noise) / musicRate) % 1;
-    const voice = ramp((t - 0.048) / 0.018) * ramp((0.186 - t) / 0.022);
-    const breath = ramp(t / 0.008) * ramp((0.084 - t) / 0.028);
-    const pulse = Math.exp(-phase * 20) - 0.05;
-    const source = (pulse + noise * 0.04) * voice + noise * breath * 0.19;
-    const glide = ramp((t - 0.079) / 0.064);
-    const vowel = formants[0](source, 845 - 480 * glide) +
-      1.31 * formants[1](source, 1320 + 990 * glide) +
-      0.72 * formants[2](source, 2610 + 210 * glide) +
-      0.48 * formants[3](source, 3530);
-    const burst = t < 0.205 ? 0 : Math.exp(-(t - 0.205) * 58);
-    pcm[i] = 0.67 * Math.tanh(0.28 * vowel) + 0.108 * burst * formants[4](noise, 2100) + 0.08 * burst * noise;
+    const pitch = 198 + 24 * Math.sin(Math.PI / 2 * ramp(t / 0.076)) - 111 * ramp((t - 0.076) / 0.11);
+    phase = (phase + pitch * (1 + 0.065 * noise) / musicRate) % 2;
+    const voice = ramp((t - 0.037) / 0.026) * ramp((0.189 - t) / 0.036);
+    const breath = ramp(t / 0.012) * ramp((0.083 - t) / 0.045);
+    const pulse = (Math.exp(-(phase % 1) * 14) - 1 / 14) * (phase < 1 ? 1.091 : 0.909);
+    const source = voice * (pulse + 0.065 * 0.39 * noise) + 0.11 * noise * breath;
+    const u = ramp((t - 0.082) / 0.068);
+    const glide = u * u * (3 - 2 * u);
+    const high = formants[2](source, (2540 + 315 * glide) * 1.02) +
+      0.55 * formants[3](source, 3470 * 1.02);
+    const vowel = formants[0](source, (805 - 415 * glide) * 1.02) +
+      1.1 * formants[1](source, (1280 + 940 * glide) * 1.02) + 0.54 * high;
+    const burst = t < 0.205 ? 0 : Math.exp(-65 * (t - 0.205));
+    const mouth = Math.tanh(vowel * 0.45) + 0.37 * burst * (formants[4](noise, 1940 * 1.02) + 0.6 * noise);
+    low += 0.49 * (mouth - low);
+    body += 0.1 * (low - body);
+    if (i % 3 === 0) {
+      const crushed = Math.round((low - 0.74 * body) * 9) / 9;
+      heldSample = Math.round(crushed * labGain * 32767) / 32768;
+    }
+    pcm[i] = heldSample;
   }
-  // Short stadium reflection.
-  const delay = Math.round(musicRate * 0.065);
-  for (let i = delay; i < pcm.length; i++) pcm[i] += 0.155 * pcm[i - delay];
 }
 function renderEffect(score, name) {
   const seconds = name === "flyover" ? 1.95 : name === "popcorn" ? 0.9 : 0.56;
