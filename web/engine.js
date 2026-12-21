@@ -919,6 +919,12 @@ function moveAngle(a, angle, speed) {
   a.angle = angle;
   a.moved = movementTick;
   let v = speed ?? Math.min(a.v, a.max - (manual && g.live < 30 ? 7 : 0));
+  // Ease the CPU's speed advantage on long kick chases. With fewer
+  // wasted dives, full pursuit speed erases even clean breakaways.
+  if (speed == null && a.def && !manual && g.live > 330 && kickReturn() &&
+      (a.x - g.carrier.x) * dir(g.off) < -6) {
+    v = Math.min(v, a.max - Math.min(9, Math.floor((g.live - 330) / 12)));
+  }
   const [vx, vy] = unit(angle);
   // Movement uses fractional positions with 256 discrete headings.
   a.dx = Math.trunc((vx * v) / 256) / 256;
@@ -2444,10 +2450,35 @@ function chargingInto(d, other) {
   const [x, y] = unit(g.hitStick.angle);
   return x * (other.x - d.x) + y * (other.y - d.y) >= 0;
 }
+const diveWindup = 7;
+function divePace(frame) {
+  return Math.round(67 * (1 - ((frame - 1) / 39) ** 1.5) ** 1.4);
+}
+// A trailing defender should reach the runner early in the lunge, before
+// the slide slows down. Use the same speed curve as the actual dive.
+function pursuitDiveInRange(a, c) {
+  const dx = c.x - a.x, dy = c.y - a.y;
+  const away = dx * c.dx + dy * c.dy;
+  // Only time rear pursuit. Keep the existing decisions on crossing angles.
+  if (away <= 0 || Math.abs(dx * c.dy - dy * c.dx) > away * 0.6) return true;
+  const gap = Math.hypot(dx, dy);
+  if (gap > 15 || overlap(c, a, 8, 6)) return false;
+  const forward = away / gap, lateral = (dx * c.dy - dy * c.dx) / gap;
+  let travel = 0;
+  for (let frame = 1; frame <= 10; frame++) {
+    travel += divePace(frame) / 32;
+    const elapsed = diveWindup + frame;
+    const along = gap + elapsed * forward - travel;
+    const across = elapsed * lateral;
+    // Leave a little room inside diveContact's reach for acceleration and rounding.
+    if (along <= 13 && (along - 9) ** 2 + across ** 2 <= 25) return true;
+  }
+  return false;
+}
 function dive(a) {
   if (!a || a.fall || a.lock || a.wind || a.dive || g.grab || g.flight || g.hitStick?.player === a) return;
   a.leap = heading(g.carrier.x - a.x, g.carrier.y - a.y);
-  a.wind = 7;
+  a.wind = diveWindup;
   a.diveSpeed = 64;
   tone("dive");
 }
@@ -2459,7 +2490,8 @@ function chase(a, contain) {
       !g.transfer &&
       !g.flight &&
       c.near?.includes(a) &&
-      g.random[0] <= 0x99
+      g.random[0] <= 0x99 &&
+      pursuitDiveInRange(a, c)
     ) {
       dive(a);
       return;
@@ -2603,7 +2635,7 @@ function defense(a, k) {
   }
   if (a.dive) {
     // Carry momentum through the lunge, then slide to a stop.
-    a.diveSpeed = Math.round(67 * (1 - ((a.dive - 1) / 39) ** 1.5) ** 1.4);
+    a.diveSpeed = divePace(a.dive);
     moveAngle(a, a.leap, a.diveSpeed);
     if (++a.dive > 40) {
       a.dive = 0;

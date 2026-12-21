@@ -40,9 +40,10 @@ __STYLES__</head>
   </svg>
   <span>Bigtime Football League</span>
   </h1>
+  <p id="gameType">Free 8-on-8 American football</p>
   <noscript>Bigtime Football League is a free, single-player American football game with 32 teams. Enable JavaScript to play a quick game or start a Road to Glory season.</noscript>
-  <div id="titleActions">
-    <section id="rookie" hidden aria-label="First game tutorial">
+  <div id="titleActions" data-nosnippet>
+    <section id="rookie" hidden aria-label="How to play">
       <div aria-live="polite">
         <strong id="lessonTitle"></strong>
         <div id="lessonText"></div>
@@ -62,8 +63,8 @@ __STYLES__</head>
   </div>
     <div class="tools extras"><button id="trophyBtn" title="Trophy Case" aria-label="Trophy Case" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2v2q0 5 6 5m10-7h4v2q0 5-6 5M12 14v5m-5 2h10m-8-2h6"/></svg></button><button id="reelBtn" title="Highlight Reel" aria-label="Highlight Reel" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg></button>
     </div>
-    <div class="tools"><button id="guideBtn" aria-label="Controls" title="Controls" aria-haspopup="dialog"></button><button id="prefBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button></div>
-    <small id="menuOffline" role="status">__OFFLINE__</small>
+    <div class="tools"><button id="guideBtn" aria-label="Controls" title="Controls" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg></button><button id="prefBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 2.4 1.3 2.5-.8 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.5-.8-2.4 1.3L14 22h-4l-.6-2.6L7 18.1l-2.5.8-2-3.5 1.9-1.9v-3L2.5 8.6l2-3.5 2.5.8 2.4-1.3z"/><circle cx="12" cy="12" r="3.4"/></svg></button></div>
+    <div id="menuOffline" role="status" data-nosnippet>__OFFLINE__</div>
 </section>
 <dialog id="office" aria-labelledby="officeTitle">
   <div class="officeHead">
@@ -152,11 +153,11 @@ __STYLES__</head>
 </template>
   <dialog id="guide" aria-label="Controls">
     <header>Controls<button id="closeGuide">Done</button></header>
-    <button id="learn">First game tutorial</button>
+    <button id="learn">How to play</button>
     <div id="guideList"></div>
-    <p class="game-intro">For a single game, choose Quick Game and pick both teams. In Road to Glory, take one of 32 teams through a season and beat all 31 rivals to win the championship.</p>
+    <p class="game-intro">Play against the computer. Quick Game starts a single matchup. In Road to Glory, beat all 31 opponents to win the season.</p>
   </dialog>
-<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Use arrows to select a team and Enter to start.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas>
+<main><div id="console"><canvas width="352" height="256" tabindex="0" aria-label="BFL Bigtime Football League. Choose a team or press Enter to start with the teams shown.">Play 8-bit American football against the computer with a keyboard or touch controls. This game requires a browser with HTML canvas support.</canvas>
 <div id="quick" hidden>
   <button id="homeBtn" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
   <button id="shuffle" aria-label="Shuffle teams" title="Shuffle teams"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg></button>
@@ -187,9 +188,6 @@ __STYLES__</head>
 </table>
 </div>
 <nav>
-<button id="help" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-6c1-4 2-6 5-6z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg>Controls</button>
-
-
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="matchup-art" aria-hidden="true"><img alt=""></div>
 <svg id="railBrand" viewBox="0 0 610 195" aria-hidden="true"><use href="#brandArt"/></svg>

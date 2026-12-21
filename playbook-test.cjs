@@ -18,7 +18,7 @@ const { chromium } = require("playwright-core"),
     await p.click("#startBtn");
     await p.evaluate(() => document.fonts.ready);
     assert.equal(await p.locator("#font-choice").count(), 0);
-    assert.match(await p.locator("#help").evaluate((el) => getComputedStyle(el).fontFamily), /^Anton/);
+    assert.match(await p.locator("#guideBtn").evaluate((el) => getComputedStyle(el).fontFamily), /^Anton/);
     await p.keyboard.press("Enter");
     await p.evaluate(() => {
       drive(0, 200);

@@ -46,6 +46,7 @@ for (const name of [
   "runner-test",
   "cpu-runner-test",
   "hit-stick-test",
+  "pursuit-test",
   "presnap-test",
   "pocket-test",
   "cpu-scramble-test",

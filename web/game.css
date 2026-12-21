@@ -292,6 +292,14 @@ body:not(.at-title) main.live ~ #skyline {
   color: #ffffed;
 }
 #titleActions {width:min(89vw,49dvh,440px);display:grid;gap:10px}
+#gameType {
+  margin:calc(-1 * clamp(16px,4dvh,44px)) 0 0;
+  font:clamp(13px,1.9dvh,17px)/1.4 var(--type);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:#e0f8ff;
+  text-shadow:0 1px 3px #031524,0 0 8px #031524;
+}
 button,
 #music-panel button,
 #review button,

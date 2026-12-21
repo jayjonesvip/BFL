@@ -3,11 +3,11 @@
 const fs = require("node:fs");
 const home = "https://bfl.rocks/";
 const name = "Bigtime Football League";
-const title = "BFL – Bigtime Football League | Free Retro Football Game";
+const title = "Bigtime Football League (BFL) | Free American Football Game";
 const description =
-  "Play free 8-bit arcade football online or offline. Pick one of 32 teams for Quick Game or a Road to Glory season. No ads. No signup.";
+  "Play free 8-on-8 American football in your browser. Pick from 32 teams for a quick game or a season against the computer. Play online or offline. No signup.";
 const shareDescription =
-  "Free 8-bit arcade football. 32 teams. No ads. No signup. Play online or offline.";
+  "Pick your team and play 8-on-8 arcade football against the computer. Play free online or offline, with no ads or signup.";
 const alt =
   "BFL logo above a teal ball carrier facing a defender under the lights of a pixel-art stadium at sunset.";
 const color = "#081931";
@@ -39,6 +39,7 @@ const data = {
       gamePlatform: "Web browser",
       applicationCategory: "GameApplication",
       operatingSystem: "Any",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", url: home },
       browserRequirements: "JavaScript and HTML5 canvas",
       numberOfPlayers: { "@type": "QuantitativeValue", value: 1 },
     },
@@ -99,7 +100,7 @@ function writeDiscoveryFiles() {
   const manifest = {
     name,
     short_name: "BFL",
-    description: "Install BFL to play free 8-bit arcade football offline. Choose from 32 teams for Quick Game or Road to Glory. Open the installed app online once and wait for Offline ready.",
+    description: "Install Bigtime Football League to play offline. Choose from 32 teams for a quick game or a full season of 8-on-8 American football.",
     lang: "en",
     id: "./",
     start_url: "./",

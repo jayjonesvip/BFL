@@ -60,6 +60,11 @@ assert.doesNotMatch(
     );
     assert.equal(await meta("og:url"), root);
     assert.equal(await meta("og:title"), await p.title());
+    assert.equal(await meta("twitter:title"), await p.title());
+    assert.match(await p.title(), /American Football Game/);
+    assert.match(await meta("description"), /8-on-8 American football/);
+    assert.match(await p.textContent("#gameType"), /8-on-8 American football/);
+    assert.doesNotMatch(await meta("robots"), /noindex/);
     assert.ok((await meta("description")).includes("32 teams"));
     for (const tag of ["description", "og:description", "twitter:description"])
       assert.match(await meta(tag), /online or offline/i);
@@ -69,6 +74,10 @@ assert.doesNotMatch(
       await p.locator('script[type="application/ld+json"]').textContent(),
     )["@graph"];
     assert.equal(graph.find((x) => x["@type"] === "VideoGame").url, root);
+    const game = graph.find(x => x["@type"] === "VideoGame");
+    assert.equal(game.description, await meta("description"));
+    assert.equal(game.offers.price, "0");
+    assert.equal(graph.find(x => x["@type"] === "WebSite").mainEntity["@id"], game["@id"]);
     for (const [tag, height] of [
       ["og:image", 630],
       ["twitter:image", 600],

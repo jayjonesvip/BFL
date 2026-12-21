@@ -4,7 +4,7 @@ Single-player 8-on-8 arcade football with 32 city teams, 8-bit graphics and a sy
 
 **[Play BFL in your browser](https://bfl.rocks/)**
 
-Open Controls → First game tutorial for five quick tips on movement, passing, defense and replays.
+Open Controls → How to play for five quick tips on movement, passing, defense and replays.
 
 ## Cities
 

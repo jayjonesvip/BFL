@@ -1,6 +1,9 @@
 // Only hosted copies (including home-screen installs) load this script.
 (() => {
-  if (!/^https?:$/.test(location.protocol)) return;
+  if (!/^https?:$/.test(location.protocol)) {
+    document.getElementById("menuOffline").hidden = true;
+    return;
+  }
   const current = document.getElementById("buildVersion").textContent.slice(1);
   const release = current.split("+")[0].split(".").map(Number);
   const status = document.createElement("small");

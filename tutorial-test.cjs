@@ -50,6 +50,11 @@ const url = require("node:url").pathToFileURL(require("node:path").resolve("inde
       assert(await card.isHidden());
       await p.click("#startBtn");
       assert(await p.isVisible("canvas"));
+      await p.click("#kickBtn");
+      assert(await p.evaluate(() => mode === "kick" && openingReturn() && !overlay));
+      await p.evaluate(() => { g.intro = 0; launch(); render(); });
+      if (mobile) assert.match(await p.textContent("#fieldInfo"), /MOVE STICK RIGHT/);
+      assert(await p.evaluate(() => { g.q = 2; return !openingReturn(); }));
       await p.close();
     }
     console.log("First game tutorial passed on desktop and mobile.");

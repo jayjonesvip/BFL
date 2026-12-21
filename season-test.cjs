@@ -119,13 +119,10 @@ const url =
       if (!canvas || canvas.width !== 960) return false;
       const k = teams[roadIndex(abbr)].order;
       const x = 12 + (k % 4) * 115, y = 187 + (k >> 3) * 136 + (k % 8 >= 4 ? 60 : 0);
-      const data = canvas.getContext("2d").getImageData(2*x+8, 2*y+6, 36, 32).data;
-      let red = 0, teal = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i] > 180 && data[i+1] < 150 && data[i+2] < 150) red++;
-        if (data[i] === 83 && data[i+1] === 240 && data[i+2] === 212) teal++;
-      }
-      return type === "loss" ? red > 240 : teal > 150 && red < 240;
+      // Probe the mark itself. Counting nearby red pixels also counts Branson's helmet.
+      const ctx = canvas.getContext("2d");
+      const [r,g,b] = ctx.getImageData(2*x + (type === "loss" ? 26 : 22), 2*y + 24, 1, 1).data;
+      return type === "loss" ? r > 180 && g < 150 && b < 150 : r === 83 && g === 240 && b === 212;
     }, {abbr, type});
     await marker(opponent, "loss");
     const lossTile = p.locator('#roadWins button[aria-label^="View loss"]');

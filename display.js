@@ -655,6 +655,9 @@ function goalApproach() {
     white,
   );
 }
+function openingReturn() {
+  return g.q === 1 && g.time === g.period && g.kind === "kickoff" && !playing(g.kicker);
+}
 function kickScreen() {
   if (goalKick()) {
     if (mode === "airKick" && g.age >= postStart) throughPosts();
@@ -699,6 +702,8 @@ function kickScreen() {
     );
     if (coveringKick()) return;
     if (!mobileField) playerStrip(receiver.p, yellow, "RETURN ", 125);
+    if (!mobileField && openingReturn())
+      lettering("RUN RIGHT WITH THE ARROW KEYS →", 252 + pad, playerStripY() + 6, 7.1, white, "right", viewWidth() - 143);
     return;
   }
   if (g.kind === "punt") {
@@ -718,7 +723,7 @@ function kickScreen() {
   if (!mobileField) {
     const kicking = playing(i);
     playerStrip(kicking ? person(i, g.kind === "punt" ? 29 : 28) : person(1 - i, 2), yellow);
-    const hint = !kicking ? "GET READY TO RETURN" : g.kind === "kickoff"
+    const hint = openingReturn() ? "YOU RECEIVE   •   AUTOMATIC CATCH" : !kicking ? "GET READY TO RETURN" : g.kind === "kickoff"
       ? "X / CLICK   ONSIDE · SQUIB · DEEP" : "X OR CLICK WHEN THE METER IS FULL";
     lettering(hint, 252 + pad, playerStripY() + 6, 7.1, white, "right", viewWidth() - 120);
   }
@@ -1316,7 +1321,8 @@ function showFieldInfo() {
   let role = "notice", text = "";
   const defender = defenders()[g.chosen];
   if (mode === "kick" || mode === "airKick") {
-    if (goalKick()) text = (g.kind === "pat" ? "PAT" : fieldGoalYards(g.kicker) + " YD FG") + " " + fieldPlayer(person(g.kicker, 28));
+    if (openingReturn()) text = mode === "kick" ? "AUTOMATIC CATCH" : "MOVE STICK RIGHT →";
+    else if (goalKick()) text = (g.kind === "pat" ? "PAT" : fieldGoalYards(g.kicker) + " YD FG") + " " + fieldPlayer(person(g.kicker, 28));
     else if (coveringKick() && defender) {
       role = "defense";
       text = fieldPlayer(defender.p);

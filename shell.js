@@ -42,18 +42,14 @@ function openGuide() {
   list.replaceChildren();
   for (const [label, key] of [
     ["Move", touch ? "Thumbstick" : "Arrow keys"],
-    ["Play type", touch ? "Tap a category" : "Run X / Pass Z / Kicks →"],
-    ["Defense", touch ? "Tap Run or Pass" : "Run D X / Pass D Z"],
-    ["Choose play", touch ? "Tap a card" : "Click or 1–8"],
-    ["Fourth down", touch ? "Tap an option" : "P / F / Esc"],
+    ["Choose a play", touch ? "Tap a type, then a play" : "Click a type, then a play"],
     ["Snap / throw / kick", "X"],
     ["Cycle receiver", "Z"],
     ["Runner dive / truck", "Z / X"],
-    ["Switch before snap", "X or Z"],
-    ["Kick in air", "X cycle / Z nearest"],
+    ["Switch defender", "X or Z"],
+    ["Cover a kick", "X switch / Z nearest"],
     ["Defender dive / hit stick", "Z / X"],
     ["Escape / shed / tackle", "Tap X"],
-    ["Game options", "Between plays"],
     ["Replay", touch ? "Playbook → Replay" : "R"],
   ]) {
     const row = document.createElement("p"),
@@ -88,14 +84,14 @@ function installTutorial() {
   function draw() {
     const touch = touchLayout.matches;
     const lessons = [
-      ["Your first return", "Choose Quick Game, pick your teams, then select Start Game. After the catch, follow the mint triangle and run right with " + (touch ? "the left thumbstick." : "the arrow keys.")],
+      ["Return the kickoff", "Your player catches the ball automatically. Follow the gold shield and run right with " + (touch ? "the thumbstick." : "the arrow keys.")],
       ["Move the chains", (touch ? "Tap" : "Click") + " Run, then a play. Press [X] to snap. Run past the gold line for a first down. Use [X] to truck or [Z] to dive."],
       ["Find a receiver", "Choose Pass. Press [Z] to cycle the pink route, then [X] to snap. You can still change targets with [Z]. Press [X] again to throw."],
-      ["Make the stop", "Pick a defense. Use [X] or [Z] to switch before the snap. Stay with your defender and chase the red marker. [X] hits hard. [Z] dives."],
+      ["Make the stop", "Use [X] or [Z] to switch before the snap. Your defender has the mint shield. Chase the red shield. Press [X] to hit or [Z] to dive."],
       ["Save a big play", "After the whistle, " + (touch ? "tap Replay at play selection" : "press R for Replay") + ". Choose Save highlight to keep the play in Highlight Reel on this device."],
     ];
     const [title, body] = lessons[page];
-    $("#lessonTitle").textContent = "First game  ·  " + (page + 1) + "/" + lessons.length + "    /    " + title;
+    $("#lessonTitle").textContent = (page + 1) + "/" + lessons.length + "   " + title;
     $("#lessonText").replaceChildren(...body.split(/(\[[XZ]\])/).map(s => {
       if (s !== "[X]" && s !== "[Z]") return s;
       const key = document.createElement("kbd");
@@ -142,10 +138,9 @@ function installShell() {
   installQuickMenu();
   installRecord();
   installHighlights(installFilmRoom());
-  $("#guideBtn").prepend($("#help svg").cloneNode(true));
-  $("#playGuide").prepend($("#help svg").cloneNode(true));
+  $("#playGuide").prepend($("#guideBtn svg").cloneNode(true));
   $("#playGuide").onclick = openGuide;
-  $("#guideBtn").onclick = $("#help").onclick = openGuide;
+  $("#guideBtn").onclick = openGuide;
   $("#guide").onclose = () => {
     if (!atTitle) canvas.focus({ preventScroll: true });
   };
