@@ -2645,7 +2645,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.56+9f50e0da66</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.56+ef69495348</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -5400,6 +5400,7 @@ function clash(o, d) {
     if (!g.hitStick.beatBlock && chargingInto(d, o)) {
       g.hitStick.beatBlock = true;
       knock(o, d, 45);
+      o.truckedAt = ticks;
       g.truckHit = { x: o.x, y: o.y, t: ticks };
       tone("bigHit");
       return;
@@ -8764,54 +8765,71 @@ function groupPose(a, rank) {
   const pose = celebrateStop(a, {celebration:style, x:side, y:0}, 20 + Math.max(0,t-travel));
   return {...pose, x:dx, y:dy, face:rank ? -side : a.f};
 }
-// The truck already moves its victim in the simulation. Whistled tackles
-// use visual displacement only, keeping the ball spot and replay intact.
+// Two planted steps before the fall. Only the simulation moves the ball spot.
 function staggerPose(a, age, dx, dy, travel) {
-  const n = clamp(age, 0, 19);
-  const face = Math.abs(dx) < 0.15 ? a.f : -Math.sign(dx);
-  const step = Math.floor(n / 3);
-  const shift = travel * (1 - (1 - Math.min(n / 16, 1)) ** 2);
+  const n = clamp(age, 0, 30);
+  const face = Math.abs(dx) < .15 ? a.f : -Math.sign(dx);
+  const step = Math.floor(n / 5);
+  const stride = start => clamp((n - start) / 9, 0, 1);
+  const one = stride(0), two = stride(11);
+  const shift = travel * (.47 * one + .38 * two + .15 * stride(21));
   return {
     x: dx * shift, y: dy * shift,
-    z: [0, 1.6, 0, 1, 0, 0, 0][step],
-    tilt: -face * [0, .08, .04, .14, .26, .48, 0][step],
+    z: 4 * (2.6 * one * (1-one) + 1.9 * two * (1-two)),
+    tilt: -face * [0, .14, .06, .21, .37, .64, 0][step],
     pose: step < 6 ? 90 + step : 47,
     face: step < 6 ? face : -face,
     stagger: true,
   };
 }
 function tacklePose(a) {
+  if (!a) return null;
+  const hit = g.impact;
+  const carrier = a === g.carrier;
+  const active = hit && (mode === "dead" || (g.loose && a.fall && hit.hitStick));
+  const elapsed = hit ? ticks - hit.t : 0;
+  let recovery;
+  if (!quietMotion.matches) {
+    if (active && hit.hitStick && (carrier || (hit.doubleHit && a === g.actors[hit.defender]))) {
+      const side = carrier ? 1 : -1;
+      const travel = hit.monster ? 18 : 15;
+      const pose = staggerPose(a, elapsed, side * hit.x, side * hit.y, travel);
+      if (carrier || elapsed < 36) return pose;
+      recovery = pose;
+    } else if (a.fall && a.truckedAt != null) {
+      // A truck already imparts recoil. Let the defender spill to one side
+      // as the runner goes through, then return to the real spot before rising.
+      const age = ticks - a.truckedAt;
+      const [x,y] = unit(a.recoil);
+      const pose = staggerPose(a, age, x / 2048, y / 2048, 0);
+      const spill = Math.min(clamp(age/12,0,1),clamp((a.fall-1)/10,0,1));
+      const lateral = (a.y > 146 ? -1 : 1) * (x < 0 ? -1 : 1) * 10 * spill;
+      pose.y += (x / 2048) * lateral;
+      pose.x -= (y / 2048) * lateral;
+      if (a.fall < 8) {pose.pose = 43;pose.face = a.f;}
+      return pose;
+    }
+  }
   const group = g.conversionGroup || g.stopGroup?.players;
+  let celebration;
   if (mode === "dead" && group && g.age >= 20) {
     const rank = group.indexOf(g.actors.indexOf(a));
-    if (rank >= 0 && !(g.conversionGroup && a === g.carrier)) return groupPose(a, rank);
+    if (rank >= 0 && !(g.conversionGroup && carrier)) celebration = groupPose(a, rank);
   }
-  const hit = g.impact;
-  if (!a) return null;
-  if (a.fall && a.truckedAt != null && !quietMotion.matches) {
-    const [x,y] = unit(a.recoil);
-    return staggerPose(a, ticks - a.truckedAt, x / 2048, y / 2048, 0);
+  if (!celebration && active && !carrier && a === g.actors[hit.defender] && hit.celebration && g.age >= 20)
+    celebration = celebrateStop(a, hit, recovery ? g.age - 16 : g.age);
+  if (celebration) {
+    if (recovery) {
+      const rise = clamp((elapsed - 36)/10, 0, 1);
+      celebration.x = recovery.x + (celebration.x - recovery.x) * rise;
+      celebration.y = recovery.y + (celebration.y - recovery.y) * rise;
+      if (elapsed < 42) celebration.pose = 43;
+    }
+    return celebration;
   }
-  if (!hit || (mode !== "dead" && !(g.loose && a.fall && hit.hitStick))) return null;
-  const carrier = a === g.carrier;
-  if (!carrier && a !== g.actors[hit.defender]) return null;
-  if (!carrier && hit.celebration && g.age >= 20) {
-    const pose = celebrateStop(a, hit, g.age);
-    if (!hit.doubleHit || quietMotion.matches) return pose;
-    const distance = hit.monster ? 11 : 8;
-    const rise = clamp((g.age - 26) / 10, 0, 1);
-    if (g.age < 26) return staggerPose(a, 19, -hit.x, -hit.y, distance);
-    pose.x = pose.x * rise - hit.x * distance * (1 - rise);
-    pose.y = pose.y * rise - hit.y * distance * (1 - rise);
-    if (g.age < 31) pose.pose = 43;
-    return pose;
-  }
-  const n = clamp(ticks - hit.t, 0, 19),
-    u = Math.min(1, n / 10);
-  if (hit.hitStick && (carrier || hit.doubleHit) && !quietMotion.matches) {
-    const side = carrier ? 1 : -1;
-    return staggerPose(a, n, side * hit.x, side * hit.y, hit.monster ? 11 : 8);
-  }
+  if (recovery) return recovery;
+  if (!active || (!carrier && a !== g.actors[hit.defender])) return null;
+  const n = clamp(elapsed, 0, 19), u = Math.min(1, n / 10);
   const lift = 4 * u * (1 - u),
     bounce = n > 10 ? Math.sin(((n - 10) * Math.PI) / 9) : 0;
   const scale = quietMotion.matches
@@ -8886,7 +8904,7 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
   }
   // Keep the shadow at the feet's field position throughout the jump.
   ctx.translate(0, -playerLift(a));
-  if (g.hitStick?.player === a || (a === g.carrier && g.carryMove)) {
+  if (!react && (g.hitStick?.player === a || (a === g.carrier && g.carryMove))) {
     if (g.carryMove?.kind === "dive")
       ctx.translate(0, -4 * Math.sin((Math.PI * g.carryMove.n) / 15));
     else {
@@ -8986,7 +9004,7 @@ function fieldEffects(first) {
     });
   g.lastGrab = g.grab;
   if (g.truckHit?.t === ticks)
-    list.push({ ...g.truckHit, life: 15, type: "contact" });
+    list.push({ ...g.truckHit, life: 15, type: "contact", stagger: true });
   if (g.hitAt === ticks)
     list.push({
       t: ticks,
@@ -9009,7 +9027,8 @@ function turf(cam, front = false) {
   for (const e of g.debris || []) {
     const t=ticks-e.t, age=t/e.life;
     const impact=e.type==="tackle" || e.type==="contact";
-    if (age<0 || age>=1 || impact!==front) continue;
+    const behind = e.hit?.hitStick || e.stagger;
+    if (age<0 || age>=1 || (impact && !behind)!==front) continue;
     const x=e.x-cam, y=48+e.y;
     ctx.save();
     if (!impact) {

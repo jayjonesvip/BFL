@@ -58,10 +58,10 @@ const url =
           contacts(offPlayers(), defenders());
           const c = g.carrier;
           const frames = [];
-          for (let j = 0; j <= 18; j += 3) {
+          for (let j = 0; j <= 30; j += 5) {
             const p = tacklePose(c), q = tacklePose(hitter);
             frames.push([p?.pose, q?.pose, Math.sign(p?.x || 0), Math.sign(q?.x || 0)]);
-            ticks += 3;
+            ticks += 5;
           }
           out.push([mode, !!g.loose, c.x, frames]);
         }
@@ -127,7 +127,7 @@ const url =
     await ev(`window.blocker=k=>Object.assign(offPlayers()[k],{fall:0,x:hitter.x+4,y:hitter.y,hp:hitter.hp,cut:false});
       clash(blocker(6),hitter)`);
     assert.ok(
-      await ev("g.hitStick?.beatBlock && offPlayers()[6].fall && !hitter.lock"),
+      await ev("g.hitStick?.beatBlock && offPlayers()[6].fall && tacklePose(offPlayers()[6])?.stagger && !hitter.lock"),
     );
     await ev("clash(blocker(7),hitter)");
     assert.ok(await ev("!g.hitStick && hitter.lock && !offPlayers()[7].fall"));

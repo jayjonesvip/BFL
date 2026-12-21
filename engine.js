@@ -2717,6 +2717,7 @@ function clash(o, d) {
     if (!g.hitStick.beatBlock && chargingInto(d, o)) {
       g.hitStick.beatBlock = true;
       knock(o, d, 45);
+      o.truckedAt = ticks;
       g.truckHit = { x: o.x, y: o.y, t: ticks };
       tone("bigHit");
       return;
