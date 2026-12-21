@@ -38,7 +38,7 @@
 <meta name="msapplication-TileImage" content="mstile-150x150.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://bfl.rocks/#site","url":"https://bfl.rocks/","name":"Bigtime Football League","alternateName":"BFL","inLanguage":"en","mainEntity":{"@id":"https://bfl.rocks/#game"}},{"@type":"VideoGame","@id":"https://bfl.rocks/#game","name":"Bigtime Football League","alternateName":"BFL","url":"https://bfl.rocks/","description":"Play free 8-on-8 American football in your browser. Pick from 32 teams for a quick game or a season against the computer. Play online or offline. No signup.","inLanguage":"en","image":"https://bfl.rocks/bfl-share.png?v=bigtime","isAccessibleForFree":true,"genre":["American football","Arcade"],"playMode":"https://schema.org/SinglePlayer","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://bfl.rocks/"},"browserRequirements":"JavaScript and HTML5 canvas","numberOfPlayers":{"@type":"QuantitativeValue","value":1}}]}</script>
 <link rel="stylesheet" href="web/fonts.css?v=af20b6213f">
-<link rel="stylesheet" href="web/game.css?v=11193d521c">
+<link rel="stylesheet" href="web/game.css?v=da0f616801">
 <style>.oPhoto .atlas0{background-image:url(coaches-0.png?v=c46231f0ef)}
 .oPhoto .atlas1{background-image:url(coaches-1.png?v=cf07b83b22)}</style><!-- Anton
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
@@ -293,9 +293,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button id="nextLesson">Next</button>
       </footer>
     </section>
-    <button class="record" hidden aria-haspopup="dialog" title="Game history"><img alt=""><span></span><small>Season</small><strong></strong></button>
     <button id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C1 10 10 1 21 3c2 11-7 20-18 18ZM4 13l7 7m2-16 7 7m-11 4 6-6m-5 3 2 2m0-4 2 2"/></svg>Quick Game<i aria-hidden="true"></i></button>
-    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><span>New Season</span><i aria-hidden="true"></i></button>
+    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><img hidden alt=""><span>New Season</span><strong hidden></strong><i aria-hidden="true"></i></button>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
@@ -473,7 +472,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.52+da8982ef89</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.53+5e2147ea2f</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -514,7 +513,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script defer src="web/field.js?v=1e7ac09a9a"></script>
 <script defer src="web/broadcast.js?v=bd2635bca0"></script>
 <script defer src="web/sideline.js?v=48ead44ab1"></script>
-<script defer src="web/season.js?v=e3c03b2b7b"></script>
+<script defer src="web/season.js?v=130ad7461f"></script>
 <script defer src="web/game.js?v=46392d0ef4"></script>
 <script defer src="web/updates.js?v=f8d8f1a7e0"></script>
 </body></html>

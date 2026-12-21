@@ -29,7 +29,7 @@ All 32 teams share one fixed founding draft. The first 16 rounds filled the offe
 
 Choose **Quick Game** or press **Enter** for a standalone game with any two teams. You can play a quick game at any point in a season, even against a team you already defeated. Use the back arrow or **Esc** at team selection to return to the title screen.
 
-After your first season result, the main menu displays your team and season record. Choose **Continue Season** to return to the board. Tap the record or open **Trophy Case → Game History** to see lifetime totals and completed games from both modes. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
+During a season, select your team and record on the main menu to open the season board. Open **Trophy Case → Game History** to see lifetime totals and completed games from both modes. Expand a matchup to compare scores, yardage, passing, first downs, longest plays and turnovers.
 
 Choose either team's **Players** button for passing, rushing, receiving, tackles and interceptions by name, jersey number and position. The quarter and final scorecards also have a **Player Stats** button. Older results without a saved player identity retain their original numbers. Passing yards include yards after the catch. Team net passing yards also account for sacks. Returns do not count as rushes.
 

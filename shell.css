@@ -189,15 +189,12 @@ button svg,
   border-radius:4px;
   box-shadow:inset 0 2px #ffffff0a;
 }
-#titleActions .record {
-  padding:0 5% 0 3%;gap:.6em;background:#071829f7;border-radius:5px;
-  outline:3px solid #041226;border:1px solid #426579;min-height:clamp(48px,7.2dvh,68px);
-  font-size:clamp(15px,min(4.6vw,2.7dvh),23px);color:white;white-space:nowrap;
+#roadBtn img {width:1.5em;image-rendering:pixelated}
+#roadBtn strong {font-size:.85em;font-weight:400;color:var(--mint);padding-left:.65em;border-left:1px solid #588097}
+#titleActions #roadBtn:has(img:not([hidden])) {
+  background:linear-gradient(103deg,color-mix(in srgb,var(--team) 32%,#06182c) 32%,#10364c 32%,#10364c 82%,#0b293e 82%);
+  padding-left:3%;
 }
-.record img{width:2.15em;image-rendering:pixelated}
-.record span{overflow:hidden;text-overflow:ellipsis}
-.record small{margin-left:auto;color:#bed7ed;font-size:.8em;letter-spacing:.04em}
-.record strong{color:var(--amber);font-weight:400}
 #titleActions :is(#startBtn,#roadBtn) {
   min-height:clamp(58px,8.8dvh,82px);
   border-radius:6px;outline:3px solid #041226;box-shadow:0 4px 0 #020c1e;
@@ -244,7 +241,7 @@ button svg,
 #titleScene #menuOffline {position:absolute;bottom:calc(var(--foot) + var(--icon)/2);transform:translateY(50%);padding:5px 9px;border-radius:4px;background:#051829df;font-size:13px}
 #menuOffline span {display:none}
 @media(max-width:600px){#titleScene{--icon:46px}}
-@media(max-width:370px){#titleScene #menuOffline{bottom:calc(var(--foot) + 66px)}.record small{display:none}}
+@media(max-width:370px){#titleScene #menuOffline{bottom:calc(var(--foot) + 66px)}}
 @media(max-height:500px){#titleScene #mast{padding-bottom:100px}}
 #noSave {
   background: #061425;
@@ -594,7 +591,6 @@ main.live #pad {
 }
 
 /* Match history */
-.record::after,
 #navRecord::after,
 .match-line::after {
   content: "";

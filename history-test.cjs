@@ -20,7 +20,7 @@ const url =
       'localStorage.setItem("bfl.record",JSON.stringify({wins:7,losses:3}))',
     );
     await p.reload();
-    assert(!(await p.isVisible(".record")));
+    assert.equal(await p.textContent("#roadBtn span"), "New Season");
     await p.click("#trophyBtn");
     await p.click("#navRecord");
     assert(await p.isVisible("#history-note"));
@@ -121,7 +121,7 @@ const url =
       ["13", "8"],
     );
     await p.setViewportSize({ width: 320, height: 568 });
-    assert(!(await p.isVisible(".record")));
+    assert.equal(await p.textContent("#roadBtn span"), "New Season");
     await p.click("#trophyBtn");
     await p.click("#navRecord");
     assert.equal(await p.locator(".past-game").count(), 10);

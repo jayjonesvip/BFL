@@ -82,14 +82,22 @@ function readRoad(value) {
   };
 }
 function refreshRoad() {
-  const s = season(), card = $(".record");
-  $("#roadBtn span").textContent = s && s.wins.length < roadLimit ? "Continue Season" : "New Season";
-  card.hidden = !s || !(s.wins.length || s.losses);
-  if (!card.hidden) {
+  const s = season(), card = $("#roadBtn");
+  const active = !!s && s.wins.length < roadLimit;
+  const helmet = card.querySelector("img"), record = card.querySelector("strong");
+  card.querySelector("svg").style.display = active ? "none" : "";
+  helmet.hidden = record.hidden = !active;
+  card.querySelector("span").textContent = active ? s.team : "New Season";
+  if (active) {
     const index = roadIndex(s.team);
-    card.querySelector("img").src = helmetArt(index).toDataURL();
-    card.querySelector("span").textContent = teams[index].name;
-    card.querySelector("strong").textContent = s.wins.length + " W  ·  " + s.losses + " L";
+    helmet.src = helmetArt(index).toDataURL();
+    card.style.setProperty("--team", teams[index].uniforms[0][0]);
+    record.textContent = s.wins.length + " W – " + s.losses + " L";
+    card.setAttribute("aria-label", teams[index].name + ", " + record.textContent + ", open season board");
+  } else {
+    card.removeAttribute("aria-label");
+    card.style.removeProperty("--team");
+    record.textContent = "";
   }
   if ($("#road").open) roadBoard.open();
 }

@@ -350,15 +350,12 @@ button svg,
   border-radius:4px;
   box-shadow:inset 0 2px #ffffff0a;
 }
-#titleActions .record {
-  padding:0 5% 0 3%;gap:.6em;background:#071829f7;border-radius:5px;
-  outline:3px solid #041226;border:1px solid #426579;min-height:clamp(48px,7.2dvh,68px);
-  font-size:clamp(15px,min(4.6vw,2.7dvh),23px);color:white;white-space:nowrap;
+#roadBtn img {width:1.5em;image-rendering:pixelated}
+#roadBtn strong {font-size:.85em;font-weight:400;color:var(--mint);padding-left:.65em;border-left:1px solid #588097}
+#titleActions #roadBtn:has(img:not([hidden])) {
+  background:linear-gradient(103deg,color-mix(in srgb,var(--team) 32%,#06182c) 32%,#10364c 32%,#10364c 82%,#0b293e 82%);
+  padding-left:3%;
 }
-.record img{width:2.15em;image-rendering:pixelated}
-.record span{overflow:hidden;text-overflow:ellipsis}
-.record small{margin-left:auto;color:#bed7ed;font-size:.8em;letter-spacing:.04em}
-.record strong{color:var(--amber);font-weight:400}
 #titleActions :is(#startBtn,#roadBtn) {
   min-height:clamp(58px,8.8dvh,82px);
   border-radius:6px;outline:3px solid #041226;box-shadow:0 4px 0 #020c1e;
@@ -405,7 +402,7 @@ button svg,
 #titleScene #menuOffline {position:absolute;bottom:calc(var(--foot) + var(--icon)/2);transform:translateY(50%);padding:5px 9px;border-radius:4px;background:#051829df;font-size:13px}
 #menuOffline span {display:none}
 @media(max-width:600px){#titleScene{--icon:46px}}
-@media(max-width:370px){#titleScene #menuOffline{bottom:calc(var(--foot) + 66px)}.record small{display:none}}
+@media(max-width:370px){#titleScene #menuOffline{bottom:calc(var(--foot) + 66px)}}
 @media(max-height:500px){#titleScene #mast{padding-bottom:100px}}
 #noSave {
   background: #061425;
@@ -755,7 +752,6 @@ main.live #pad {
 }
 
 /* Match history */
-.record::after,
 #navRecord::after,
 .match-line::after {
   content: "";
@@ -2470,9 +2466,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button id="nextLesson">Next</button>
       </footer>
     </section>
-    <button class="record" hidden aria-haspopup="dialog" title="Game history"><img alt=""><span></span><small>Season</small><strong></strong></button>
     <button id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C1 10 10 1 21 3c2 11-7 20-18 18ZM4 13l7 7m2-16 7 7m-11 4 6-6m-5 3 2 2m0-4 2 2"/></svg>Quick Game<i aria-hidden="true"></i></button>
-    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><span>New Season</span><i aria-hidden="true"></i></button>
+    <button id="roadBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-5 10 4 16 0v11c-6 4-10-5-16 0"/></svg><img hidden alt=""><span>New Season</span><strong hidden></strong><i aria-hidden="true"></i></button>
     <small id="noSave" hidden>Local storage unavailable · This session only</small>
   </div>
   </div>
@@ -2650,7 +2645,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="roadDetails" class="season-details"></div>
 </dialog>
 <dialog id="music-panel" aria-labelledby="music-title">
-<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.52+da8982ef89</span><button id="music-close" autofocus>Done</button></div>
+<div class="row"><h2 id="music-title">SETTINGS</h2><span id="buildVersion">v1.0.53+5e2147ea2f</span><button id="music-close" autofocus>Done</button></div>
 <h3>Game</h3><div id="qrow" class="row"><label for="qtime">Quarter length</label><select id="qtime"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
 <div id="viewrow" class="row"><label for="viewtype">Field view</label><select id="viewtype"><option value="wide">16:9</option><option value="classic">4:3</option></select></div>
 <div id="screenRow" class="row"><span>Fullscreen</span><button id="screenToggle">Enter fullscreen</button></div><h3>Audio</h3><div class="row"><label for="master">Game sound</label><input id="master" type="checkbox"></div><hr>
@@ -15058,7 +15053,6 @@ function installRecord() {
     dialog.showModal();
     if (!atTitle) render();
   }
-  $(".record").onclick = openHistory;
   $("#navRecord").onclick = () => { $("#roadPanel").close(); openHistory(); };
   $("#close-history").onclick = () => dialog.close();
   dialog.onclose = () => {
@@ -15383,14 +15377,22 @@ function readRoad(value) {
   };
 }
 function refreshRoad() {
-  const s = season(), card = $(".record");
-  $("#roadBtn span").textContent = s && s.wins.length < roadLimit ? "Continue Season" : "New Season";
-  card.hidden = !s || !(s.wins.length || s.losses);
-  if (!card.hidden) {
+  const s = season(), card = $("#roadBtn");
+  const active = !!s && s.wins.length < roadLimit;
+  const helmet = card.querySelector("img"), record = card.querySelector("strong");
+  card.querySelector("svg").style.display = active ? "none" : "";
+  helmet.hidden = record.hidden = !active;
+  card.querySelector("span").textContent = active ? s.team : "New Season";
+  if (active) {
     const index = roadIndex(s.team);
-    card.querySelector("img").src = helmetArt(index).toDataURL();
-    card.querySelector("span").textContent = teams[index].name;
-    card.querySelector("strong").textContent = s.wins.length + " W  ·  " + s.losses + " L";
+    helmet.src = helmetArt(index).toDataURL();
+    card.style.setProperty("--team", teams[index].uniforms[0][0]);
+    record.textContent = s.wins.length + " W – " + s.losses + " L";
+    card.setAttribute("aria-label", teams[index].name + ", " + record.textContent + ", open season board");
+  } else {
+    card.removeAttribute("aria-label");
+    card.style.removeProperty("--team");
+    record.textContent = "";
   }
   if ($("#road").open) roadBoard.open();
 }

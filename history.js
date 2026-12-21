@@ -295,7 +295,6 @@ function installRecord() {
     dialog.showModal();
     if (!atTitle) render();
   }
-  $(".record").onclick = openHistory;
   $("#navRecord").onclick = () => { $("#roadPanel").close(); openHistory(); };
   $("#close-history").onclick = () => dialog.close();
   dialog.onclose = () => {

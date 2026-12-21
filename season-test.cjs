@@ -168,9 +168,12 @@ const url =
     assert.match(await p.locator("#roadDetails").textContent(), /57/);
     await click("roadDone");
     await click("roadHome");
-    assert.equal(await p.textContent("#roadBtn span"), "Continue Season");
-    assert.match(await p.textContent(".record strong"), /1 W.*1 L/);
-    await p.click(".record");
+    assert.equal(await p.textContent("#roadBtn span"), "HFD");
+    assert.match(await p.textContent("#roadBtn strong"), /1 W.*1 L/);
+    assert(await p.isVisible("#roadBtn img"));
+    assert.equal(await p.locator("#titleActions > button:visible").count(), 2);
+    await click("trophyBtn");
+    await click("navRecord");
     assert.deepEqual(await p.locator(".game-mode").allTextContents(), [
       "Road to Glory · S1 · Game 2",
       "Road to Glory · S1 · Game 1",
