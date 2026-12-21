@@ -57,7 +57,8 @@ function drawHalftime(game) {
   function sky(t) {
     panorama(0, 0, 480, 195, t * 18);
   }
-  function stands(t) {
+  function flyoverStands() {
+    const deck = currentCrowd();
     for (let i = 0; i < 4; i++) {
       let x = [9, 97, 350, 438][i],
         y = i === 0 || i === 3 ? 69 : 120;
@@ -69,20 +70,8 @@ function drawHalftime(game) {
     for (let x = 0; x < 480; x += 3) {
       let y = F(183 - 77 * ((x - 240) / 240) ** 2);
       r(x, y, 3, 165, N);
-      r(x, y, 3, 3, L);
-      for (let i = 0; i < 14; i++) {
-        let k = (x * 131 + i * 397) % 47;
-        r(
-          x,
-          y + 6 + i * 4,
-          3,
-          3,
-          [B, "#163375", "#386bea", N, W, R, "#102460"][k % 7],
-        );
-        if ((k + F(t * 6)) % 29 == 0) r(x, y + 6 + i * 4, 2, 2, W);
-      }
-      r(x, y + 32, 3, 5, N);
-      r(x, y + 34, 3, 2, T);
+      g.drawImage(deck, x % 300, 0, 3, 88, x, y - 12, 3, 64);
+      r(x, y + 52, 3, 2, L);
     }
     p("#176352", -28, 270, 117, 215, 363, 215, 508, 270);
     for (let i = 0; i < 11; i++) {
@@ -173,7 +162,7 @@ function drawHalftime(game) {
   }
   function fly(t) {
     sky(t);
-    stands(t);
+    flyoverStands();
     let x = -65 + 390 * t;
     jet(x - 111, 92 - x * 0.115, 0.92, R, t);
     jet(x, 139 - x * 0.115, 1.21, W, t);
@@ -243,7 +232,7 @@ function drawHalftime(game) {
       for (let i = 0; i < 14; i++) {
         let x = 40 * i - 15 + (j % 2) * 19,
           y = j * 51 + 18 + F(5 * S(t * 7 + i + j * 21)),
-          a = [B, "#0d388b", "#e6e4db", B, R, "#305aab"][(i * 5 + j * 7) % 6],
+          a = [B, shade(B,-0.32), "#e6e4db", B, club(1-homeSide()).uniforms[0][2], B][(i * 5 + j * 7) % 6],
           b = ["#be6942", "#ffb378", "#884c34"][(i + j * 7) % 3];
         frame(x - 17, y + 4, 36, 36, a);
         r(x - 9, y - 10, 19, 19, b);

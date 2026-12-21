@@ -256,18 +256,6 @@ function paintMatchup(h, rocks = false) {
     c.translate(x, y);
     c.scale(s, s);
     c.drawImage(uniformSprite(frame, team, player.num), -24, -35);
-    if (frame === 6) {
-      c.translate(1, -3);
-      c.scale(0.8, 0.8);
-      r(3, -16, 11, 4, "#2b1621");
-      r(5, -18, 7, 8, "#2b1621");
-      r(4, -16, 9, 4, "#994123");
-      r(5, -17, 7, 4, "#d5672d");
-      r(6, -17, 4, 1, "#ffb051");
-      r(6, -15, 5, 1, white);
-      r(7, -16, 1, 3, white);
-      r(9, -16, 1, 3, white);
-    }
     c.restore();
   }
   athlete(75, foot - 8, size * 0.92, 1, 24, 46);

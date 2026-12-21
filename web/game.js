@@ -651,7 +651,7 @@ function drawFieldAction(showControls = true) {
           : 1;
     const cocked = BFL_DATA.modern && c === g.qb && (g.release || c.arm) && !c.fall;
     const react = tacklePose(c);
-    if (react?.stagger && react.pose >= 90) return; // Drawn with the bracing arm.
+    if (react?.stagger && react.pose >= 90) return;
     if (g.carryMove?.kind === "dive") ctx.save();
     if (g.carryMove?.kind === "dive")
       ctx.translate(c.f * 4, 1 - 4 * Math.sin((Math.PI * g.carryMove.n) / 15));
@@ -661,7 +661,9 @@ function drawFieldAction(showControls = true) {
     }
     const x = g.snapX + (c.x - g.snapX) * u - cam,
       y = 47 + g.hash + (c.y - g.hash) * u;
-    ball(
+    // The side-on carry cycle includes the ball under the forearm.
+    const pose = poseIndex(c, stance, Math.abs(c.dx)+Math.abs(c.dy) > 0.01, 0);
+    if (react || pose !== 6) ball(
       x + (tossing ? 0 : react?.stagger ? 2 * react.face : (cocked ? -5 : 4) * c.f) * u,
       y,
       tossing

@@ -513,7 +513,7 @@ function stadiumIntro() {
     t = (180 - g.intro) / 180;
   arena();
   panorama(left, 0, w, 112, t * 78);
-  stands(left, 109, w, 53, Math.round(t * 36), 1.25);
+  stands(left, 109, w, 42, Math.round(t * 36), 1.25);
   rect(left, 161, w, 63, "#116c51");
   for (let n = -6; n <= 6; n++) {
     ctx.beginPath();

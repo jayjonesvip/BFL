@@ -477,6 +477,19 @@ function disappointedPose(rank) {
   if (gesture === 1) return n < 5 ? 82 : n < 12 ? 85 : n < 18 ? 86 : n < 23 ? 85 : n < 30 ? 83 : 84;
   return n < 6 ? 82 : n < 14 ? 87 : n < 17 ? 88 : n < 25 ? 89 : n < 32 ? 83 : 84;
 }
+// Keep six original phase IDs for menus, old replays and the simulation.
+// The atlas interleaves the new half-beats in cells 102–143.
+function animationCell(a,id,react) {
+  if (react || quietMotion.matches) return id;
+  const beat = Math.floor((a.anim ?? ticks) * .4) % 12;
+  if (id < 36) return id + (beat % 2 ? 102 : 0);
+  if (id < 42) {
+    if (g.hitStick?.player === a || (g.carryMove && a === g.carrier)) return 144 + beat;
+    return id + ((ticks & 2) ? 102 : 0);
+  }
+  if (id === 46 && a.dive && a.dive <= 6) return 156 + Math.floor((a.dive-1)/2);
+  return id;
+}
 function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
   const react = tacklePose(a);
   if (react) {
@@ -522,7 +535,7 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
   // Enlarge field art around the feet without scaling movement or shadows.
   ctx.scale(1.15, 1.15);
   const wrap = react?.stagger && id >= 90 && a === g.carrier && !g.loose;
-  const artwork = uniformSprite(wrap ? id + 6 : id, a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
+  const artwork = uniformSprite(wrap ? id + 6 : animationCell(a, id, react), a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
   ctx.drawImage(
     (mode === "ready" || (mode === "kick" && g.kind === "punt")) &&
       stance &&
@@ -616,118 +629,37 @@ function fieldEffects(first) {
     g.trail = [...(g.trail || []).slice(-9), [x, f.y - height]];
   } else g.trail = [];
 }
+// Transparent AniCraft cells. No per-particle paths or random draws in the render loop.
 function turf(cam, front = false) {
+  if (quietMotion.matches) return;
   for (const e of g.debris || []) {
-    const t = ticks - e.t,
-      age = t / e.life;
-    if (age < 0 || age >= 1) continue;
-    const big = e.type === "tackle",
-      impact = big || e.type === "contact",
-      n = big
-        ? e.hit?.hard
-          ? 38
-          : 26
-        : impact
-          ? 10
-          : e.type === "run"
-            ? 8
-            : 2;
-    if (front !== impact) continue;
-    const x = e.x - cam,
-      y = 48 + e.y;
+    const t=ticks-e.t, age=t/e.life;
+    const impact=e.type==="tackle" || e.type==="contact";
+    if (age<0 || age>=1 || impact!==front) continue;
+    const x=e.x-cam, y=48+e.y;
     ctx.save();
-    ctx.globalAlpha = Math.min(1, 2 * (1 - age));
-    if (big && e.hit) {
-      const hard = e.hit.hard;
-      if (e.hit.monster && t < 14) {
-        const radius = 9 + 2 * t;
-        ctx.save();
-        ctx.translate(x, y - 3);
-        ctx.scale(1, 0.56);
-        ctx.globalAlpha = 1 - t / 14;
-        for (let j = 0; j < 12; j++) {
-          ctx.rotate(Math.PI / 6);
-          rect(radius, -2, 5, 3, j % 2 ? yellow : white);
-          rect(radius + 6, -1, 3, 2, "#ff762f");
-        }
-        ctx.restore();
+    if (!impact) {
+      const size=(e.type==="step" ? 9 : 16) + (e.seed||0)%4;
+      ctx.translate(x, y - e.dy * t * .32);
+      ctx.scale(e.dx < 0 ? -1 : 1, 1);
+      ctx.globalAlpha=Math.min(1,(1-age)*2);
+      ctx.drawImage(uniformSprite(160+Math.floor(age*8),0),-size*.9,-size*.69,size,size*.84);
+    } else {
+      const heavy=e.hit?.hard || e.life===15;
+      const size=e.hit?.monster ? 78 : heavy ? 57 : e.hit ? 43 : 27;
+      const duration=e.hit?.monster ? 16 : heavy ? 13 : 10;
+      if (t<duration) {
+        const first=e.hit?.monster ? 184 : heavy ? 176 : 168;
+        ctx.globalAlpha=Math.min(1,2*(1-t/duration));
+        ctx.drawImage(uniformSprite(first+Math.floor(t*8/duration),0),x-size/2,y-6-size*.4,size,size*.8);
       }
-      if (t < 7) {
-        // A brief, local impact burst with a clear center around the players.
-        for (let j = 0; j < (hard ? 13 : 9); j++) {
-          const a = j * 2.4 + 0.35,
-            reach = (hard ? 17 : 12) + (j % 4) * 2 + t * 1.6;
-          const width = 1.7 * (1 - t / 7);
-          ctx.save();
-          ctx.translate(x, y - 7);
-          ctx.scale(1, 0.78);
-          ctx.rotate(a);
-          ctx.fillStyle = j % 3 ? "#ffac28" : "#fff9ca";
-          ctx.beginPath();
-          ctx.moveTo(6 + 2 * t, -width);
-          ctx.lineTo(reach, 0);
-          ctx.lineTo(6 + 2 * t, width);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-      if (t >= 9) {
-        const v = t - 9;
-        ctx.globalAlpha = (1 - v / 14) * 0.85;
-        for (let j = 0; j < 14; j++) {
-          const dx = (j % 2 ? 1 : -1) * (3 + v * (0.6 + (j % 5) * 0.22));
-          rect(
-            x + dx,
-            y + 1 - Math.sin(v * 0.22) * ((j % 4) + 1),
-            (j % 3) + 2,
-            1.5,
-            j % 2 ? "#c4dc77" : "#a8804c",
-          );
-        }
-      }
-    }
-    for (let j = 0; j < n; j++) {
-      const seed = (j * 17 + (e.seed || 0)) % 23,
-        w = 0.45 + seed / 26;
-      const angle = j * 2.4;
-      const dx = impact
-        ? Math.cos(angle) * w
-        : -e.dx * w * 0.72 + Math.sin(angle) * 0.44;
-      const dy = impact
-        ? Math.sin(angle) * w * 0.62
-        : -e.dy * w * 0.55 + Math.cos(angle) * 0.35;
-      const h = 4 * age * (1 - age) * (impact ? 10 : 4) * w;
-      const push = e.hit?.monster ? 1.95 : e.hit?.hard ? 1.45 : 1;
-      const px = x + dx * (t + 3) * push + (e.hit?.x || 0) * t * 0.32,
-        py = y + dy * (t + 2) - h * push;
-      const col = [
-        "#633821",
-        "#cf8b47",
-        "#acde42",
-        "#175d2d",
-        "#f4c474",
-        "#61bc39",
-      ][seed % 6];
-      rect(
-        px,
-        py,
-        j % 3 === 0 ? 2 : 1,
-        j % 4 === 0 && e.type !== "step" ? 1.5 : 1,
-        col,
-      );
-    }
-    if (impact && t < 10) {
-      for (let i = 0; i < 10; i++) {
-        const a = (i * Math.PI) / 5 + 0.15;
-        for (let j = 0; j < 5; j++) {
-          const r = 6 + t * 1.5 + j * (1 - age);
-          rect(
-            x + Math.cos(a) * r,
-            y - 7 + Math.sin(a) * r * 0.78,
-            1.5,
-            1.5,
-            j < 2 ? "#fff9bf" : j < 4 ? "#ffcf36" : "#ff7d25",
-          );
+      if (e.hit && t>=5) {
+        const u=(t-5)/(e.life-5);
+        ctx.globalAlpha=Math.min(1,2*(1-u));
+        ctx.translate(x+e.hit.x*t*.25,y+1);
+        for (let j=0;j<2;j++) {
+          ctx.scale(-1,1);
+          ctx.drawImage(uniformSprite(160+Math.floor(u*8),0),-size*.53,-size*.28,size*.54,size*.35);
         }
       }
     }
@@ -788,6 +720,7 @@ function drawOffenseCelebration(c, cam) {
     }
   } else if (n < 12) {
     pose(reduced ? 75 : 6 + Math.floor(n / 3));
+    if (!reduced) {ctx.restore();return;}
   } else {
     const lift = !reduced && n >= 21 && n < 39 ? 3 * Math.sin((n - 21) * Math.PI / 18) : 0;
     const frame = n < 21 ? 4 : n < 27 ? 5 : n < 36 ? 6 : n < 39 ? 7 :

@@ -118,7 +118,7 @@ function broadcastScene(kind, seconds) {
   }
   function drone(t) {
     const primary = hostClub().uniforms[0][2];
-    const fans = [primary, N, W, primary, G, N];
+    const fans = [primary, N, W, primary, hostClub().uniforms[0][5], N];
     const rise = ease((t - 3) / 4.8),
       z = t * 12 - 28,
       alt = 2 + rise * 21 + 12 * ease((t - 2.1) / 1.1),
@@ -200,7 +200,7 @@ function broadcastScene(kind, seconds) {
             py - (row + 1) * v,
             v * 1.2,
             v * 0.86,
-            fans[(m + row * 3 + Math.floor((m * row) / 5)) % 6],
+            row === 10 ? (m % 8 ? primary : G) : fans[(m + row * 3 + Math.floor((m * row) / 5)) % 6],
           );
       }
     }

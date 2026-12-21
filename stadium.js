@@ -193,68 +193,151 @@ function arena() {
     setTimeout(warm, 65);
   }
 }
-function crowdFrame(phase) {
-  return surface("fans" + phase, 640, 104, (c, r) => {
-    const rand = seedStream(4832),
-      home = hostClub().uniforms[0],
-      away = club(1-homeSide()).uniforms[0];
-    r(0, 0, 640, 104, "#061425");
-    for (let j = 0; j < 8; j++) {
-      for (let i = 0; i < 64; i++) {
-        const x = i * 10 + (j % 2) * 4,
-          y = 13 * j,
-          seed = Math.floor(rand() * 40);
-        const type = rand(),
-          color =
-            type < 0.67
-              ? home[2]
-              : type < 0.79
-                ? home[5]
-                : type < 0.88
-                  ? away[2]
-                  : type < 0.95
-                    ? "#d5e8ea"
-                    : "#42516c";
-        const face = ["#f6b783", "#aa613d", "#763c2c", "#df905d"][seed % 4];
-        // Each section jumps a beat apart. Visiting fans stay in their seats.
-        const jumping = phase >= 4 && type < 0.79;
-        const beat = (phase - 4 + (i >> 3) + seed % 3 + j) & 7;
-        const lift = jumping ? [0, 2, 5, 6, 6, 5, 3, 1][beat] : 0;
-        const cheer = jumping && (lift >= 2 || seed % 3 === 0);
-        const bob = jumping ? -lift : seed % 3 === 1 && (phase + seed) % 4 === 1 ? -1 : 0;
-        if (i % 16 === 15) {
-          r(x, y, 8, 13, "#263648");
-          r(x, y + 7, 8, 2, "#526174");
+// One transparent flag strip above 71 pixels of seating. Build four idle
+// and eight home-cheer frames once per matchup, shared by all cameras.
+function crowdFrame(phaseIndex) {
+  return surface("fans" + phaseIndex, 400, 88, (c, r) => {
+    const host = hostClub(),
+      team = host.uniforms[0][2],
+      visitor = club(1 - homeSide()).uniforms[0][2];
+    const gold = "#ffcb59",
+      nav = "#061326",
+      cream = "#fff6d7",
+      panel = shade(team, -0.32);
+    const cheer = phaseIndex >= 4,
+      n = cheer ? phaseIndex - 4 : phaseIndex;
+    const angle = (n * 2 * Math.PI) / (cheer ? 8 : 4);
+    c.translate(0, -41);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "8px Anton, sans-serif";
+    function label(value, x, y, color) {
+      c.fillStyle = color;
+      c.fillText(value, x, y, 46);
+    }
+    function flag(x, y, col) {
+      r(x, y - 12, 1, 19, "#afc8d6");
+      for (let i = 0; i < 15; i++) {
+        let k = y - 12 + Math.round(Math.sin(i * 0.38 - angle) * i * 0.15);
+        r(x + i + 1, k, 1, 9, col);
+        r(x + i + 1, k + 7, 1, 1, cream);
+        if (i >= 5 && i <= 9) r(x + i + 1, k + 2, 1, 3, cream);
+      }
+    }
+
+    const rand = seedStream(117 + host.order * 997);
+    r(0, 58, 400, 74, nav);
+    for (let section = 0; section < 4; section++) {
+      const left = section * 100;
+      for (let j = 0; j < 5; j++) {
+        let y = 58 + j * 5;
+        r(left, y, 100, 5, j % 2 ? "#11243c" : "#142d44");
+        for (let i = 0; i < 25; i++) {
+          let x = left + i * 4 + 1,
+            y0 = y + (rand() > 0.7 ? 1 : 0);
+          const shirt =
+            rand() < 0.65 ? team : rand() < 0.45 ? cream : "#526685";
+          r(x, y0 + 2, 3, 3, shirt);
+          r(x + 1, y0, 2, 2, rand() < 0.5 ? "#c68160" : "#ffe1b5");
+        }
+        r(left + 44, y, 10, 5, "#263b55");
+        r(left + 44, y, 10, 1, "#637184");
+      }
+    }
+    for (let i = 0; i < 8; i++) flag(10 + i * 51, 59, i % 2 ? team : "#162e48");
+    r(0, 81, 400, 14, nav);
+    r(0, 81, 400, 1, "#8aabba");
+    r(0, 93, 400, 1, gold);
+    for (let i = 0; i < 5; i++) {
+      const x = i * 80;
+      r(x + 1, 83, 78, 9, i % 2 ? panel : "#142f4e");
+      label(
+        i % 2 ? host.name : cheer ? "MAKE NOISE" : "BFL   ROCKS",
+        x + 40,
+        88,
+        cream,
+      );
+      for (let j = 0; j < 3; j++)
+        for (let side of [-1, 1]) {
+          let u = x + 40 + side * (34 - 4 * j);
+          for (let v = -2; v <= 2; v++)
+            r(
+              u + side * Math.abs(v),
+              88 + v,
+              2,
+              1,
+              (j + n) % 3 === 0 ? gold : "#fd924a",
+            );
+        }
+    }
+    for (let j = 0; j < 3; j++) {
+      const y = 99 + 11 * j;
+      for (let i = 0; i < 41; i++) {
+        const x = i * 10 + (j % 2 ? 3 : -2);
+        if (i % 10 === 0) {
+          r(x, y, 9, 13, "#304055");
+          for (let q = 0; q < 3; q++) r(x, y + q * 4, 9, 1, "#7a8da3");
           continue;
         }
-        const top = y + bob - (seed % 3);
-        if (lift) {
-          r(x + 2, top + 14, 2, lift, "#23394d");
-          r(x + 6, top + 14, 2, lift, "#23394d");
+        const seed = Math.floor(rand() * 61),
+          home = rand() < 0.81,
+          skin = ["#a26045", "#ea9963", "#ffce93", "#92513c"][seed % 4];
+        const color = home
+          ? seed % 5
+            ? team
+            : cream
+          : seed % 2
+            ? visitor
+            : "#34547b";
+        const phase = angle + i * 0.4 + j + (seed % 3),
+          loud = home && cheer;
+        let lift = loud
+          ? Math.max(0, Math.round(4 * Math.sin(phase)))
+          : Math.round(Math.sin(phase) * 0.55);
+        const d = y - lift;
+        r(x + 1, d + 6, 8, 8, shade(color, -0.3));
+        r(x + 2, d + 6, 6, 6, color);
+        r(x + 3, d + 1, 5, 5, skin);
+        r(x + 3, d, 5, 2, seed % 3 ? color : "#33253a");
+        r(x + 2, d + 1, 6, 1, seed % 3 ? shade(color, 0.4) : "#231e28");
+        r(x + 3, d + 3, 1, 1, nav);
+        r(x + 6, d + 3, 1, 1, nav);
+        if (loud) r(x + 4, d + 5, 2, 1, nav);
+        if (seed % 4 === 1) r(x + 3, d + 3, 5, 1, nav);
+        if (seed % 3 !== 1)
+          r(x + 4, d + 8, 2, 3, color === cream ? team : cream);
+        for (let k of [0, 8]) {
+          let up = loud || (home && seed % 9 === 0 && k > 0);
+          r(x + k, d + (up ? 2 : 7), 2, up ? 7 : 4, color);
+          r(x + k, d + (up ? 0 : 10), 2, 2, skin);
         }
-        r(x + 1, top + 7, 8, 9, shade(color, -0.35));
-        r(x + 2, top + 7, 6, 7, color);
-        r(x + 2, top + 7, 6, 1, shade(color, 0.4));
-        r(x + 3, top + 2, 5, 5, face);
-        r(x + 3, top + 1, 5, 2, seed % 2 ? color : "#241e23");
-        r(x + 2, top + 2, 6, 1, seed % 2 ? shade(color, 0.2) : "#241e23");
-        r(x + 4, top + 4, 1, 1, "#171627");
-        r(x + 7, top + 4, 1, 1, "#171627");
-        if (seed % 3 === 0) r(x + 4, top + 9, 2, 3, "#e2e4cb");
-        if (cheer) {
-          r(x, top + 2, 2, 8, color);
-          r(x + 8, top + 2, 2, 8, color);
-          r(x, top - 1, 2, 3, face);
-          r(x + 8, top - 1, 2, 3, face);
-          if (seed % 8 === 0) r(x, top - 1, 10, 2, home[5]);
-        } else {
-          r(x + 1, top + 10, 2, 2, face);
-          r(x + 7, top + 10, 2, 2, face);
+        if (home && seed % 9 === 0 && j !== 0) {
+          const sway = Math.round(2 * Math.sin(phase));
+          r(x + 8, d - 4, 3, 5, gold);
+          r(x + 8 + sway, d - 7, 2, 5, gold);
+          r(x + 7, d - 3, 1, 2, gold);
+        }
+        if (loud && seed % 6 === 1 && j !== 0) {
+          r(x, d - 3, 10, 3, cream);
+          r(x + 2, d - 2, 6, 1, team);
         }
       }
     }
+    // Brief camera flashes on the home crowd's loudest beats.
+    if (cheer && n % 3 === 0) {
+      const x = [22, 159, 373][n / 3], y = n === 3 ? 110 : 70;
+      r(x - 3, y, 7, 1, cream);
+      r(x, y - 3, 1, 7, cream);
+      r(x - 1, y - 1, 3, 3, "#ffffff");
+    }
   });
 }
+function currentCrowd() {
+  return crowdFrame(
+    quietMotion.matches ? 0 : crowdPhase(g, mode, ticks, homeSide()),
+  );
+}
+
 function crowdPhase(game, state, frame, home) {
   const idle = (frame >> 3) & 3;
   if (game && state === "final" && homeCheer(game,state,home)) return 4 + ((frame >> 2) & 7);
@@ -269,15 +352,27 @@ function crowdPhase(game, state, frame, home) {
   return 4 + (Math.floor(frame / (energy >= 0.8 ? 4 : 6)) & 7);
 }
 function stands(x, y, w, h, offset = 0, scale = 1) {
-  const img = crowdFrame(quietMotion.matches ? 0 : crowdPhase(g, mode, ticks, homeSide())),
-    tw = 320 * scale;
+  const img = currentCrowd(),
+    tw = Math.round(320 * scale);
+  const flags = Math.round((h * 17) / 71);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(x, y, w, h);
+  ctx.rect(x, y - flags, w, h + flags);
   ctx.clip();
   for (let u = x - (((offset % tw) + tw) % tw); u < x + w; u += tw)
-    ctx.drawImage(img, Math.floor(u), y + h - 52 * scale, tw, 52 * scale);
+    ctx.drawImage(img, Math.floor(u), y - flags, tw, h + flags);
   ctx.restore();
+}
+// The field camera has room for just the front row and pennants. Keep
+// their baseline fixed when the mobile camera follows a breakaway.
+function fieldFans(x, w, offset) {
+  const img = currentCrowd(),
+    bottom = mobileField ? 41 : 38;
+  for (let u = x - (((offset % 200) + 200) % 200); u < x + w; u += 200) {
+    const left = Math.floor(u);
+    ctx.drawImage(img, 0, 0, 400, 17, left, 23, 200, 7);
+    ctx.drawImage(img, 0, 72, 400, 16, left, 30, 200, bottom - 30);
+  }
 }
 // Keep the sunset independent of uniform and crowd cache changes.
 let exhibitionStadium;
@@ -420,7 +515,6 @@ function paintField(cam) {
   const pad = fieldPad(),
     w = viewWidth();
   rect(-pad, 0, w, 224, navy);
-  stands(-pad, 17, w, 25, cam - pad);
   ctx.drawImage(pitch(), -cam - 160, 44, 1120, 170);
   rect(-pad, 41, w, 3, "#081a2b");
   rect(-pad, 43, w, 1, sky);
@@ -448,7 +542,8 @@ function paintField(cam) {
     ctx.translate(-runCamera.x, -runCamera.y);
   }
   const y = -fieldInset();
-  panorama(-pad, y, w, 34-y, cam, true);
+  panorama(-pad, y, w, 30-y, cam, true);
+  fieldFans(-pad,w,cam-pad);
   ctx.restore();
   for (const x of [g.snapX, g.line]) {
     if (g.returning || mode === "airKick" || mode === "kick") break;

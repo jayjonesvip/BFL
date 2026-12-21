@@ -96,7 +96,7 @@ const { chromium } = require("playwright-core"),
           reverseKits = swap;
           const kit = club(0).uniforms[uniformSide(0)];
           const ink = playerPalette(kit).ink;
-          for (let pose = 0; pose < 90; pose++) {
+          for (let pose = 0; pose < 160; pose++) {
             const sprite = uniformSprite(pose, 0, 27, swap);
             const image = sprite.getContext("2d").getImageData(0, 0, 48, 40);
             const pixels = new Uint32Array(image.data.buffer);
@@ -145,7 +145,12 @@ const { chromium } = require("playwright-core"),
         }
       }
     });
-    console.log("All 90 poses across 64 uniforms passed");
+    await ev(`(() => {
+      for(let i=160;i<192;i++){
+        if(!playerPixels.subarray(i*1920,(i+1)*1920).some(Boolean)) throw Error("Empty effect "+i);
+      }
+    })()`);
+    console.log("All 160 poses across 64 uniforms and 32 effect cells passed");
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

@@ -15,6 +15,7 @@ for (const name of [
   "celebration-test",
   "scenes-test",
   "crowd-test",
+  "stadium-test",
   "booth-test",
   "league-test",
   "season-test",
