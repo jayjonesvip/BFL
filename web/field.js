@@ -432,6 +432,22 @@ function groupPose(a, rank) {
   const pose = celebrateStop(a, {celebration:style, x:side, y:0}, 20 + Math.max(0,t-travel));
   return {...pose, x:dx, y:dy, face:rank ? -side : a.f};
 }
+// The truck already moves its victim in the simulation. Whistled tackles
+// use visual displacement only, keeping the ball spot and replay intact.
+function staggerPose(a, age, dx, dy, travel) {
+  const n = clamp(age, 0, 19);
+  const face = Math.abs(dx) < 0.15 ? a.f : -Math.sign(dx);
+  const step = Math.floor(n / 3);
+  const shift = travel * (1 - (1 - Math.min(n / 16, 1)) ** 2);
+  return {
+    x: dx * shift, y: dy * shift,
+    z: [0, 1.6, 0, 1, 0, 0, 0][step],
+    tilt: -face * [0, .08, .04, .14, .26, .48, 0][step],
+    pose: step < 6 ? 90 + step : 47,
+    face: step < 6 ? face : -face,
+    stagger: true,
+  };
+}
 function tacklePose(a) {
   const group = g.conversionGroup || g.stopGroup?.players;
   if (mode === "dead" && group && g.age >= 20) {
@@ -439,12 +455,31 @@ function tacklePose(a) {
     if (rank >= 0 && !(g.conversionGroup && a === g.carrier)) return groupPose(a, rank);
   }
   const hit = g.impact;
-  if (!hit || mode !== "dead" || !a) return null;
+  if (!a) return null;
+  if (a.fall && a.truckedAt != null && !quietMotion.matches) {
+    const [x,y] = unit(a.recoil);
+    return staggerPose(a, ticks - a.truckedAt, x / 2048, y / 2048, 0);
+  }
+  if (!hit || (mode !== "dead" && !(g.loose && a.fall && hit.hitStick))) return null;
   const carrier = a === g.carrier;
   if (!carrier && a !== g.actors[hit.defender]) return null;
-  if (!carrier && hit.celebration && g.age >= 20) return celebrateStop(a, hit, g.age);
+  if (!carrier && hit.celebration && g.age >= 20) {
+    const pose = celebrateStop(a, hit, g.age);
+    if (!hit.doubleHit || quietMotion.matches) return pose;
+    const distance = hit.monster ? 11 : 8;
+    const rise = clamp((g.age - 26) / 10, 0, 1);
+    if (g.age < 26) return staggerPose(a, 19, -hit.x, -hit.y, distance);
+    pose.x = pose.x * rise - hit.x * distance * (1 - rise);
+    pose.y = pose.y * rise - hit.y * distance * (1 - rise);
+    if (g.age < 31) pose.pose = 43;
+    return pose;
+  }
   const n = clamp(ticks - hit.t, 0, 19),
     u = Math.min(1, n / 10);
+  if (hit.hitStick && (carrier || hit.doubleHit) && !quietMotion.matches) {
+    const side = carrier ? 1 : -1;
+    return staggerPose(a, n, side * hit.x, side * hit.y, hit.monster ? 11 : 8);
+  }
   const lift = 4 * u * (1 - u),
     bounce = n > 10 ? Math.sin(((n - 10) * Math.PI) / 9) : 0;
   const scale = quietMotion.matches
@@ -528,7 +563,8 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
   }
   // Enlarge field art around the feet without scaling movement or shadows.
   ctx.scale(1.15, 1.15);
-  const artwork = uniformSprite(id, a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
+  const wrap = react?.stagger && id >= 90 && a === g.carrier && !g.loose;
+  const artwork = uniformSprite(wrap ? id + 6 : id, a.i, (a.p || person(a.i, a.r)).num, left, mobileField);
   ctx.drawImage(
     (mode === "ready" || (mode === "kick" && g.kind === "punt")) &&
       stance &&
@@ -541,6 +577,10 @@ function drawAthlete(a, x, y, stance, moving, frame, reaction = -1) {
     24,
     20,
   );
+  if (wrap) {
+    const step = id - 90;
+    ball([0,-1,-1,-1,-2,-2][step], 0, [5,6,5,5,3,2][step], true);
+  }
   ctx.restore();
 }
 // Emit in world coordinates on simulation ticks. Replay frames share immutable

@@ -2994,8 +2994,14 @@ function contacts(off, def) {
       (d) => !d.fall && !d.lock && !d.wind && diveContact(c, d),
     );
     if (!hits.length) return;
-    const d = hits[0],
-      [ux, uy] = unit(m.angle);
+    const [ux, uy] = unit(m.angle);
+    // Two opposing shoulder charges stop each other at the point of contact.
+    const hitter = g.hitStick?.player;
+    if (m.kind === "truck" && m.n <= 12 && hits.includes(hitter) &&
+        chargingInto(hitter, c) && (hitter.x - c.x) * ux + (hitter.y - c.y) * uy >= 0) {
+      return tackle(hitter, true);
+    }
+    const d = hits[0];
     const ahead = (d.x - c.x) * ux + (d.y - c.y) * uy;
     if (
       m.kind === "truck" &&
@@ -3005,6 +3011,7 @@ function contacts(off, def) {
       ahead > 0
     ) {
       knock(d, c, 48);
+      d.truckedAt = ticks;
       broadcastMoment("broken");
       g.truckHit = { x: d.x, y: d.y, t: ticks };
       g.carryMove = null;
@@ -3051,7 +3058,7 @@ function fumbleChance(security, impact) {
   // The existing carry rating centers on 8. Each point changes the base by 5%.
   return base * (1 + (8 - security) * 0.05);
 }
-function tackle(defender = g.grab?.a) {
+function tackle(defender = g.grab?.a, doubleHit = false) {
   g.stopper = defender?.p;
   if (defender) credit(defender, "tackles");
   let c = g.carrier;
@@ -3079,6 +3086,7 @@ function tackle(defender = g.grab?.a) {
       t: ticks,
       hard,
       hitStick,
+      doubleHit,
       dive,
       monster,
       x: len ? dx / len : -dir(g.off),
@@ -3195,7 +3203,10 @@ function advanceFumble() {
   for (const a of g.actors) {
     a.dx = a.dy = 0;
     if (a.fall) {
-      if (--a.fall === 0) a.diveRecovery = false;
+      if (--a.fall === 0) {
+        a.diveRecovery = false;
+        a.truckedAt = null;
+      }
       continue;
     }
     if (b.n > 3 + stagger(a))
@@ -3716,7 +3727,10 @@ function updateContacts(off, def) {
   for (let a of g.actors) {
     a.dx = a.dy = 0;
     if (a.fall) {
-      if (--a.fall === 0) a.diveRecovery = false;
+      if (--a.fall === 0) {
+        a.diveRecovery = false;
+        a.truckedAt = null;
+      }
       if (a.tumble > 0) {
         let [vx, vy] = unit(a.recoil);
         a.x += (vx * a.tumble) / 12288;

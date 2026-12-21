@@ -47,6 +47,36 @@ const url =
       Object.assign(hitter,{x,y:80,fall:0});
       render();
     };stageHit()`);
+    const reactions = await ev(`(() => {
+      const rand = gameRandom, out = [];
+      try {
+        for (const kind of ["truck", "hit", "both", "fumble"]) {
+          stageHit(394);
+          gameRandom = () => kind === "fumble" ? 0 : .99;
+          if (kind !== "hit") beginCarryMove("truck", heading(-1, 0));
+          if (kind !== "truck") startHitStick(hitter);
+          contacts(offPlayers(), defenders());
+          const c = g.carrier;
+          const frames = [];
+          for (let j = 0; j <= 18; j += 3) {
+            const p = tacklePose(c), q = tacklePose(hitter);
+            frames.push([p?.pose, q?.pose, Math.sign(p?.x || 0), Math.sign(q?.x || 0)]);
+            ticks += 3;
+          }
+          out.push([mode, !!g.loose, c.x, frames]);
+        }
+      } finally {gameRandom = rand; stageHit();}
+      return out;
+    })()`);
+    const fall = [90,91,92,93,94,95,47];
+    for (const [i, [mode, loose, x, frames]] of reactions.entries()) {
+      assert.equal(mode, i === 0 || i === 3 ? "live" : "dead");
+      assert.equal(loose, i === 3);
+      assert.equal(x, 400);
+      if (i !== 0) assert.deepEqual(frames.map(f=>f[0]), fall);
+      if (i !== 1) assert.deepEqual(frames.map(f=>f[1]), fall);
+      if (i >= 2) assert.deepEqual(frames[2].slice(2), [1,-1]);
+    }
     assert.deepEqual(await ev(`(() => {
       const results = [];
       for (const sign of [-1, 1]) {

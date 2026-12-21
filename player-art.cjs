@@ -122,7 +122,8 @@ function draw(pose, i, card) {
     warm = pose === 8,
     leap = pose === 9,
     flex = pose === 10,
-    victory = pose === 11;
+    victory = pose === 11,
+    stagger = pose === 12 || pose === 13;
   const set = action === 1,
     throwing = action === 2,
     catching = action === 3;
@@ -135,12 +136,12 @@ function draw(pose, i, card) {
       : 0;
   const hip = block ? 46 + [-2, 0, 2, 2, 2, 0][i] : 46;
   // Plant, drive, reach, secure, tuck and absorb the landing.
-  const base = victory ? [51,48,47,47,48,48,47,47,49,54,52,48,50,52,48,49,48,49,47][i] : flex ? [54, 48, 47, 48, 48, 50][i] : leap
+  const base = stagger ? [51,46,49,51,59,64][i] : victory ? [51,48,47,47,48,48,47,47,49,54,52,48,50,52,48,49,48,49,47][i] : flex ? [54, 48, 47, 48, 48, 50][i] : leap
     ? [53, 46, 47, 47, 47, 53][i]
     : (block ? 51 : set ? 55 : catching ? 41 : warm || action === 0 ? 48 : 46) + bob;
   const x =
       hip +
-      (victory ? [6,2,2,3,2,-1,-2,1,6,12,7,1,4,8,1,4,3,0,-2][i] : block
+      (stagger ? [2,-3,-5,-6,-8,-10][i] : victory ? [6,2,2,3,2,-1,-2,1,6,12,7,1,4,8,1,4,3,0,-2][i] : block
         ? 10
         : set
           ? 12
@@ -230,6 +231,14 @@ function draw(pose, i, card) {
       A = far ? 59 : 27;
       B = 69 - (far ? Math.max(0, bob) : 0);
     }
+    // Absorb contact, backpedal twice, buckle and land on the hips.
+    if (stagger) [U,V,A,B] = (far ? [
+      [43,59,32,69],[40,54,28,61],[40,58,32,69],
+      [54,57,52,66],[58,57,64,69],[59,56,71,66],
+    ] : [
+      [59,58,62,69],[59,55,63,69],[59,55,62,63],
+      [45,60,37,69],[54,62,52,69],[61,63,75,69],
+    ])[i];
     path(k, 11, U, V, A, B);
     path(sd, 7, U, V, A, B);
     path(far ? sd : sk, 4, U + 1, V, A + 1, B);
@@ -356,6 +365,14 @@ function draw(pose, i, card) {
       [X, Y, U, V, A, B] = far
         ? [52, floor - 6, 64, floor - 4, 76, floor - (down ? 0 : 10)]
         : [50, floor, 62, floor + 4, 74, floor + (down ? 4 : 0)];
+    } else if (stagger) {
+      [U,V,A,B] = (far ? [
+        [66,42,71,30],[66,35,76,25],[65,43,77,38],
+        [65,38,73,27],[62,48,72,41],[54,56,67,51],
+      ] : [
+        [30,46,43,44],[20,40,14,29],[20,45,12,41],
+        [18,46,10,35],[17,54,10,60],[20,60,13,68],
+      ])[i];
     } else if(victory) {
       [U,V,A,B]=[
         [[68,49,66,44],[30,49,46,44]],
@@ -440,6 +457,10 @@ function draw(pose, i, card) {
       [U, V, A, B] = far ? [70, 20, 76, 10] : [56, 30, 68, 22];
     } else if (action === 0) {
       [U, V, A, B] = far ? [68, 42, 64, 34] : [42, 48, 54, 47];
+    }
+    if (pose === 13 && !far) {
+      // Keep the near arm wrapped around the ball through the backward steps.
+      [U,V,A,B] = [x-10, y+10, x+9, y+6];
     }
     if (carry && !far) {
       U = X + (tucked ? 0 : 3);
@@ -780,10 +801,10 @@ const crests = {},
   recipes = [null],
   keys = new Map(),
   cardFrames = [[1, 0, "run"], [7, 2, "pass"], [8, 5, "punt"], [8, 5, "goal"], [9, 3, "pick"]],
-  frameCount = 60 + cardFrames.length + 25,
+  frameCount = 60 + cardFrames.length + 25 + 12,
   tiles = Buffer.alloc(frameCount * 48 * 40 * 2);
 for (let frame = 0; frame < frameCount; frame++) {
-  const { buf, label, crest } = frame >= 71 ? draw(11, frame-71) : frame >= 60 + cardFrames.length
+  const { buf, label, crest } = frame >= 90 ? draw(frame >= 96 ? 13 : 12, frame % 6) : frame >= 71 ? draw(11, frame-71) : frame >= 60 + cardFrames.length
     ? draw(10, frame - 60 - cardFrames.length)
     : frame >= 60
     ? draw(...cardFrames[frame - 60])
