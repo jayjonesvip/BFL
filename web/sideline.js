@@ -75,14 +75,82 @@ function sidelineSquad(team) {
   return images;
 }
 
+function drawCheerleader(j, step, squad, scale, x, y) {
+  const bar = Math.floor(step / 16) % 4,
+    beat = step % 16;
+  const frame =
+    bar === 0
+      ? (beat + 16 - j * 3) % 16
+      : bar === 1
+        ? (beat + 8 * (j === 1 ? 1 : 0)) % 16
+        : beat;
+  const left = j === 2 && bar >= 2;
+  const a = (frame * Math.PI) / 8,
+    wave = Math.sin(a),
+    swing = Math.tanh(2.4 * wave);
+  const jump = bar === 3 ? Math.max(0, 1 - ((frame - 8) / 4) ** 2) : 0;
+  const slide = (j - 1) * (bar === 1 ? 6 * Math.sin((beat * Math.PI) / 15) : 0);
+  const ground = y + (j === 1 ? 0 : 6 * Math.sin((Math.PI * beat) / 15));
+  const shadow = 19 - jump * 8;
+  rect(x + slide - shadow, ground - 2, shadow * 2, 5, "#032934");
+  ctx.save();
+  ctx.translate(Math.round(x + slide), Math.round(ground));
+  ctx.scale(left ? -scale : scale, scale);
+  ctx.drawImage(squad[j], frame * 112, bar * 104, 112, 104, -56, -97, 112, 104);
+  const bob =
+    bar === 3
+      ? [0, 2, 5, 6, 2, 0, 0, 0, 0, 0, 0, 0, 2, 5, 3, 1][frame]
+      : Math.round(2 * Math.sin(a * 2));
+  const cy = -32 + bob - 16 * jump;
+  const cx =
+    Math.round(swing * (bar === 1 ? 5 : bar === 2 ? 3 : 1)) +
+    Math.round(swing * (bar === 1 ? 3 : 1));
+  for (const side of [-1, 1]) {
+    const punch = (1 + side * swing) * 0.5,
+      lift = (1 + swing) * 0.5;
+    const u =
+      cx + side * [8 + 18 * lift, 13 + 17 * punch, 34, 12 + 14 * jump][bar];
+    const v =
+      cy +
+      [
+        -9 - 29 * lift,
+        -3 - 32 * punch,
+        -19 + 3 * Math.sin(2 * a),
+        -5 - 30 * jump,
+      ][bar];
+    const twinkle = (step + j * 3 + side + 2) % 5;
+    for (let k = 0; k < 6; k++) {
+      const angle = k * 1.047 + step * 0.5;
+      rect(
+        Math.round(u + Math.cos(angle) * 8),
+        Math.round(v + Math.sin(angle) * 8),
+        2,
+        2,
+        k % 2 ? "#ffbd4d" : "#ffefe0",
+      );
+    }
+    if (twinkle < 3) {
+      const size = twinkle === 1 ? 4 : 2;
+      rect(u + side * 9 - size, v - 8, 2 * size + 1, 1, "#ffffe0");
+      rect(u + side * 9, v - 8 - size, 1, 2 * size + 1, "#ffffe0");
+    }
+  }
+  if (bar === 3 && frame >= 12)
+    for (let k = 0; k < 2; k++) {
+      ctx.scale(-1, 1);
+      ctx.drawImage(uniformSprite(160 + (frame - 12) * 2, 0), -39, -21, 34, 25);
+    }
+  ctx.restore();
+}
+
 function drawSideline() {
   const w = viewWidth(),
     l = -fieldPad(),
     team = hostClub();
   const squad = sidelineSquad(team);
-  const step = Math.floor(g.age / 5);
-  const row = (g.q === 2 ? [0, 1] : [2, 3])[step < 16 ? 0 : 1];
-  const frame = quietMotion.matches ? 4 : step % 16;
+  const step =
+    (g.q === 2 ? 0 : 32) +
+    (quietMotion.matches ? 4 : Math.min(31, Math.floor(g.age / 5)));
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   panorama(l, 0, w, 106);
@@ -99,19 +167,7 @@ function drawSideline() {
       const scale = Math.min(1.16, w / 321) * (j === 1 ? 1 : 0.92);
       const x = 128 + (j - 1) * Math.min(122, w * 0.308),
         y = j === 1 ? 198 : 186;
-      const shadow = row === 3 && frame >= 5 && frame <= 11 ? 12 : 19;
-      rect(x - shadow, y - 2, 2 * shadow, 5, "#042e32");
-      ctx.drawImage(
-        squad[j],
-        112 * frame,
-        104 * row,
-        112,
-        104,
-        Math.round(x - 56 * scale),
-        Math.round(y - 97 * scale),
-        Math.round(112 * scale),
-        Math.round(104 * scale),
-      );
+      drawCheerleader(j, step, squad, scale, x, y);
     }
   ribbon(l, 0, w, 27, navy);
   rect(l, 26, w, 1, sky);
