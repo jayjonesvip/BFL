@@ -1,7 +1,9 @@
 // Pixel silhouettes are painted at twice the field resolution.
-function leather(pose) {
-  return surface("leather" + pose, 16, 16, (c, r) => {
-    const a = (pose * Math.PI) / 4,
+function leather(pose, roll = 0) {
+  return surface("leather:" + pose + ":" + roll, 16, 16, (c, r) => {
+    const phase = roll * Math.PI / 6,
+      seam = 2.9 * Math.sin(phase) - 0.6,
+      a = (pose * Math.PI) / 4,
       co = Math.cos(a),
       si = Math.sin(a);
     for (let j = 0; j < 16; j++)
@@ -21,12 +23,13 @@ function leather(pose) {
                   ? "#ef9251"
                   : "#b94d25";
         if (
-          Math.abs(v) < 3 &&
-          (Math.abs(u + 0.6) < 0.57 ||
-            (Math.abs(u + 0.6) < 1.7 &&
+          Math.cos(phase) > -0.1 && Math.abs(v) < 3 &&
+          (Math.abs(u - seam) < 0.57 ||
+            (Math.abs(u - seam) < 1.7 &&
               Math.abs(v - Math.round(v / 2) * 2) < 0.51))
         )
           color = "#fffcec";
+        if (color === "#b94d25" && Math.abs(u - seam) < .55 && Math.abs(v) > 3) color = "#903520";
         r(k, j, 1, 1, color);
       }
   });
@@ -50,14 +53,23 @@ function ball(x, y, z, carried = false, pose = null) {
   }
   rect(x - 3, y + 3, 6, 2, "#062e29");
   rect(x - 2, y + 2, 4, 1, "#07272899");
-  if (mobileField && (g.flight || (mode === "airKick" && z > 0))) {
-    // Even a high throw to the far sideline must clear the score bar.
-    ctx.drawImage(leather(pose ?? 2), Math.floor(x) - 5, Math.max(36, Math.floor(y - z) - 5), 10, 10);
-    return;
+  // Use the recorded flight frame so highlights have exactly the same spin.
+  const f = g?.flight;
+  const wide = mobileField && (f || (mode === "airKick" && z > 0));
+  const size = wide ? 10 : 8;
+  const travel = f?.n ?? g?.live ?? 0;
+  const roll = f && !quietMotion.matches ? (travel * 2) % 12 : 0;
+  let angle = pose ?? 2;
+  if (f && !quietMotion.matches) {
+    const wobble = [0, 1, 1, 0, -1, -1][travel % 6];
+    angle += wobble * (f.tip ? .36 : .085);
   }
-  if (pose === null)
-    ctx.drawImage(leather(2), Math.floor(x) - 4, Math.floor(y - z) - 4, 8, 8);
-  else spinningBall(x, y - z, pose);
+  const bounce = !f && z < 2 && (g?.loose || (mode === "dead" && g?.passBounce));
+  const squash = bounce && z > 0 && !quietMotion.matches ? 1 : 0;
+  const top = Math.floor(y - z) - size / 2;
+  if (pose !== null && !wide && !f && !squash) return spinningBall(x, y - z, angle);
+  ctx.drawImage(leather(angle, roll), Math.floor(x) - size / 2,
+    (wide ? Math.max(36, top) : top) + squash, size, size - squash);
 }
 const carrierInk = "#ffca4b", defenderInk = "#59efdc", ballInk = "#ff5463";
 // The pointed end stays anchored while the crest expands on a change of possession.

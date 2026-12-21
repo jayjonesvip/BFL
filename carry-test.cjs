@@ -46,6 +46,14 @@ const { chromium } = require("playwright-core"),
         image = [x, y, z, !!carry];
         draw(x, y, z, carry);
       };
+      // The side carry now has the football painted into the running cell.
+      const cell = animationCell;
+      animationCell = (a, id, react) => {
+        const tile = cell(a, id, react);
+        if (a === g.carrier && !react && id >= 6 && id < 12)
+          image = [a.x, a.y, tile, true];
+        return tile;
+      };
       const totals = { pitch: 0, pass: 0, carry: 0, frames: 0 };
 
       for (const id of [6, 0, 10]) {
@@ -91,6 +99,8 @@ const { chromium } = require("playwright-core"),
         }
         replay.key("Escape");
       }
+      animationCell = cell;
+      ball = draw;
       return totals;
     });
     assert(counts.carry && counts.pass && counts.pitch, JSON.stringify(counts));

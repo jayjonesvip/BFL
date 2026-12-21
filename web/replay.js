@@ -153,6 +153,7 @@ function createReplay() {
         t: g.transfer.t,
       },
       flight: g.flight && {
+        n: g.flight.n,
         tip: !!g.flight.tip,
         pose: g.flight.pose,
         a: ref(g.flight.a),

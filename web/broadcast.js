@@ -282,6 +282,9 @@ function drawBooth() {
   c.scale(3, 3);
   const bob = quietMotion.matches ? 0 : Math.round(Math.sin(t * 0.31)),
     talk = quietMotion.matches ? 2 : [1, 3, 4, 2, 1, 3][Math.floor(t / 5) % 6];
+  const excited = ["bomb", "jump", "fourthScore", "fourthConversion", "broken", "escape"].includes(moment.kind);
+  const beat = quietMotion.matches ? 0 : Math.max(0, Math.sin((t-12)*Math.PI/37));
+  const punch = quietMotion.matches ? 0 : Math.max(0, Math.sin((t-14)*Math.PI/45));
   const skin = "#ef9c60",
     lit = "#ffc187",
     shadow = "#b66041";
@@ -292,7 +295,7 @@ function drawBooth() {
   box(12, 22, 7, 5, paper);
   box(14, 23, 3, 4, gold);
   box(11, 21, 9, 2, shadow);
-  c.translate(0, bob);
+  c.translate(0, bob - Math.round(beat));
   box(8, 5, 14, 15, ink);
   box(10, 3, 11, 19, ink);
   box(12, 4, 8, 19, ink);
@@ -319,10 +322,12 @@ function drawBooth() {
   box(7, 12, 3, 5, mint);
   box(7, 13, 2, 3, "#1487a1");
   for (let x of [13, 18]) {
-    box(x, 9 - bob, 3, 1, ink);
+    const brow = 9 - Math.round(beat * (excited ? 2 : 1));
+    box(x, brow, 3, 1, ink);
+    if (!excited) box(x === 13 ? x+2 : x, brow+1, 1, 1, ink);
     box(x, 11, 3, 3, paper);
     box(x + 1, 11, 2, 3, ink);
-    if (t > 46 && t < 52) box(x, 11, 3, 2, lit);
+    if (!quietMotion.matches && (t+19)%70 < 5) box(x, 11, 3, 2, lit);
   }
   box(16, 14, 2, 2, skin);
   box(16, 15, 2, 1, shadow);
@@ -332,6 +337,22 @@ function drawBooth() {
   box(8, 17, 1, 2, ink);
   box(9, 19, 5, 1, ink);
   box(12, 18, 2, 2, ink);
+  // Cup the headphones on the first call, then point or pump a fist.
+  if (!quietMotion.matches) {
+    const ear = Math.max(0, Math.min(1, (t-5)/10, (51-t)/12));
+    if (ear > 0) {
+      const y = 23 - Math.round(ear*10);
+      box(1,y,6,27-y,ink); box(2,y+3,4,23-y,"#2976a2");
+      box(2,y,6,5,ink); box(3,y,4,4,skin); box(4,y,3,1,lit);
+      box(6,y+2,2,2,lit);
+    }
+    if (punch > 0) {
+      const y = 22 - Math.round(punch * (excited ? 10 : 6));
+      box(23,y,6,27-y,ink); box(24,y+4,4,22-y,"#2976a2");
+      box(23,y,6,5,ink); box(24,y+1,4,3,skin); box(24,y+1,3,1,lit);
+      if (!excited) { box(27,y,5,3,ink); box(27,y+1,4,1,lit); }
+    }
+  }
   c.restore();
 }
 
@@ -1459,9 +1480,11 @@ function drawSelection() {
 }
 
 // Pixel silhouettes are painted at twice the field resolution.
-function leather(pose) {
-  return surface("leather" + pose, 16, 16, (c, r) => {
-    const a = (pose * Math.PI) / 4,
+function leather(pose, roll = 0) {
+  return surface("leather:" + pose + ":" + roll, 16, 16, (c, r) => {
+    const phase = roll * Math.PI / 6,
+      seam = 2.9 * Math.sin(phase) - 0.6,
+      a = (pose * Math.PI) / 4,
       co = Math.cos(a),
       si = Math.sin(a);
     for (let j = 0; j < 16; j++)
@@ -1481,12 +1504,13 @@ function leather(pose) {
                   ? "#ef9251"
                   : "#b94d25";
         if (
-          Math.abs(v) < 3 &&
-          (Math.abs(u + 0.6) < 0.57 ||
-            (Math.abs(u + 0.6) < 1.7 &&
+          Math.cos(phase) > -0.1 && Math.abs(v) < 3 &&
+          (Math.abs(u - seam) < 0.57 ||
+            (Math.abs(u - seam) < 1.7 &&
               Math.abs(v - Math.round(v / 2) * 2) < 0.51))
         )
           color = "#fffcec";
+        if (color === "#b94d25" && Math.abs(u - seam) < .55 && Math.abs(v) > 3) color = "#903520";
         r(k, j, 1, 1, color);
       }
   });
@@ -1510,14 +1534,23 @@ function ball(x, y, z, carried = false, pose = null) {
   }
   rect(x - 3, y + 3, 6, 2, "#062e29");
   rect(x - 2, y + 2, 4, 1, "#07272899");
-  if (mobileField && (g.flight || (mode === "airKick" && z > 0))) {
-    // Even a high throw to the far sideline must clear the score bar.
-    ctx.drawImage(leather(pose ?? 2), Math.floor(x) - 5, Math.max(36, Math.floor(y - z) - 5), 10, 10);
-    return;
+  // Use the recorded flight frame so highlights have exactly the same spin.
+  const f = g?.flight;
+  const wide = mobileField && (f || (mode === "airKick" && z > 0));
+  const size = wide ? 10 : 8;
+  const travel = f?.n ?? g?.live ?? 0;
+  const roll = f && !quietMotion.matches ? (travel * 2) % 12 : 0;
+  let angle = pose ?? 2;
+  if (f && !quietMotion.matches) {
+    const wobble = [0, 1, 1, 0, -1, -1][travel % 6];
+    angle += wobble * (f.tip ? .36 : .085);
   }
-  if (pose === null)
-    ctx.drawImage(leather(2), Math.floor(x) - 4, Math.floor(y - z) - 4, 8, 8);
-  else spinningBall(x, y - z, pose);
+  const bounce = !f && z < 2 && (g?.loose || (mode === "dead" && g?.passBounce));
+  const squash = bounce && z > 0 && !quietMotion.matches ? 1 : 0;
+  const top = Math.floor(y - z) - size / 2;
+  if (pose !== null && !wide && !f && !squash) return spinningBall(x, y - z, angle);
+  ctx.drawImage(leather(angle, roll), Math.floor(x) - size / 2,
+    (wide ? Math.max(36, top) : top) + squash, size, size - squash);
 }
 const carrierInk = "#ffca4b", defenderInk = "#59efdc", ballInk = "#ff5463";
 // The pointed end stays anchored while the crest expands on a change of possession.
@@ -2703,15 +2736,29 @@ function drawHalftime(game) {
   function jet(x, y, s, col, t) {
     g.save();
     g.translate(Math.round(x), Math.round(y));
-    g.rotate(-0.21);
+    g.rotate(-0.21 + (quietMotion.matches ? 0 : .026 * S(t * 4 + s * 5)));
     g.scale(s, s);
+    const pulse = quietMotion.matches ? 0 : S(t * 53 + s * 19);
     for (let i = 0; i < 95; i++) {
+      g.globalAlpha = Math.max(.08, 1-i/86);
       let a = -39 - i * 6,
         b = 2 + S(i * 0.18 - t * 4) * i * 0.045;
       r(a, b - 2 - i * 0.04, 7, 5 + i * 0.08, col);
       r(a, b - 2 - i * 0.04, 7, 1 + i * 0.018, "#ffffff65");
     }
-    p(Y, -37, -3, -53 - 6 * S(t * 87), 1, -37, 4);
+    g.globalAlpha = 1;
+    // Two thin wing vortices spread away from the colored smoke.
+    for (const side of [-1, 1]) {
+      for (let i=0; i<26; i++) {
+        const curl = S(i*.42 - t*13 + s*4);
+        g.globalAlpha = .65*(1-i/26);
+        r(-19-4*i, side*(15+i*.18+curl*i*.08), 5, 1+i*.065, W);
+      }
+    }
+    g.globalAlpha = 1;
+    p("#ff6936",-41,-4,-69-6*pulse,1,-41,6);
+    p(Y,-41,-3,-61-4*pulse,1,-41,5);
+    p("#fffbe4",-41,-2,-53-3*pulse,1,-41,3);
     p(
       N,
       -42,
@@ -2776,6 +2823,15 @@ function drawHalftime(game) {
     p("#bccbdd", -19, 1, 9, 1, -12, 14, -20, 14);
     r(-36, -19, 8, 3, R);
     r(-40, -3, 4, 7, "#405270");
+    p("#214774",12,-7,18,-12,24,-12,33,-6);
+    p(L,16,-8,19,-11,23,-11,29,-8);
+    r(19,-11,4,1,W);
+    r(-40,-2,2,5,Y);
+    r(-31,-3,15,2,"#51638b");
+    r(-7,-2,10,2,N);
+    r(-3,-4,2,6,N);
+    p(col,-21,9,-9,9,-13,13,-23,13);
+    if (quietMotion.matches || (t*3+s)%1 < .35) r(-24,15,4,2,"#ff6656");
     g.restore();
   }
   function fly(t) {
@@ -2790,6 +2846,9 @@ function drawHalftime(game) {
     g.save();
     g.translate(F(x), F(y));
     let dark = skin === "#ffb378" ? "#c36a48" : "#703b36";
+    const motion = quietMotion.matches ? 0 : 1;
+    const emphasis = talk ? Math.max(0,S(t*10))*motion : 0;
+    g.rotate(motion * (fan ? .09*S(t*10) : .045*S(t*6)));
     frame(-34, -12, 68, 22, skin);
     frame(-29, -32, 58, 63, dark);
     r(-24, -24, 46, 45, skin);
@@ -2797,6 +2856,9 @@ function drawHalftime(game) {
     r(-24, -29, 45, 10, hair);
     r(-25, -26, 6, 17, hair);
     r(18, -26, 7, 14, hair);
+    r(-23,-14,4,29,dark);
+    r(-17,18,6,5,dark);
+    r(13,-16,6,4,"#ffffff36");
     if (fan) {
       r(-32, -35, 62, 17, N);
       r(-29, -36, 56, 14, B);
@@ -2819,12 +2881,16 @@ function drawHalftime(game) {
     }
     for (let d of [-1, 1]) {
       let a = d * 12;
-      r(a - 6, -12, 12, 3, hair);
+      const brow = -12 - 3*emphasis;
+      r(a - 6, brow, 12, 3, hair);
+      r(a - d*6 - 1, brow+1, 3, 3, hair);
       if ((t + (skin === "#ffb378" ? 0 : 0.6)) % 2.2 < 0.12)
         r(a - 5, -3, 10, 2, N);
       else {
         r(a - 5, -6, 10, 8, W);
-        r(a - 2, -6, 5, 8, N);
+        const glance = fan || talk ? 0 : (skin === "#ffb378" ? -2 : 2);
+        r(a - 2 + glance, -6, 5, 8, N);
+        r(a - 2 + glance, -5, 2, 2, W);
       }
       if (fan) {
         r(a - 8, 4, 13, 3, B);
@@ -2859,8 +2925,12 @@ function drawHalftime(game) {
         r(x + 4, y - 3, 3, 3, N);
         r(x - 3, y + 3, 6, 3, W);
         if (i % 3 == j % 3) {
-          r(x - 19, y - 21, 7, 30, b);
-          r(x + 14, y - 21, 7, 30, b);
+          for (const d of [-1,1]) {
+            const lift = quietMotion.matches ? 0 : F(6*S(t*12+i+j+d));
+            r(x+d*16-3,y-20+lift,6,30-lift,b);
+            r(x+d*16-4,y-23+lift,8,7,b);
+            r(x+d*16-3,y-16+lift,6,3,W);
+          }
         }
       }
     }
@@ -2882,7 +2952,11 @@ function drawHalftime(game) {
       let h = 30 + (d === 1 ? a * 45 : 24 + 10 * S(t * 10));
       frame(d * 56 - 11, 39 - h, 23, h + 13, "#ffb378");
       frame(d * 56 - 14, 23 - h, 29, 26, "#ffb378");
-      r(d * 56 - 9, 28 - h, 18, 4, "#ffe0a0");
+      r(d*56-9, 28-h, 18, 4, "#ffe0a0");
+      for (let k=-1;k<=1;k++) r(d*56+k*6,31-h,2,7,"#c36a48");
+      r(d*56-10,40-h,20,4,"#c36a48");
+      r(d*56-9,50-h,18,6,W);
+      r(d*56-9,52-h,18,2,B);
     }
     face(0, 0, "#ffb378", "#542431", t, true, true);
     if (game.halfShow.confetti) {
@@ -2940,11 +3014,28 @@ function drawHalftime(game) {
       let x = 132 + i * 216,
         talk = i === 0 ? t < 1.95 : t >= 1.95;
       g.save();
-      g.translate(x, 144);
+      const emphasis = quietMotion.matches ? 0 : Math.max(0, S(t * 7 + i));
+      g.translate(x, 144 + (talk ? 0 : 3*emphasis));
       g.scale(1.28, 1.28);
       frame(-54, 27, 108, 46, i ? "#485675" : "#193154");
       p(W, -24, 29, 24, 29, 0, 70);
       r(-4, 34, 9, 30, i ? R : T);
+      const jacket = i ? "#485675" : "#193154";
+      for (const side of [-1,1]) p(N,side*22,27,side*35,28,side*22,35,side*28,37,side*9,50);
+      if (talk) {
+        // The active analyst punctuates the call with an open palm.
+        const side = i ? -1 : 1, hand = i ? "#ffb378" : "#ad603e";
+        const lift = 22 - 16*emphasis;
+        g.save();
+        g.scale(side,1);
+        frame(37,lift,17,43-lift,jacket);
+        r(40,lift+1,11,5,W);
+        frame(37,lift-12,16,14,hand);
+        r(34,lift-7,5,6,hand);
+        for(let j=0;j<3;j++)r(39+j*4,lift-16+j,3,8,hand);
+        r(39,lift-9,10,2,"#ffffff44");
+        g.restore();
+      }
       face(
         0,
         talk ? 2 * S(t * 9) : 0,

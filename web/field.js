@@ -710,20 +710,23 @@ function turf(cam, front = false) {
 }
 function passTrail(cam) {
   const points = g.trail || [];
+  if (g.flight?.tip) return;
   ctx.save();
   for (let i = 1; i < points.length; i++) {
     const [x, y] = points[i - 1],
       [X, Y] = points[i],
       p = i / points.length;
     const steps = Math.ceil(Math.hypot(X - x, Y - y) * 2);
-    ctx.globalAlpha = p * 0.85;
+    const speed = Math.min(1, Math.hypot(X - x, Y - y) / 5);
+    const width = p * (.62 + .58 * speed);
+    ctx.globalAlpha = p * p * (.48 + speed * .46);
     for (let n = 0; n < steps; n++) {
       const u = n / steps,
         xx = x + (X - x) * u - cam,
         yy = Math.max(mobileField ? 41 : -Infinity, 47 + y + (Y - y) * u);
       ctx.fillStyle = "#ff8b22";
-      ctx.fillRect(xx - p * 1.4, yy - p * 1.4, 2.8 * p + 0.5, 2.8 * p + 0.5);
-      ctx.fillStyle = p > 0.5 ? "#fff5ae" : "#ffcc40";
+      ctx.fillRect(xx - width, yy - width, 2 * width + .5, 2 * width + .5);
+      ctx.fillStyle = p > .8 ? "#fffee1" : "#ffcf5a";
       ctx.fillRect(xx - p * 0.6, yy - p * 0.6, p + 0.5, p + 0.5);
     }
   }

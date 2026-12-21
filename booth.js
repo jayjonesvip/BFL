@@ -53,6 +53,9 @@ function drawBooth() {
   c.scale(3, 3);
   const bob = quietMotion.matches ? 0 : Math.round(Math.sin(t * 0.31)),
     talk = quietMotion.matches ? 2 : [1, 3, 4, 2, 1, 3][Math.floor(t / 5) % 6];
+  const excited = ["bomb", "jump", "fourthScore", "fourthConversion", "broken", "escape"].includes(moment.kind);
+  const beat = quietMotion.matches ? 0 : Math.max(0, Math.sin((t-12)*Math.PI/37));
+  const punch = quietMotion.matches ? 0 : Math.max(0, Math.sin((t-14)*Math.PI/45));
   const skin = "#ef9c60",
     lit = "#ffc187",
     shadow = "#b66041";
@@ -63,7 +66,7 @@ function drawBooth() {
   box(12, 22, 7, 5, paper);
   box(14, 23, 3, 4, gold);
   box(11, 21, 9, 2, shadow);
-  c.translate(0, bob);
+  c.translate(0, bob - Math.round(beat));
   box(8, 5, 14, 15, ink);
   box(10, 3, 11, 19, ink);
   box(12, 4, 8, 19, ink);
@@ -90,10 +93,12 @@ function drawBooth() {
   box(7, 12, 3, 5, mint);
   box(7, 13, 2, 3, "#1487a1");
   for (let x of [13, 18]) {
-    box(x, 9 - bob, 3, 1, ink);
+    const brow = 9 - Math.round(beat * (excited ? 2 : 1));
+    box(x, brow, 3, 1, ink);
+    if (!excited) box(x === 13 ? x+2 : x, brow+1, 1, 1, ink);
     box(x, 11, 3, 3, paper);
     box(x + 1, 11, 2, 3, ink);
-    if (t > 46 && t < 52) box(x, 11, 3, 2, lit);
+    if (!quietMotion.matches && (t+19)%70 < 5) box(x, 11, 3, 2, lit);
   }
   box(16, 14, 2, 2, skin);
   box(16, 15, 2, 1, shadow);
@@ -103,5 +108,21 @@ function drawBooth() {
   box(8, 17, 1, 2, ink);
   box(9, 19, 5, 1, ink);
   box(12, 18, 2, 2, ink);
+  // Cup the headphones on the first call, then point or pump a fist.
+  if (!quietMotion.matches) {
+    const ear = Math.max(0, Math.min(1, (t-5)/10, (51-t)/12));
+    if (ear > 0) {
+      const y = 23 - Math.round(ear*10);
+      box(1,y,6,27-y,ink); box(2,y+3,4,23-y,"#2976a2");
+      box(2,y,6,5,ink); box(3,y,4,4,skin); box(4,y,3,1,lit);
+      box(6,y+2,2,2,lit);
+    }
+    if (punch > 0) {
+      const y = 22 - Math.round(punch * (excited ? 10 : 6));
+      box(23,y,6,27-y,ink); box(24,y+4,4,22-y,"#2976a2");
+      box(23,y,6,5,ink); box(24,y+1,4,3,skin); box(24,y+1,3,1,lit);
+      if (!excited) { box(27,y,5,3,ink); box(27,y+1,4,1,lit); }
+    }
+  }
   c.restore();
 }

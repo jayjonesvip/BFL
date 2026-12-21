@@ -85,15 +85,29 @@ function drawHalftime(game) {
   function jet(x, y, s, col, t) {
     g.save();
     g.translate(Math.round(x), Math.round(y));
-    g.rotate(-0.21);
+    g.rotate(-0.21 + (quietMotion.matches ? 0 : .026 * S(t * 4 + s * 5)));
     g.scale(s, s);
+    const pulse = quietMotion.matches ? 0 : S(t * 53 + s * 19);
     for (let i = 0; i < 95; i++) {
+      g.globalAlpha = Math.max(.08, 1-i/86);
       let a = -39 - i * 6,
         b = 2 + S(i * 0.18 - t * 4) * i * 0.045;
       r(a, b - 2 - i * 0.04, 7, 5 + i * 0.08, col);
       r(a, b - 2 - i * 0.04, 7, 1 + i * 0.018, "#ffffff65");
     }
-    p(Y, -37, -3, -53 - 6 * S(t * 87), 1, -37, 4);
+    g.globalAlpha = 1;
+    // Two thin wing vortices spread away from the colored smoke.
+    for (const side of [-1, 1]) {
+      for (let i=0; i<26; i++) {
+        const curl = S(i*.42 - t*13 + s*4);
+        g.globalAlpha = .65*(1-i/26);
+        r(-19-4*i, side*(15+i*.18+curl*i*.08), 5, 1+i*.065, W);
+      }
+    }
+    g.globalAlpha = 1;
+    p("#ff6936",-41,-4,-69-6*pulse,1,-41,6);
+    p(Y,-41,-3,-61-4*pulse,1,-41,5);
+    p("#fffbe4",-41,-2,-53-3*pulse,1,-41,3);
     p(
       N,
       -42,
@@ -158,6 +172,15 @@ function drawHalftime(game) {
     p("#bccbdd", -19, 1, 9, 1, -12, 14, -20, 14);
     r(-36, -19, 8, 3, R);
     r(-40, -3, 4, 7, "#405270");
+    p("#214774",12,-7,18,-12,24,-12,33,-6);
+    p(L,16,-8,19,-11,23,-11,29,-8);
+    r(19,-11,4,1,W);
+    r(-40,-2,2,5,Y);
+    r(-31,-3,15,2,"#51638b");
+    r(-7,-2,10,2,N);
+    r(-3,-4,2,6,N);
+    p(col,-21,9,-9,9,-13,13,-23,13);
+    if (quietMotion.matches || (t*3+s)%1 < .35) r(-24,15,4,2,"#ff6656");
     g.restore();
   }
   function fly(t) {
@@ -172,6 +195,9 @@ function drawHalftime(game) {
     g.save();
     g.translate(F(x), F(y));
     let dark = skin === "#ffb378" ? "#c36a48" : "#703b36";
+    const motion = quietMotion.matches ? 0 : 1;
+    const emphasis = talk ? Math.max(0,S(t*10))*motion : 0;
+    g.rotate(motion * (fan ? .09*S(t*10) : .045*S(t*6)));
     frame(-34, -12, 68, 22, skin);
     frame(-29, -32, 58, 63, dark);
     r(-24, -24, 46, 45, skin);
@@ -179,6 +205,9 @@ function drawHalftime(game) {
     r(-24, -29, 45, 10, hair);
     r(-25, -26, 6, 17, hair);
     r(18, -26, 7, 14, hair);
+    r(-23,-14,4,29,dark);
+    r(-17,18,6,5,dark);
+    r(13,-16,6,4,"#ffffff36");
     if (fan) {
       r(-32, -35, 62, 17, N);
       r(-29, -36, 56, 14, B);
@@ -201,12 +230,16 @@ function drawHalftime(game) {
     }
     for (let d of [-1, 1]) {
       let a = d * 12;
-      r(a - 6, -12, 12, 3, hair);
+      const brow = -12 - 3*emphasis;
+      r(a - 6, brow, 12, 3, hair);
+      r(a - d*6 - 1, brow+1, 3, 3, hair);
       if ((t + (skin === "#ffb378" ? 0 : 0.6)) % 2.2 < 0.12)
         r(a - 5, -3, 10, 2, N);
       else {
         r(a - 5, -6, 10, 8, W);
-        r(a - 2, -6, 5, 8, N);
+        const glance = fan || talk ? 0 : (skin === "#ffb378" ? -2 : 2);
+        r(a - 2 + glance, -6, 5, 8, N);
+        r(a - 2 + glance, -5, 2, 2, W);
       }
       if (fan) {
         r(a - 8, 4, 13, 3, B);
@@ -241,8 +274,12 @@ function drawHalftime(game) {
         r(x + 4, y - 3, 3, 3, N);
         r(x - 3, y + 3, 6, 3, W);
         if (i % 3 == j % 3) {
-          r(x - 19, y - 21, 7, 30, b);
-          r(x + 14, y - 21, 7, 30, b);
+          for (const d of [-1,1]) {
+            const lift = quietMotion.matches ? 0 : F(6*S(t*12+i+j+d));
+            r(x+d*16-3,y-20+lift,6,30-lift,b);
+            r(x+d*16-4,y-23+lift,8,7,b);
+            r(x+d*16-3,y-16+lift,6,3,W);
+          }
         }
       }
     }
@@ -264,7 +301,11 @@ function drawHalftime(game) {
       let h = 30 + (d === 1 ? a * 45 : 24 + 10 * S(t * 10));
       frame(d * 56 - 11, 39 - h, 23, h + 13, "#ffb378");
       frame(d * 56 - 14, 23 - h, 29, 26, "#ffb378");
-      r(d * 56 - 9, 28 - h, 18, 4, "#ffe0a0");
+      r(d*56-9, 28-h, 18, 4, "#ffe0a0");
+      for (let k=-1;k<=1;k++) r(d*56+k*6,31-h,2,7,"#c36a48");
+      r(d*56-10,40-h,20,4,"#c36a48");
+      r(d*56-9,50-h,18,6,W);
+      r(d*56-9,52-h,18,2,B);
     }
     face(0, 0, "#ffb378", "#542431", t, true, true);
     if (game.halfShow.confetti) {
@@ -322,11 +363,28 @@ function drawHalftime(game) {
       let x = 132 + i * 216,
         talk = i === 0 ? t < 1.95 : t >= 1.95;
       g.save();
-      g.translate(x, 144);
+      const emphasis = quietMotion.matches ? 0 : Math.max(0, S(t * 7 + i));
+      g.translate(x, 144 + (talk ? 0 : 3*emphasis));
       g.scale(1.28, 1.28);
       frame(-54, 27, 108, 46, i ? "#485675" : "#193154");
       p(W, -24, 29, 24, 29, 0, 70);
       r(-4, 34, 9, 30, i ? R : T);
+      const jacket = i ? "#485675" : "#193154";
+      for (const side of [-1,1]) p(N,side*22,27,side*35,28,side*22,35,side*28,37,side*9,50);
+      if (talk) {
+        // The active analyst punctuates the call with an open palm.
+        const side = i ? -1 : 1, hand = i ? "#ffb378" : "#ad603e";
+        const lift = 22 - 16*emphasis;
+        g.save();
+        g.scale(side,1);
+        frame(37,lift,17,43-lift,jacket);
+        r(40,lift+1,11,5,W);
+        frame(37,lift-12,16,14,hand);
+        r(34,lift-7,5,6,hand);
+        for(let j=0;j<3;j++)r(39+j*4,lift-16+j,3,8,hand);
+        r(39,lift-9,10,2,"#ffffff44");
+        g.restore();
+      }
       face(
         0,
         talk ? 2 * S(t * 9) : 0,
