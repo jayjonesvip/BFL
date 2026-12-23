@@ -31,6 +31,12 @@ for (const purpose of ["any", "maskable"]) {
   }
 }
 const offline = read("BFL - Bigtime Football League.html");
+for (const page of [read("index.html"), offline]) {
+  const head = page.split("</head>")[0];
+  assert.equal(page.split("googletagmanager.com/gtm.js").length, 2);
+  assert.ok(head.includes('<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MTGK6GJT"></script>'));
+  assert.equal(head.split("gtag('js', new Date());").length, 2);
+}
 assert.match(offline, /name="robots" content="noindex"/);
 assert.match(offline, /href="data:image\/svg\+xml;base64,/);
 assert.doesNotMatch(
